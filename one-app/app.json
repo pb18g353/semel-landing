@@ -16,7 +16,6 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "com.enaff.oneapp",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
@@ -29,18 +28,6 @@
     },
     "plugins": [
       "expo-secure-store"
-    ],
-    "extra": {
-      "eas": {
-        "projectId": "13327fa2-37a2-4806-ad4f-3a2fdb32855a"
-      }
-    },
-    "owner": "enaff",
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
-    "updates": {
-      "url": "https://u.expo.dev/13327fa2-37a2-4806-ad4f-3a2fdb32855a"
-    }
+    ]
   }
 }
