@@ -28,21 +28,26 @@ export default function CurrentScreen() {
   }, []);
 
   async function init() {
-    // Auth
-    const uid = await ensureAuth();
-    if (uid) {
-      setUserId(uid);
-      await ensureUser(uid);
+    try {
+      // Auth
+      const uid = await ensureAuth();
+      if (uid) {
+        setUserId(uid);
+        await ensureUser(uid);
+      }
+
+      // Location Permission frühzeitig anfordern
+      try { await requestLocationPermission(); } catch (e) { console.warn('Location permission error:', e); }
+
+      // Push Notifications registrieren
+      try { if (uid) await registerForPushNotifications(uid); } catch (e) { console.warn('Push registration error:', e); }
+
+      await refreshState(uid);
+    } catch (e) {
+      console.error('Init error:', e);
+    } finally {
+      setLoading(false);
     }
-
-    // Location Permission frühzeitig anfordern
-    await requestLocationPermission();
-
-    // Push Notifications registrieren
-    if (uid) await registerForPushNotifications(uid);
-
-    await refreshState(uid);
-    setLoading(false);
 
     // Realtime
     const sub = subscribeToQueue(() => refreshState(uid));
