@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as Location from 'expo-location';
+import { decode } from 'base64-arraybuffer';
 
 const PHOTO_BUCKET = 'photos';
 const MAX_WIDTH = 1080;
@@ -12,32 +13,31 @@ export async function uploadPhoto(
   uri: string,
   userId: string,
   slotId: string,
-): Promise<string | null> {
+): Promise<{ url: string | null; error: string | null }> {
   try {
-    // Bild komprimieren
+    // Bild komprimieren + direkt als base64 ausgeben
     const manipulated = await ImageManipulator.manipulateAsync(
       uri,
       [{ resize: { width: MAX_WIDTH } }],
-      { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG },
+      { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true },
     );
 
-    // Datei lesen
-    const response = await fetch(manipulated.uri);
-    const blob = await response.blob();
+    if (!manipulated.base64) {
+      return { url: null, error: 'Base64 conversion failed' };
+    }
 
     // Pfad: userId/timestamp.jpg
     const fileName = `${userId}/${Date.now()}.jpg`;
 
     const { error: uploadError } = await supabase.storage
       .from(PHOTO_BUCKET)
-      .upload(fileName, blob, {
+      .upload(fileName, decode(manipulated.base64), {
         contentType: 'image/jpeg',
         upsert: false,
       });
 
     if (uploadError) {
-      console.error('Upload error:', uploadError.message);
-      return null;
+      return { url: null, error: `Storage: ${uploadError.message}` };
     }
 
     // Public URL holen
@@ -45,19 +45,19 @@ export async function uploadPhoto(
       .from(PHOTO_BUCKET)
       .getPublicUrl(fileName);
 
-    return urlData.publicUrl;
-  } catch (e) {
-    console.error('Upload failed:', e);
-    return null;
+    return { url: urlData.publicUrl, error: null };
+  } catch (e: any) {
+    return { url: null, error: e?.message ?? 'Unknown error' };
   }
 }
 
 /**
- * Standort holen (Stadt + Land)
+ * Standort holen (Stadt + Land) – nur wenn Permission bereits erteilt
  */
 export async function getLocation(): Promise<{ city: string; country: string } | null> {
   try {
-    const { status } = await Location.requestForegroundPermissionsAsync();
+    // Prüfe ob Permission bereits erteilt (kein Dialog!)
+    const { status } = await Location.getForegroundPermissionsAsync();
     if (status !== 'granted') return null;
 
     const location = await Location.getCurrentPositionAsync({
@@ -78,6 +78,14 @@ export async function getLocation(): Promise<{ city: string; country: string } |
   } catch {
     return null;
   }
+}
+
+/**
+ * Location-Permission anfordern (beim App-Start aufrufen)
+ */
+export async function requestLocationPermission(): Promise<boolean> {
+  const { status } = await Location.requestForegroundPermissionsAsync();
+  return status === 'granted';
 }
 
 /**

@@ -55,6 +55,7 @@ export default function CameraScreen({ userId, slot, onDone }: CameraScreenProps
     try {
       const photo = await cameraRef.current.takePictureAsync({
         quality: 0.85,
+        shutterSound: false,
       });
 
       if (!photo?.uri) {
@@ -65,13 +66,13 @@ export default function CameraScreen({ userId, slot, onDone }: CameraScreenProps
       }
 
       // Parallel: Upload + Location
-      const [storageUrl, location] = await Promise.all([
+      const [uploadResult, location] = await Promise.all([
         uploadPhoto(photo.uri, userId, slot.id),
         getLocation(),
       ]);
 
-      if (!storageUrl) {
-        Alert.alert('Fehler', 'Upload fehlgeschlagen');
+      if (!uploadResult.url) {
+        Alert.alert('Upload Fehler', uploadResult.error ?? 'Unbekannter Fehler');
         setPhotoTaken(false);
         setUploading(false);
         return;
@@ -79,7 +80,7 @@ export default function CameraScreen({ userId, slot, onDone }: CameraScreenProps
 
       // DB-Eintrag
       await savePhotoRecord(
-        storageUrl,
+        uploadResult.url,
         userId,
         slot.id,
         location?.city,

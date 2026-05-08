@@ -11,6 +11,7 @@ import {
   joinQueue,
   subscribeToQueue,
 } from '../lib/queue';
+import { requestLocationPermission } from '../lib/photo';
 
 export default function CurrentScreen() {
   const [currentPhoto, setCurrentPhoto] = useState<Photo | null>(null);
@@ -32,6 +33,9 @@ export default function CurrentScreen() {
       setUserId(uid);
       await ensureUser(uid);
     }
+
+    // Location Permission frühzeitig anfordern
+    await requestLocationPermission();
 
     await refreshState(uid);
     setLoading(false);

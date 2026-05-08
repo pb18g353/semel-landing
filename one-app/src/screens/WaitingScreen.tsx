@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   ensureAuth,
   getMyQueueEntry,
@@ -25,6 +26,13 @@ export default function WaitingScreen() {
   useEffect(() => {
     init();
   }, []);
+
+  // Refresh wenn Tab fokussiert wird
+  useFocusEffect(
+    useCallback(() => {
+      if (userId) refreshState(userId);
+    }, [userId])
+  );
 
   // Pulse animation wenn man dran ist
   useEffect(() => {

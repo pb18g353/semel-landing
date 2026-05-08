@@ -110,6 +110,15 @@ export async function joinQueue(userId: string): Promise<Queue | null> {
     console.error('Join queue error:', error.message);
     return null;
   }
+
+  // Auto-advance: Wenn keine aktive Slot und User ist #1 → sofort notifyen
+  const activeSlot = await getActiveSlot();
+  if (!activeSlot && nextPosition === 1) {
+    await advanceQueue();
+    // Entry mit neuem Status zurückgeben
+    return await getMyQueueEntry(userId);
+  }
+
   return data;
 }
 
