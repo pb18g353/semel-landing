@@ -43,7 +43,7 @@
 
 ---
 
-## Phase 3 - Supabase (teilweise abgeschlossen)
+## Phase 3 - Supabase (Abgeschlossen)
 - [x] Account bei supabase.com erstellt
 - [x] Projekt "one-app" erstellt - Region: Schweiz
 - [x] SQL-Schema eingespielt (alle Tabellen: users, queue, slots, photos, purchases, sponsored_slots)
@@ -51,20 +51,41 @@
 - [x] Storage Bucket "photos" erstellt (public)
 - [x] Storage Policies gesetzt (lesen: alle, schreiben: authentifizierte User)
 - [x] API Keys in .env Datei eingetragen
-- [ ] Verbindung testen (npx expo start, dann App auf Handy testen)
-
-## Naechste Schritte (Weitermachen hier!)
-1. Terminal oeffnen in: C:\Users\micro\Github Copilot Projekte\one-app
-2. Befehl: npx expo start
-3. QR-Code mit Expo Go scannen
-4. Pruefen ob die 3 Tabs erscheinen (Aktuell, Datenbank, Karte)
-5. Danach: Phase 3 Verbindungstest & Phase 4 beginnen (Queue-Logik, Kamera-Screen)
-
-## Projekt-Ordner
-- Code:       C:\Users\micro\Github Copilot Projekte\one-app\
-- Anleitung:  C:\Users\micro\Github Copilot Projekte\One APP\ANLEITUNG.md
-- Fortschritt: C:\Users\micro\Github Copilot Projekte\One APP\FORTSCHRITT.md
+- [x] Verbindung getestet - alle Tabellen erreichbar
+- [x] Anonymous Auth aktiviert
+- [x] RLS Policies gesetzt (supabase_rls_policies.sql)
 
 ---
 
-Zuletzt aktualisiert: 10.04.2026
+## Phase 4 - Queue-Logik (Abgeschlossen)
+- [x] src/lib/queue.ts - Queue-Service (join, leave, activate, advance, realtime)
+- [x] Anonymous Auth Flow (ensureAuth, ensureUser)
+- [x] CurrentScreen.tsx - Zeigt aktuelles Foto + Queue-Status + Join-Button
+- [x] WaitingScreen.tsx - Position, Pulse-Animation, "Du bist dran!"
+- [x] Queue Tab in Navigation hinzugefuegt
+- [x] End-to-End Test: Auth → User → Queue → Slot → Cleanup ✓
+
+---
+
+## Phase 6 - Kamera & Foto-Upload (Abgeschlossen)
+- [x] src/lib/photo.ts - Upload-Service (Komprimierung, Storage, Location)
+- [x] src/screens/CameraScreen.tsx - Kamera mit Timer, Shutter, Flip, Upload
+- [x] WaitingScreen → CameraScreen Flow integriert
+- [x] Countdown-Timer mit Auto-Complete bei Ablauf
+- [x] Paralleler Upload + Location-Abfrage
+- [x] Slot wird nach Foto abgeschlossen, naechster User wird aktiviert
+
+## Naechste Schritte
+- Phase 5: Push Notifications (wenn User dran ist)
+- Phase 7: Monetarisierung (RevenueCat)
+- Phase 8: App Store einreichen
+- App auf Handy testen (npx expo start, QR-Code scannen)
+
+## Projekt-Ordner
+- Code:       C:\Users\pb18g353\Github Copilot Projekte\One App Projekt\one-app\
+- Anleitung:  C:\Users\pb18g353\Github Copilot Projekte\One App Projekt\One APP\ANLEITUNG.md
+- Fortschritt: C:\Users\pb18g353\Github Copilot Projekte\One App Projekt\One APP\FORTSCHRITT.md
+
+---
+
+Zuletzt aktualisiert: 08.05.2026

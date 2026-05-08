@@ -3,6 +3,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StatusBar } from 'expo-status-bar';
 import CurrentScreen from './src/screens/CurrentScreen';
+import WaitingScreen from './src/screens/WaitingScreen';
 import DatabaseScreen from './src/screens/DatabaseScreen';
 import MapScreen from './src/screens/MapScreen';
 
@@ -22,6 +23,7 @@ export default function App() {
         }}
       >
         <Tab.Screen name="Aktuell" component={CurrentScreen} />
+        <Tab.Screen name="Queue" component={WaitingScreen} />
         <Tab.Screen name="Datenbank" component={DatabaseScreen} />
         <Tab.Screen name="Karte" component={MapScreen} />
       </Tab.Navigator>
