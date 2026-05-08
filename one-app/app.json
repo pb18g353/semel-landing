@@ -28,7 +28,26 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Die App braucht deinen Standort um zu zeigen, wo Fotos aufgenommen wurden."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Die App braucht Kamerazugriff um Fotos aufzunehmen."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/adaptive-icon.png",
+          "color": "#FF3B30"
+        }
+      ]
     ],
     "extra": {
       "eas": {
