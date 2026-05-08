@@ -54,7 +54,7 @@ export async function uploadPhoto(
 /**
  * Standort holen (Stadt + Land) – nur wenn Permission bereits erteilt
  */
-export async function getLocation(): Promise<{ city: string; country: string } | null> {
+export async function getLocation(): Promise<{ city: string; country: string; latitude: number; longitude: number } | null> {
   try {
     // Prüfe ob Permission bereits erteilt (kein Dialog!)
     const { status } = await Location.getForegroundPermissionsAsync();
@@ -69,11 +69,11 @@ export async function getLocation(): Promise<{ city: string; country: string } |
       longitude: location.coords.longitude,
     });
 
-    if (!geo) return null;
-
     return {
-      city: geo.city ?? geo.district ?? 'Unknown',
-      country: geo.country ?? 'Unknown',
+      city: geo?.city ?? geo?.district ?? 'Unknown',
+      country: geo?.country ?? 'Unknown',
+      latitude: location.coords.latitude,
+      longitude: location.coords.longitude,
     };
   } catch {
     return null;
@@ -97,6 +97,8 @@ export async function savePhotoRecord(
   slotId: string,
   city?: string,
   country?: string,
+  latitude?: number,
+  longitude?: number,
 ): Promise<boolean> {
   const { error } = await supabase.from('photos').insert({
     slot_id: slotId,
@@ -104,6 +106,8 @@ export async function savePhotoRecord(
     storage_url: storageUrl,
     city: city ?? null,
     country: country ?? null,
+    latitude: latitude ?? null,
+    longitude: longitude ?? null,
     taken_at: new Date().toISOString(),
   });
 

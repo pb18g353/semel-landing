@@ -85,6 +85,8 @@ export default function CameraScreen({ userId, slot, onDone }: CameraScreenProps
         slot.id,
         location?.city,
         location?.country,
+        location?.latitude,
+        location?.longitude,
       );
 
       // Slot abschliessen & nächsten User aktivieren

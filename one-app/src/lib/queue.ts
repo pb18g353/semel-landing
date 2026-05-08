@@ -4,24 +4,18 @@ import { Queue, Slot } from '../types';
 const SLOT_DURATION_SECS = 60; // 60 Sekunden pro User
 
 /**
- * Anonyme Anmeldung – erstellt Session falls nicht vorhanden
+ * Aktuelle User-ID holen (Session muss vorhanden sein)
  */
 export async function ensureAuth(): Promise<string | null> {
   const { data: { session } } = await supabase.auth.getSession();
-  if (session?.user) return session.user.id;
-
-  const { data, error } = await supabase.auth.signInAnonymously();
-  if (error) {
-    console.error('Auth error:', error.message);
-    return null;
-  }
-  return data.user?.id ?? null;
+  return session?.user?.id ?? null;
 }
 
 /**
  * User in DB registrieren (falls noch nicht vorhanden)
+ * Nutzt Email/Phone als Username wenn verfügbar
  */
-export async function ensureUser(userId: string, username?: string): Promise<void> {
+export async function ensureUser(userId: string): Promise<void> {
   const { data } = await supabase
     .from('users')
     .select('id')
@@ -29,9 +23,18 @@ export async function ensureUser(userId: string, username?: string): Promise<voi
     .single();
 
   if (!data) {
+    const { data: { user } } = await supabase.auth.getUser();
+    const email = user?.email;
+    const phone = user?.phone;
+    const username = email
+      ? email.split('@')[0]
+      : phone
+        ? `user_${phone.slice(-4)}`
+        : `user_${userId.slice(0, 6)}`;
+
     await supabase.from('users').insert({
       id: userId,
-      username: username ?? `user_${userId.slice(0, 6)}`,
+      username,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
   }

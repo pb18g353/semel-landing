@@ -40,6 +40,8 @@ export interface Photo {
   storage_url: string;
   city?: string;
   country?: string;
+  latitude?: number;
+  longitude?: number;
   view_count: number;
   sponsored: boolean;
   taken_at: string;
