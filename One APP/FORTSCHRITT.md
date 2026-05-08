@@ -12,10 +12,11 @@
 |-------|--------|--------|
 | 1 | Computer vorbereiten | Abgeschlossen |
 | 2 | Expo Projekt erstellen | Abgeschlossen |
-| 3 | Supabase einrichten | In Arbeit |
-| 4 | App Grundstruktur bauen | Ausstehend |
-| 5 | Queue & Push Logic | Ausstehend |
-| 6 | Kamera & Foto-Upload | Ausstehend |
+| 3 | Supabase einrichten | Abgeschlossen |
+| 4 | App Grundstruktur bauen | Abgeschlossen |
+| 5 | Queue & Push Logic | Abgeschlossen |
+| 6 | Kamera & Foto-Upload | Abgeschlossen |
+| 6b | Karte & Datenbank | Abgeschlossen |
 | 7 | Monetarisierung (RevenueCat) | Ausstehend |
 | 8 | App Store einreichen | Ausstehend |
 
@@ -74,12 +75,49 @@
 - [x] Countdown-Timer mit Auto-Complete bei Ablauf
 - [x] Paralleler Upload + Location-Abfrage
 - [x] Slot wird nach Foto abgeschlossen, naechster User wird aktiviert
+- [x] Upload via base64 + base64-arraybuffer (Android-kompatibel)
+- [x] shutterSound: false
+
+---
+
+## Phase 5 - Push Notifications (Abgeschlossen)
+- [x] src/lib/notifications.ts - Push-Token Registration, lokale + remote Notifications
+- [x] Expo Push Token wird beim App-Start registriert (CurrentScreen)
+- [x] advanceQueue() sendet Push "Du bist dran!" an naechsten User
+- [x] expo-notifications + expo-device als Plugins in app.json
+- [x] Android Notification Channel "queue" mit HIGH Importance
+- [x] Supabase: device_token Spalte in users-Tabelle noetig
+
+---
+
+## Phase 6b - Karte & Datenbank (Abgeschlossen)
+- [x] MapScreen: react-native-maps mit Foto-Pins (Fallback-Liste ohne API Key)
+- [x] DatabaseScreen: 3-Spalten Instagram-Grid, Pull-to-Refresh, Vollbild-Modal
+- [x] Auth-System vorbereitet (AuthScreen.tsx) aber deaktiviert fuer Testing
+- [x] Anonymous Sign-In als Default
+- [x] Latitude/Longitude in Photos gespeichert
+- [x] expo-location, expo-camera als Plugins in app.json
+
+---
+
+## Bugfixes & Verbesserungen
+- [x] APK-Crash: .env nicht in EAS Builds → env in eas.json
+- [x] Upload-Fehler: fetch/blob geht nicht auf Android RN → base64 Ansatz
+- [x] Queue-Ghost-Eintraege: alte Testdaten bereinigt
+- [x] WaitingScreen: useFocusEffect fuer Tab-Refresh
+- [x] Auto-Advance: joinQueue aktiviert sofort wenn Position #1
+- [x] init() try-catch: verhindert unendliches Laden bei Fehlern
+- [x] MapScreen Crash: Fallback wenn react-native-maps nicht funktioniert
+
+---
 
 ## Naechste Schritte
-- Phase 5: Push Notifications (wenn User dran ist)
+- Supabase: ALTER TABLE users ADD COLUMN IF NOT EXISTS device_token text;
+- Google Maps API Key fuer echte Karte (optional)
+- Design/UX: Tab-Icons, Splash Screen, Animationen
 - Phase 7: Monetarisierung (RevenueCat)
+- Auth reaktivieren (aktuell Anonymous)
 - Phase 8: App Store einreichen
-- App auf Handy testen (npx expo start, QR-Code scannen)
 
 ## Projekt-Ordner
 - Code:       C:\Users\pb18g353\Github Copilot Projekte\One App Projekt\one-app\
