@@ -1,19 +1,26 @@
 import { supabase } from './supabase';
 import { Queue, Slot } from '../types';
+import { sendPushToUser } from './notifications';
 
 const SLOT_DURATION_SECS = 60; // 60 Sekunden pro User
 
 /**
- * Aktuelle User-ID holen (Session muss vorhanden sein)
+ * Aktuelle User-ID holen (Anonymous Session)
  */
 export async function ensureAuth(): Promise<string | null> {
   const { data: { session } } = await supabase.auth.getSession();
-  return session?.user?.id ?? null;
+  if (session?.user) return session.user.id;
+
+  const { data, error } = await supabase.auth.signInAnonymously();
+  if (error) {
+    console.error('Auth error:', error.message);
+    return null;
+  }
+  return data.user?.id ?? null;
 }
 
 /**
  * User in DB registrieren (falls noch nicht vorhanden)
- * Nutzt Email/Phone als Username wenn verfügbar
  */
 export async function ensureUser(userId: string): Promise<void> {
   const { data } = await supabase
@@ -23,18 +30,9 @@ export async function ensureUser(userId: string): Promise<void> {
     .single();
 
   if (!data) {
-    const { data: { user } } = await supabase.auth.getUser();
-    const email = user?.email;
-    const phone = user?.phone;
-    const username = email
-      ? email.split('@')[0]
-      : phone
-        ? `user_${phone.slice(-4)}`
-        : `user_${userId.slice(0, 6)}`;
-
     await supabase.from('users').insert({
       id: userId,
-      username,
+      username: `user_${userId.slice(0, 6)}`,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
   }
@@ -203,6 +201,9 @@ export async function advanceQueue(): Promise<Queue | null> {
       expires_at: new Date(Date.now() + 30_000).toISOString(), // 30s zum Reagieren
     })
     .eq('id', next.id);
+
+  // Push Notification senden
+  sendPushToUser(next.user_id, '📷 Du bist dran!', 'Öffne die App und mach dein Foto!');
 
   return { ...next, status: 'notified' };
 }

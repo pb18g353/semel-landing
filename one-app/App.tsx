@@ -3,9 +3,8 @@ import { ActivityIndicator, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StatusBar } from 'expo-status-bar';
-import { Session } from '@supabase/supabase-js';
 import { supabase } from './src/lib/supabase';
-import AuthScreen from './src/screens/AuthScreen';
+// import AuthScreen from './src/screens/AuthScreen'; // Auth deaktiviert zum Testen
 import CurrentScreen from './src/screens/CurrentScreen';
 import WaitingScreen from './src/screens/WaitingScreen';
 import DatabaseScreen from './src/screens/DatabaseScreen';
@@ -14,22 +13,18 @@ import MapScreen from './src/screens/MapScreen';
 const Tab = createBottomTabNavigator();
 
 export default function App() {
-  const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Aktuelle Session prüfen
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
+    // Auto-Login als Anonymous zum Testen
+    async function init() {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        await supabase.auth.signInAnonymously();
+      }
       setLoading(false);
-    });
-
-    // Auth-Änderungen abonnieren
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
-
-    return () => subscription.unsubscribe();
+    }
+    init();
   }, []);
 
   if (loading) {
@@ -40,17 +35,6 @@ export default function App() {
     );
   }
 
-  // Nicht eingeloggt → AuthScreen
-  if (!session) {
-    return (
-      <>
-        <StatusBar style="light" />
-        <AuthScreen />
-      </>
-    );
-  }
-
-  // Eingeloggt → App
   return (
     <NavigationContainer>
       <StatusBar style="light" />

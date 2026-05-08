@@ -12,6 +12,7 @@ import {
   subscribeToQueue,
 } from '../lib/queue';
 import { requestLocationPermission } from '../lib/photo';
+import { registerForPushNotifications } from '../lib/notifications';
 
 export default function CurrentScreen() {
   const [currentPhoto, setCurrentPhoto] = useState<Photo | null>(null);
@@ -36,6 +37,9 @@ export default function CurrentScreen() {
 
     // Location Permission frühzeitig anfordern
     await requestLocationPermission();
+
+    // Push Notifications registrieren
+    if (uid) await registerForPushNotifications(uid);
 
     await refreshState(uid);
     setLoading(false);
