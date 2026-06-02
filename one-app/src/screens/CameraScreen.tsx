@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useTranslation } from 'react-i18next';
 import { uploadPhoto, getLocation, savePhotoRecord } from '../lib/photo';
 import { completeSlot, advanceQueue } from '../lib/queue';
 import { Slot } from '../types';
@@ -12,6 +13,7 @@ interface CameraScreenProps {
 }
 
 export default function CameraScreen({ userId, slot, onDone }: CameraScreenProps) {
+  const { t } = useTranslation();
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing] = useState<'front' | 'back'>('back');
   const [timer, setTimer] = useState(slot.timer_secs);
@@ -59,7 +61,7 @@ export default function CameraScreen({ userId, slot, onDone }: CameraScreenProps
       });
 
       if (!photo?.uri) {
-        Alert.alert('Fehler', 'Foto konnte nicht aufgenommen werden');
+        Alert.alert(t('camera.error'), t('camera.photoFailed'));
         setPhotoTaken(false);
         setUploading(false);
         return;
@@ -72,7 +74,7 @@ export default function CameraScreen({ userId, slot, onDone }: CameraScreenProps
       ]);
 
       if (!uploadResult.url) {
-        Alert.alert('Upload Fehler', uploadResult.error ?? 'Unbekannter Fehler');
+        Alert.alert(t('camera.uploadError'), uploadResult.error ?? t('camera.somethingWrong'));
         setPhotoTaken(false);
         setUploading(false);
         return;
@@ -96,7 +98,7 @@ export default function CameraScreen({ userId, slot, onDone }: CameraScreenProps
       onDone();
     } catch (e) {
       console.error('Take picture error:', e);
-      Alert.alert('Fehler', 'Etwas ist schiefgelaufen');
+      Alert.alert(t('camera.error'), t('camera.somethingWrong'));
       setPhotoTaken(false);
       setUploading(false);
     }
@@ -109,9 +111,9 @@ export default function CameraScreen({ userId, slot, onDone }: CameraScreenProps
     return (
       <View style={styles.permissionContainer}>
         <Text style={styles.permissionIcon}>📷</Text>
-        <Text style={styles.permissionText}>Kamera-Zugriff benötigt</Text>
+        <Text style={styles.permissionText}>{t('camera.cameraAccessNeeded')}</Text>
         <TouchableOpacity style={styles.permissionButton} onPress={requestPermission}>
-          <Text style={styles.permissionButtonText}>Erlauben</Text>
+          <Text style={styles.permissionButtonText}>{t('camera.allow')}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -145,7 +147,7 @@ export default function CameraScreen({ userId, slot, onDone }: CameraScreenProps
         {uploading && (
           <View style={styles.uploadingOverlay}>
             <ActivityIndicator size="large" color="#FF3B30" />
-            <Text style={styles.uploadingText}>Wird hochgeladen...</Text>
+            <Text style={styles.uploadingText}>{t('camera.uploading')}</Text>
           </View>
         )}
       </CameraView>

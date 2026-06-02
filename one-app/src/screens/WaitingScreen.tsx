@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
 import {
   ensureAuth,
   getMyQueueEntry,
@@ -14,6 +15,7 @@ import { Queue, Slot } from '../types';
 import CameraScreen from './CameraScreen';
 
 export default function WaitingScreen() {
+  const { t } = useTranslation();
   const [userId, setUserId] = useState<string | null>(null);
   const [myEntry, setMyEntry] = useState<Queue | null>(null);
   const [activeSlot, setActiveSlot] = useState<Slot | null>(null);
@@ -134,8 +136,8 @@ export default function WaitingScreen() {
     return (
       <View style={styles.container}>
         <Text style={styles.emptyIcon}>⏳</Text>
-        <Text style={styles.emptyText}>Du bist nicht in der Queue</Text>
-        <Text style={styles.hint}>Gehe zu "Aktuell" und tritt bei!</Text>
+        <Text style={styles.emptyText}>{t('waiting.notInQueue')}</Text>
+        <Text style={styles.hint}>{t('waiting.goToCurrent')}</Text>
       </View>
     );
   }
@@ -147,10 +149,10 @@ export default function WaitingScreen() {
         <>
           <Animated.View style={[styles.turnBox, { transform: [{ scale: pulseAnim }] }]}>
             <Text style={styles.turnIcon}>🎉</Text>
-            <Text style={styles.turnText}>Du bist dran!</Text>
+            <Text style={styles.turnText}>{t('waiting.yourTurn')}</Text>
           </Animated.View>
           <TouchableOpacity style={styles.goButton} onPress={handleActivate}>
-            <Text style={styles.goButtonText}>📷 Kamera öffnen</Text>
+            <Text style={styles.goButtonText}>{t('waiting.openCamera')}</Text>
           </TouchableOpacity>
         </>
       ) : (
@@ -159,16 +161,16 @@ export default function WaitingScreen() {
             <Text style={styles.positionHash}>#</Text>
             <Text style={styles.positionNumber}>{myEntry.position}</Text>
           </View>
-          <Text style={styles.waitingText}>Deine Position in der Queue</Text>
+          <Text style={styles.waitingText}>{t('waiting.yourPosition')}</Text>
           <Text style={styles.queueInfo}>
-            {queueLength} {queueLength === 1 ? 'Person' : 'Personen'} warten
+            {t('waiting.personWaiting', { count: queueLength })}
           </Text>
         </>
       )}
 
       {!isMyTurn && (
         <TouchableOpacity style={styles.leaveButton} onPress={handleLeave}>
-          <Text style={styles.leaveButtonText}>Queue verlassen</Text>
+          <Text style={styles.leaveButtonText}>{t('waiting.leaveQueue')}</Text>
         </TouchableOpacity>
       )}
     </View>

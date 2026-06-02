@@ -1,0 +1,54 @@
+{
+  "tabs": {
+    "current": "Aktuell",
+    "queue": "Queue",
+    "database": "Datenbank",
+    "map": "Karte"
+  },
+  "current": {
+    "noPhoto": "Noch kein Foto",
+    "beFirst": "Sei der Erste!",
+    "someonePhotographing": "Jemand fotografiert gerade...",
+    "cameraFree": "Kamera frei!",
+    "personInQueue": "{{count}} Person in der Queue",
+    "personInQueue_other": "{{count}} Personen in der Queue",
+    "yourPosition": "Deine Position",
+    "joining": "Beitreten...",
+    "joinQueue": "📷 In die Queue"
+  },
+  "waiting": {
+    "notInQueue": "Du bist nicht in der Queue",
+    "goToCurrent": "Gehe zu \"Aktuell\" und tritt bei!",
+    "yourTurn": "Du bist dran!",
+    "openCamera": "📷 Kamera öffnen",
+    "yourPosition": "Deine Position in der Queue",
+    "personWaiting": "{{count}} Person wartet",
+    "personWaiting_other": "{{count}} Personen warten",
+    "leaveQueue": "Queue verlassen"
+  },
+  "camera": {
+    "cameraAccessNeeded": "Kamera-Zugriff benötigt",
+    "allow": "Erlauben",
+    "uploading": "Wird hochgeladen...",
+    "error": "Fehler",
+    "photoFailed": "Foto konnte nicht aufgenommen werden",
+    "uploadError": "Upload Fehler",
+    "somethingWrong": "Etwas ist schiefgelaufen"
+  },
+  "database": {
+    "noPhotos": "Noch keine Fotos",
+    "photosAppearHere": "Fotos erscheinen hier sobald jemand eins macht",
+    "photosCount": "{{count}} Fotos",
+    "justNow": "Gerade eben",
+    "minutesAgo": "vor {{count}} Min",
+    "hoursAgo": "vor {{count}} Std",
+    "daysAgo": "vor {{count}} Tag",
+    "daysAgo_other": "vor {{count}} Tagen"
+  },
+  "map": {
+    "photoLocations": "📍 Foto-Standorte",
+    "photosWithLocation": "{{count}} Foto mit Standort",
+    "photosWithLocation_other": "{{count}} Fotos mit Standort",
+    "noPhotosWithLocation": "Noch keine Fotos mit Standort"
+  }
+}

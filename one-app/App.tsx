@@ -3,6 +3,8 @@ import { ActivityIndicator, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StatusBar } from 'expo-status-bar';
+import { useTranslation } from 'react-i18next';
+import './src/i18n';
 import { supabase } from './src/lib/supabase';
 // import AuthScreen from './src/screens/AuthScreen'; // Auth deaktiviert zum Testen
 import CurrentScreen from './src/screens/CurrentScreen';
@@ -14,6 +16,7 @@ const Tab = createBottomTabNavigator();
 
 export default function App() {
   const [loading, setLoading] = useState(true);
+  const { t } = useTranslation();
 
   useEffect(() => {
     // Auto-Login als Anonymous zum Testen
@@ -47,10 +50,10 @@ export default function App() {
           headerTintColor: '#fff',
         }}
       >
-        <Tab.Screen name="Aktuell" component={CurrentScreen} />
-        <Tab.Screen name="Queue" component={WaitingScreen} />
-        <Tab.Screen name="Datenbank" component={DatabaseScreen} />
-        <Tab.Screen name="Karte" component={MapScreen} />
+        <Tab.Screen name={t('tabs.current')} component={CurrentScreen} />
+        <Tab.Screen name={t('tabs.queue')} component={WaitingScreen} />
+        <Tab.Screen name={t('tabs.database')} component={DatabaseScreen} />
+        <Tab.Screen name={t('tabs.map')} component={MapScreen} />
       </Tab.Navigator>
     </NavigationContainer>
   );

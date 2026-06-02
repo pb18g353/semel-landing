@@ -47,7 +47,8 @@
           "icon": "./assets/adaptive-icon.png",
           "color": "#FF3B30"
         }
-      ]
+      ],
+      "expo-localization"
     ],
     "extra": {
       "eas": {

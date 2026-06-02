@@ -1,21 +1,39 @@
-import * as Notifications from 'expo-notifications';
-import * as Device from 'expo-device';
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { supabase } from './supabase';
 
-// Notification-Handling konfigurieren
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
-});
+// Erkennung ob wir in Expo Go laufen (Notifications nicht verfügbar seit SDK 53)
+const isExpoGo = Constants.appOwnership === 'expo';
+
+// Lazy-load expo-notifications um den Import-Error in Expo Go zu vermeiden
+let Notifications: typeof import('expo-notifications') | null = null;
+let Device: typeof import('expo-device') | null = null;
+
+if (!isExpoGo) {
+  try {
+    Notifications = require('expo-notifications');
+    Device = require('expo-device');
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowAlert: true,
+        shouldPlaySound: true,
+        shouldSetBadge: false,
+      }),
+    });
+  } catch (e) {
+    console.warn('expo-notifications not available:', e);
+  }
+}
 
 /**
  * Push-Token registrieren und in DB speichern
  */
 export async function registerForPushNotifications(userId: string): Promise<string | null> {
+  if (isExpoGo || !Notifications || !Device) {
+    console.log('Push notifications not available in Expo Go (SDK 53+). Use a development build.');
+    return null;
+  }
+
   if (!Device.isDevice) {
     console.log('Push notifications only work on physical devices');
     return null;
@@ -64,6 +82,7 @@ export async function registerForPushNotifications(userId: string): Promise<stri
  * Lokale Notification senden (wenn App im Vordergrund)
  */
 export async function sendLocalNotification(title: string, body: string) {
+  if (isExpoGo || !Notifications) return;
   await Notifications.scheduleNotificationAsync({
     content: { title, body, sound: 'default' },
     trigger: null, // sofort

@@ -1,0 +1,54 @@
+{
+  "tabs": {
+    "current": "Current",
+    "queue": "Queue",
+    "database": "Database",
+    "map": "Map"
+  },
+  "current": {
+    "noPhoto": "No photo yet",
+    "beFirst": "Be the first!",
+    "someonePhotographing": "Someone is taking a photo...",
+    "cameraFree": "Camera free!",
+    "personInQueue": "{{count}} person in the queue",
+    "personInQueue_other": "{{count}} people in the queue",
+    "yourPosition": "Your position",
+    "joining": "Joining...",
+    "joinQueue": "📷 Join the queue"
+  },
+  "waiting": {
+    "notInQueue": "You're not in the queue",
+    "goToCurrent": "Go to \"Current\" and join!",
+    "yourTurn": "It's your turn!",
+    "openCamera": "📷 Open camera",
+    "yourPosition": "Your position in the queue",
+    "personWaiting": "{{count}} person waiting",
+    "personWaiting_other": "{{count}} people waiting",
+    "leaveQueue": "Leave queue"
+  },
+  "camera": {
+    "cameraAccessNeeded": "Camera access needed",
+    "allow": "Allow",
+    "uploading": "Uploading...",
+    "error": "Error",
+    "photoFailed": "Could not take photo",
+    "uploadError": "Upload error",
+    "somethingWrong": "Something went wrong"
+  },
+  "database": {
+    "noPhotos": "No photos yet",
+    "photosAppearHere": "Photos will appear here once someone takes one",
+    "photosCount": "{{count}} Photos",
+    "justNow": "Just now",
+    "minutesAgo": "{{count}} min ago",
+    "hoursAgo": "{{count}} h ago",
+    "daysAgo": "{{count}} day ago",
+    "daysAgo_other": "{{count}} days ago"
+  },
+  "map": {
+    "photoLocations": "📍 Photo locations",
+    "photosWithLocation": "{{count}} photo with location",
+    "photosWithLocation_other": "{{count}} photos with location",
+    "noPhotosWithLocation": "No photos with location yet"
+  }
+}

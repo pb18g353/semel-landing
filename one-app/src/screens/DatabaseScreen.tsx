@@ -12,6 +12,7 @@ import {
   RefreshControl,
   SafeAreaView,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '../lib/supabase';
 import { Photo } from '../types';
 
@@ -20,6 +21,7 @@ const COLUMN_COUNT = 3;
 const TILE_SIZE = SCREEN_WIDTH / COLUMN_COUNT - 2;
 
 export default function DatabaseScreen() {
+  const { t } = useTranslation();
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -60,12 +62,12 @@ export default function DatabaseScreen() {
     const now = new Date();
     const diff = now.getTime() - d.getTime();
     const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'Gerade eben';
-    if (mins < 60) return `vor ${mins} Min`;
+    if (mins < 1) return t('database.justNow');
+    if (mins < 60) return t('database.minutesAgo', { count: mins });
     const hours = Math.floor(mins / 60);
-    if (hours < 24) return `vor ${hours} Std`;
+    if (hours < 24) return t('database.hoursAgo', { count: hours });
     const days = Math.floor(hours / 24);
-    return `vor ${days} Tag${days > 1 ? 'en' : ''}`;
+    return t('database.daysAgo', { count: days });
   }
 
   if (loading) {
@@ -80,8 +82,8 @@ export default function DatabaseScreen() {
     return (
       <View style={styles.emptyContainer}>
         <Text style={styles.emptyIcon}>📸</Text>
-        <Text style={styles.emptyText}>Noch keine Fotos</Text>
-        <Text style={styles.emptySubtext}>Fotos erscheinen hier sobald jemand eins macht</Text>
+        <Text style={styles.emptyText}>{t('database.noPhotos')}</Text>
+        <Text style={styles.emptySubtext}>{t('database.photosAppearHere')}</Text>
       </View>
     );
   }
@@ -90,7 +92,7 @@ export default function DatabaseScreen() {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerCount}>{photos.length} Fotos</Text>
+        <Text style={styles.headerCount}>{t('database.photosCount', { count: photos.length })}</Text>
       </View>
 
       {/* Grid */}

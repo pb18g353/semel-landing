@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, Image, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '../lib/supabase';
 import { Photo, Slot } from '../types';
 import {
@@ -15,6 +16,7 @@ import { requestLocationPermission } from '../lib/photo';
 import { registerForPushNotifications } from '../lib/notifications';
 
 export default function CurrentScreen() {
+  const { t } = useTranslation();
   const [currentPhoto, setCurrentPhoto] = useState<Photo | null>(null);
   const [activeSlot, setActiveSlot] = useState<Slot | null>(null);
   const [queueLength, setQueueLength] = useState(0);
@@ -114,8 +116,8 @@ export default function CurrentScreen() {
       ) : (
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyIcon}>📷</Text>
-          <Text style={styles.empty}>Noch kein Foto</Text>
-          <Text style={styles.emptySub}>Sei der Erste!</Text>
+          <Text style={styles.empty}>{t('current.noPhoto')}</Text>
+          <Text style={styles.emptySub}>{t('current.beFirst')}</Text>
         </View>
       )}
 
@@ -124,13 +126,13 @@ export default function CurrentScreen() {
         {activeSlot ? (
           <View style={styles.statusRow}>
             <View style={styles.liveDot} />
-            <Text style={styles.statusText}>Jemand fotografiert gerade...</Text>
+            <Text style={styles.statusText}>{t('current.someonePhotographing')}</Text>
           </View>
         ) : (
-          <Text style={styles.statusText}>Kamera frei!</Text>
+          <Text style={styles.statusText}>{t('current.cameraFree')}</Text>
         )}
         <Text style={styles.queueCount}>
-          {queueLength} {queueLength === 1 ? 'Person' : 'Personen'} in der Queue
+          {t('current.personInQueue', { count: queueLength })}
         </Text>
       </View>
 
@@ -138,7 +140,7 @@ export default function CurrentScreen() {
       <View style={styles.buttonContainer}>
         {myPosition ? (
           <View style={styles.positionBox}>
-            <Text style={styles.positionLabel}>Deine Position</Text>
+            <Text style={styles.positionLabel}>{t('current.yourPosition')}</Text>
             <Text style={styles.positionNumber}>#{myPosition}</Text>
           </View>
         ) : (
@@ -148,7 +150,7 @@ export default function CurrentScreen() {
             disabled={joining}
           >
             <Text style={styles.joinButtonText}>
-              {joining ? 'Beitreten...' : '📷 In die Queue'}
+              {joining ? t('current.joining') : t('current.joinQueue')}
             </Text>
           </TouchableOpacity>
         )}
