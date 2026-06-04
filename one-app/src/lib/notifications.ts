@@ -13,11 +13,13 @@ if (!isExpoGo) {
   try {
     Notifications = require('expo-notifications');
     Device = require('expo-device');
-    Notifications.setNotificationHandler({
+    Notifications!.setNotificationHandler({
       handleNotification: async () => ({
         shouldShowAlert: true,
         shouldPlaySound: true,
         shouldSetBadge: false,
+        shouldShowBanner: true,
+        shouldShowList: true,
       }),
     });
   } catch (e) {
