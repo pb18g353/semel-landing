@@ -30,9 +30,10 @@ export default function CurrentScreen() {
   }, []);
 
   async function init() {
+    let uid: string | null = null;
     try {
       // Auth
-      const uid = await ensureAuth();
+      uid = await ensureAuth();
       if (uid) {
         setUserId(uid);
         await ensureUser(uid);
