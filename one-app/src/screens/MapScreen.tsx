@@ -42,8 +42,8 @@ export default function MapScreen() {
 
   async function loadPhotos() {
     const { data } = await supabase
-      .from('photos')
-      .select('*, users(username)')
+      .from('photo_feed')
+      .select('*')
       .not('latitude', 'is', null)
       .not('longitude', 'is', null)
       .order('taken_at', { ascending: false })
@@ -79,7 +79,7 @@ export default function MapScreen() {
                 <View style={styles.listInfo}>
                   <View style={styles.userRow}>
                     <Text style={styles.userIcon}>👤</Text>
-                    <Text style={styles.listUser}>@{item.users?.username || 'anonym'}</Text>
+                    <Text style={styles.listUser}>@{item.username || 'anonym'}</Text>
                   </View>
                   <Text style={styles.listLocation}>
                     📍 {item.city ? `${item.city}, ${item.country}` : `${item.latitude?.toFixed(4)}°, ${item.longitude?.toFixed(4)}°`}
@@ -121,7 +121,7 @@ export default function MapScreen() {
               <View style={styles.markerBubble}>
                 <Text style={styles.markerIcon}>📷</Text>
                 <Text style={styles.markerUsername} numberOfLines={1}>
-                  {photo.users?.username || '?'}
+                  {photo.username || '?'}
                 </Text>
               </View>
               <View style={styles.markerArrow} />
@@ -129,7 +129,7 @@ export default function MapScreen() {
             <Callout tooltip={false}>
               <View style={styles.callout}>
                 <Image source={{ uri: photo.storage_url }} style={styles.calloutImage} />
-                <Text style={styles.calloutUser}>@{photo.users?.username}</Text>
+                <Text style={styles.calloutUser}>@{photo.username}</Text>
                 {photo.city && (
                   <Text style={styles.calloutLocation}>{photo.city}, {photo.country}</Text>
                 )}

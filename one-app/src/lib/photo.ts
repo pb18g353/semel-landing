@@ -1,9 +1,9 @@
-import { supabase } from './supabase';
-import * as ImageManipulator from 'expo-image-manipulator';
-import * as Location from 'expo-location';
-import { decode } from 'base64-arraybuffer';
+import { supabase } from "./supabase";
+import * as ImageManipulator from "expo-image-manipulator";
+import * as Location from "expo-location";
+import { decode } from "base64-arraybuffer";
 
-const PHOTO_BUCKET = 'photos';
+const PHOTO_BUCKET = "photos";
 const MAX_WIDTH = 1080;
 
 /**
@@ -13,7 +13,7 @@ export async function uploadPhoto(
   uri: string,
   userId: string,
   slotId: string,
-): Promise<{ url: string | null; error: string | null }> {
+): Promise<{ url: string | null; path: string | null; error: string | null }> {
   try {
     // Bild komprimieren + direkt als base64 ausgeben
     const manipulated = await ImageManipulator.manipulateAsync(
@@ -23,7 +23,7 @@ export async function uploadPhoto(
     );
 
     if (!manipulated.base64) {
-      return { url: null, error: 'Base64 conversion failed' };
+      return { url: null, path: null, error: "Base64 conversion failed" };
     }
 
     // Pfad: userId/timestamp.jpg
@@ -32,12 +32,16 @@ export async function uploadPhoto(
     const { error: uploadError } = await supabase.storage
       .from(PHOTO_BUCKET)
       .upload(fileName, decode(manipulated.base64), {
-        contentType: 'image/jpeg',
+        contentType: "image/jpeg",
         upsert: false,
       });
 
     if (uploadError) {
-      return { url: null, error: `Storage: ${uploadError.message}` };
+      return {
+        url: null,
+        path: null,
+        error: `Storage: ${uploadError.message}`,
+      };
     }
 
     // Public URL holen
@@ -45,20 +49,30 @@ export async function uploadPhoto(
       .from(PHOTO_BUCKET)
       .getPublicUrl(fileName);
 
-    return { url: urlData.publicUrl, error: null };
+    return { url: urlData.publicUrl, path: fileName, error: null };
   } catch (e: any) {
-    return { url: null, error: e?.message ?? 'Unknown error' };
+    return { url: null, path: null, error: e?.message ?? "Unknown error" };
   }
+}
+
+export async function removeUploadedPhoto(path: string): Promise<void> {
+  const { error } = await supabase.storage.from(PHOTO_BUCKET).remove([path]);
+  if (error) console.error("Photo cleanup error:", error.message);
 }
 
 /**
  * Standort holen (Stadt + Land) – nur wenn Permission bereits erteilt
  */
-export async function getLocation(): Promise<{ city: string; country: string; latitude: number; longitude: number } | null> {
+export async function getLocation(): Promise<{
+  city: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+} | null> {
   try {
     // Prüfe ob Permission bereits erteilt (kein Dialog!)
     const { status } = await Location.getForegroundPermissionsAsync();
-    if (status !== 'granted') return null;
+    if (status !== "granted") return null;
 
     const location = await Location.getCurrentPositionAsync({
       accuracy: Location.Accuracy.Balanced,
@@ -70,8 +84,8 @@ export async function getLocation(): Promise<{ city: string; country: string; la
     });
 
     return {
-      city: geo?.city ?? geo?.district ?? 'Unknown',
-      country: geo?.country ?? 'Unknown',
+      city: geo?.city ?? geo?.district ?? "Unknown",
+      country: geo?.country ?? "Unknown",
       latitude: location.coords.latitude,
       longitude: location.coords.longitude,
     };
@@ -85,35 +99,5 @@ export async function getLocation(): Promise<{ city: string; country: string; la
  */
 export async function requestLocationPermission(): Promise<boolean> {
   const { status } = await Location.requestForegroundPermissionsAsync();
-  return status === 'granted';
-}
-
-/**
- * Foto in DB speichern
- */
-export async function savePhotoRecord(
-  storageUrl: string,
-  userId: string,
-  slotId: string,
-  city?: string,
-  country?: string,
-  latitude?: number,
-  longitude?: number,
-): Promise<boolean> {
-  const { error } = await supabase.from('photos').insert({
-    slot_id: slotId,
-    user_id: userId,
-    storage_url: storageUrl,
-    city: city ?? null,
-    country: country ?? null,
-    latitude: latitude ?? null,
-    longitude: longitude ?? null,
-    taken_at: new Date().toISOString(),
-  });
-
-  if (error) {
-    console.error('Save photo error:', error.message);
-    return false;
-  }
-  return true;
+  return status === "granted";
 }

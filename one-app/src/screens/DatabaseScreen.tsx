@@ -42,8 +42,8 @@ export default function DatabaseScreen() {
 
   async function loadPhotos() {
     const { data } = await supabase
-      .from('photos')
-      .select('*, users(username)')
+      .from('photo_feed')
+      .select('*')
       .order('taken_at', { ascending: false })
       .limit(100);
 
@@ -130,7 +130,7 @@ export default function DatabaseScreen() {
                 resizeMode="contain"
               />
               <View style={styles.modalInfo}>
-                <Text style={styles.modalUsername}>@{selectedPhoto.users?.username}</Text>
+                <Text style={styles.modalUsername}>@{selectedPhoto.username}</Text>
                 <View style={styles.modalMeta}>
                   {selectedPhoto.city && (
                     <Text style={styles.modalLocation}>

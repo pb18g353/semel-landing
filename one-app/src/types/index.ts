@@ -45,7 +45,7 @@ export interface Photo {
   view_count: number;
   sponsored: boolean;
   taken_at: string;
-  users?: Pick<User, 'username'>;
+  username?: string;
 }
 
 export interface Purchase {

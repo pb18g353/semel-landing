@@ -2,8 +2,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useTranslation } from 'react-i18next';
-import { uploadPhoto, getLocation, savePhotoRecord } from '../lib/photo';
-import { completeSlot, advanceQueue } from '../lib/queue';
+import { uploadPhoto, getLocation, removeUploadedPhoto } from '../lib/photo';
+import { finishSlot } from '../lib/queue';
 import { Slot } from '../types';
 
 interface CameraScreenProps {
@@ -20,6 +20,7 @@ export default function CameraScreen({ userId, slot, onDone }: CameraScreenProps
   const [uploading, setUploading] = useState(false);
   const [photoTaken, setPhotoTaken] = useState(false);
   const cameraRef = useRef<CameraView>(null);
+  const finishingRef = useRef(false);
 
   // Countdown Timer
   useEffect(() => {
@@ -33,26 +34,34 @@ export default function CameraScreen({ userId, slot, onDone }: CameraScreenProps
 
       if (remaining <= 0) {
         clearInterval(interval);
-        handleTimeUp();
+        void finishWithoutPhoto();
       }
     }, 1000);
 
     return () => clearInterval(interval);
   }, [slot]);
 
-  async function handleTimeUp() {
-    if (!photoTaken) {
-      await completeSlot(slot.id);
-      await advanceQueue();
+  async function finishWithoutPhoto() {
+    if (finishingRef.current) return;
+    finishingRef.current = true;
+
+    try {
+      await finishSlot(slot.id);
       onDone();
+    } catch (error) {
+      console.error('Finish slot error:', error);
+      finishingRef.current = false;
+      Alert.alert(t('camera.error'), t('camera.somethingWrong'));
     }
   }
 
   async function takePicture() {
-    if (!cameraRef.current || uploading || photoTaken) return;
+    if (!cameraRef.current || finishingRef.current) return;
 
+    finishingRef.current = true;
     setPhotoTaken(true);
     setUploading(true);
+    let uploadedPath: string | null = null;
 
     try {
       const photo = await cameraRef.current.takePictureAsync({
@@ -62,6 +71,7 @@ export default function CameraScreen({ userId, slot, onDone }: CameraScreenProps
 
       if (!photo?.uri) {
         Alert.alert(t('camera.error'), t('camera.photoFailed'));
+        finishingRef.current = false;
         setPhotoTaken(false);
         setUploading(false);
         return;
@@ -75,30 +85,29 @@ export default function CameraScreen({ userId, slot, onDone }: CameraScreenProps
 
       if (!uploadResult.url) {
         Alert.alert(t('camera.uploadError'), uploadResult.error ?? t('camera.somethingWrong'));
+        finishingRef.current = false;
         setPhotoTaken(false);
         setUploading(false);
         return;
       }
 
-      // DB-Eintrag
-      await savePhotoRecord(
-        uploadResult.url,
-        userId,
-        slot.id,
-        location?.city,
-        location?.country,
-        location?.latitude,
-        location?.longitude,
-      );
+      uploadedPath = uploadResult.path;
+      const completed = await finishSlot(slot.id, {
+        storageUrl: uploadResult.url,
+        city: location?.city,
+        country: location?.country,
+        latitude: location?.latitude,
+        longitude: location?.longitude,
+      });
 
-      // Slot abschliessen & nächsten User aktivieren
-      await completeSlot(slot.id);
-      await advanceQueue();
+      if (!completed && uploadedPath) await removeUploadedPhoto(uploadedPath);
 
       onDone();
-    } catch (e) {
-      console.error('Take picture error:', e);
+    } catch (error) {
+      if (uploadedPath) await removeUploadedPhoto(uploadedPath);
+      console.error('Take picture error:', error);
       Alert.alert(t('camera.error'), t('camera.somethingWrong'));
+      finishingRef.current = false;
       setPhotoTaken(false);
       setUploading(false);
     }
@@ -174,11 +183,8 @@ export default function CameraScreen({ userId, slot, onDone }: CameraScreenProps
         {/* Cancel */}
         <TouchableOpacity
           style={styles.cancelButton}
-          onPress={async () => {
-            await completeSlot(slot.id);
-            await advanceQueue();
-            onDone();
-          }}
+          onPress={() => void finishWithoutPhoto()}
+          disabled={uploading}
         >
           <Text style={styles.cancelText}>✕</Text>
         </TouchableOpacity>

@@ -9,6 +9,7 @@ import {
   getQueueLength,
   leaveQueue,
   activateSlot,
+  refreshQueue,
   subscribeToQueue,
 } from '../lib/queue';
 import { Queue, Slot } from '../types';
@@ -26,7 +27,31 @@ export default function WaitingScreen() {
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    init();
+    let mounted = true;
+    let queueSub: ReturnType<typeof subscribeToQueue> | null = null;
+
+    async function start() {
+      try {
+        const uid = await ensureAuth();
+        if (!uid || !mounted) return;
+
+        setUserId(uid);
+        await refreshState(uid);
+        if (!mounted) return;
+
+        queueSub = subscribeToQueue('waiting-queue-changes', () => {
+          void refreshState(uid).catch((error) => console.error('Queue refresh error:', error));
+        });
+      } catch (error) {
+        console.error('Waiting screen init error:', error);
+      }
+    }
+
+    void start();
+    return () => {
+      mounted = false;
+      void queueSub?.unsubscribe();
+    };
   }, []);
 
   // Refresh wenn Tab fokussiert wird
@@ -66,18 +91,19 @@ export default function WaitingScreen() {
     return () => clearInterval(interval);
   }, [activeSlot, userId]);
 
-  async function init() {
-    const uid = await ensureAuth();
-    if (uid) {
-      setUserId(uid);
-      await refreshState(uid);
-    }
+  useEffect(() => {
+    if (!userId || myEntry?.status !== 'notified' || !myEntry.expires_at) return;
 
-    const sub = subscribeToQueue(() => uid && refreshState(uid));
-    return () => { sub.unsubscribe(); };
-  }
+    const delay = Math.max(0, new Date(myEntry.expires_at).getTime() - Date.now()) + 100;
+    const timeout = setTimeout(() => {
+      void refreshState(userId).catch((error) => console.error('Queue expiry refresh error:', error));
+    }, delay);
+
+    return () => clearTimeout(timeout);
+  }, [myEntry?.id, myEntry?.status, myEntry?.expires_at, userId]);
 
   async function refreshState(uid: string) {
+    await refreshQueue();
     const entry = await getMyQueueEntry(uid);
     setMyEntry(entry);
 
@@ -99,11 +125,16 @@ export default function WaitingScreen() {
 
   async function handleActivate() {
     if (!userId || !myEntry) return;
-    const slot = await activateSlot(userId, myEntry.id);
-    if (slot) {
-      setActiveSlot(slot);
-      setIsMyTurn(false);
-      setShowCamera(true);
+    try {
+      const slot = await activateSlot(myEntry.id);
+      if (slot) {
+        setActiveSlot(slot);
+        setIsMyTurn(false);
+        setShowCamera(true);
+      }
+    } catch (error) {
+      console.error('Activate slot error:', error);
+      await refreshState(userId);
     }
   }
 
@@ -115,9 +146,13 @@ export default function WaitingScreen() {
 
   async function handleLeave() {
     if (!userId) return;
-    await leaveQueue(userId);
-    setMyEntry(null);
-    setIsMyTurn(false);
+    try {
+      await leaveQueue();
+      setMyEntry(null);
+      setIsMyTurn(false);
+    } catch (error) {
+      console.error('Leave queue error:', error);
+    }
   }
 
   // Kamera-Modus

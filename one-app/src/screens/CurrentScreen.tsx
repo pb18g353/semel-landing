@@ -10,6 +10,7 @@ import {
   getQueueLength,
   getMyQueueEntry,
   joinQueue,
+  refreshQueue,
   subscribeToQueue,
 } from '../lib/queue';
 import { requestLocationPermission } from '../lib/photo';
@@ -26,48 +27,49 @@ export default function CurrentScreen() {
   const [joining, setJoining] = useState(false);
 
   useEffect(() => {
-    init();
-  }, []);
+    let mounted = true;
+    let queueSub: ReturnType<typeof subscribeToQueue> | null = null;
+    let photoSub: ReturnType<typeof supabase.channel> | null = null;
 
-  async function init() {
-    let uid: string | null = null;
-    try {
-      // Auth
-      uid = await ensureAuth();
-      if (uid) {
+    async function start() {
+      try {
+        const uid = await ensureAuth();
+        if (!uid || !mounted) return;
+
         setUserId(uid);
         await ensureUser(uid);
+        await requestLocationPermission().catch((error) => console.warn('Location permission error:', error));
+        await registerForPushNotifications().catch((error) => console.warn('Push registration error:', error));
+        await refreshState(uid);
+
+        if (!mounted) return;
+        queueSub = subscribeToQueue('current-queue-changes', () => {
+          void refreshState(uid).catch((error) => console.error('Queue refresh error:', error));
+        });
+        photoSub = supabase
+          .channel('current-photos-live')
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'photos' }, () => {
+            void loadCurrentPhoto().catch((error) => console.error('Photo refresh error:', error));
+          })
+          .subscribe();
+      } catch (error) {
+        console.error('Init error:', error);
+      } finally {
+        if (mounted) setLoading(false);
       }
-
-      // Location Permission frühzeitig anfordern
-      try { await requestLocationPermission(); } catch (e) { console.warn('Location permission error:', e); }
-
-      // Push Notifications registrieren
-      try { if (uid) await registerForPushNotifications(uid); } catch (e) { console.warn('Push registration error:', e); }
-
-      await refreshState(uid);
-    } catch (e) {
-      console.error('Init error:', e);
-    } finally {
-      setLoading(false);
     }
 
-    // Realtime
-    const sub = subscribeToQueue(() => refreshState(uid));
-    const photoSub = supabase
-      .channel('photos-live')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'photos' },
-        () => loadCurrentPhoto()
-      )
-      .subscribe();
+    void start();
 
     return () => {
-      sub.unsubscribe();
-      photoSub.unsubscribe();
+      mounted = false;
+      void queueSub?.unsubscribe();
+      void photoSub?.unsubscribe();
     };
-  }
+  }, []);
 
   async function refreshState(uid: string | null) {
+    await refreshQueue();
     await loadCurrentPhoto();
     const slot = await getActiveSlot();
     setActiveSlot(slot);
@@ -81,22 +83,28 @@ export default function CurrentScreen() {
   }
 
   async function loadCurrentPhoto() {
-    const { data } = await supabase
-      .from('photos')
-      .select('*, users(username)')
+    const { data, error } = await supabase
+      .from('photo_feed')
+      .select('*')
       .order('taken_at', { ascending: false })
       .limit(1)
-      .single();
+      .maybeSingle();
 
+    if (error) throw error;
     setCurrentPhoto(data);
   }
 
   async function handleJoinQueue() {
     if (!userId) return;
     setJoining(true);
-    const entry = await joinQueue(userId);
-    if (entry) setMyPosition(entry.position);
-    setJoining(false);
+    try {
+      const entry = await joinQueue();
+      if (entry) setMyPosition(entry.position);
+    } catch (error) {
+      console.error('Join queue error:', error);
+    } finally {
+      setJoining(false);
+    }
   }
 
   if (loading) return <ActivityIndicator style={styles.loader} color="#FF3B30" />;
@@ -108,7 +116,7 @@ export default function CurrentScreen() {
         <View style={styles.photoContainer}>
           <Image source={{ uri: currentPhoto.storage_url }} style={styles.photo} />
           <View style={styles.overlay}>
-            <Text style={styles.username}>@{currentPhoto.users?.username}</Text>
+            <Text style={styles.username}>@{currentPhoto.username}</Text>
             {currentPhoto.city && (
               <Text style={styles.location}>{currentPhoto.city}, {currentPhoto.country}</Text>
             )}
