@@ -3,7 +3,8 @@
     "current": "Current",
     "queue": "Queue",
     "database": "Database",
-    "map": "Map"
+    "map": "Map",
+    "account": "Account"
   },
   "current": {
     "noPhoto": "No photo yet",
@@ -50,5 +51,26 @@
     "photosWithLocation": "{{count}} photo with location",
     "photosWithLocation_other": "{{count}} photos with location",
     "noPhotosWithLocation": "No photos with location yet"
+  },
+  "account": {
+    "guest": "Guest account",
+    "keepProgress": "Keep your progress",
+    "welcomeBack": "Welcome back",
+    "upgradeDescription": "Connect your guest account to an email and password. Your photos and queue data stay with you.",
+    "loginDescription": "Sign in to an existing account. This leaves the current guest account.",
+    "email": "Email",
+    "password": "Password (at least 6 characters)",
+    "createAccount": "Secure guest account",
+    "login": "Sign in",
+    "haveAccount": "Already registered? Sign in",
+    "backToRegister": "Back to securing guest account",
+    "signedIn": "Signed in",
+    "accountReady": "This account can later be linked safely to purchases and subscriptions.",
+    "logout": "Sign out and continue as guest",
+    "error": "Error",
+    "invalidCredentials": "Enter a valid email and a password with at least 6 characters.",
+    "unknownError": "Something went wrong.",
+    "accountCreated": "Account created",
+    "confirmEmail": "Your guest account is now permanently linked to your email address."
   }
 }

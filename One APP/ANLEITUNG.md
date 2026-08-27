@@ -494,6 +494,8 @@ Realtime-Abonnements bestehen nur fuer den gerade sichtbaren Tab. Beim Tabwechse
 
 Automatisierte Client-Tests laufen im Ordner `one-app` mit `npm test`. Die read-only Datenbank-Vertragstests fuer Queue, RLS, Cron und Upload-Integritaet laufen mit `npm run test:db` gegen die JWT-geschuetzte Function `database-contracts`. `npm run test:all` fuehrt beide Suiten nacheinander aus. Mit Docker kann dieselbe Schemaabsicherung zusaetzlich als pgTAP-Suite ueber `npm run test:db:local` ausgefuehrt werden.
 
+Im Konto-Tab kann ein Gast seine bestehende Benutzer-ID mit E-Mail und Passwort sichern. Dadurch bleiben Fotos und Queue-Historie am selben Konto. Die Anmeldung mit einem bestehenden Konto wechselt bewusst zu dessen Benutzer-ID. Nach dem Abmelden erstellt die App automatisch ein neues Gastkonto. Jeder Auth-Wechsel baut die Tabs neu auf, damit kein Screen mit einer veralteten Benutzer-ID weiterarbeitet.
+
 Der folgende Abschnitt dokumentiert nur noch den urspruenglichen Prototyp und darf nicht produktiv eingesetzt werden.
 
 <details>

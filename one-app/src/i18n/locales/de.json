@@ -3,7 +3,8 @@
     "current": "Aktuell",
     "queue": "Queue",
     "database": "Datenbank",
-    "map": "Karte"
+    "map": "Karte",
+    "account": "Konto"
   },
   "current": {
     "noPhoto": "Noch kein Foto",
@@ -50,5 +51,26 @@
     "photosWithLocation": "{{count}} Foto mit Standort",
     "photosWithLocation_other": "{{count}} Fotos mit Standort",
     "noPhotosWithLocation": "Noch keine Fotos mit Standort"
+  },
+  "account": {
+    "guest": "Gastkonto",
+    "keepProgress": "Fortschritt behalten",
+    "welcomeBack": "Willkommen zurück",
+    "upgradeDescription": "Verbinde dein Gastkonto mit E-Mail und Passwort. Deine Fotos und Queue-Daten bleiben erhalten.",
+    "loginDescription": "Melde dich mit einem bestehenden Konto an. Das aktuelle Gastkonto wird dabei verlassen.",
+    "email": "E-Mail",
+    "password": "Passwort (mindestens 6 Zeichen)",
+    "createAccount": "Gastkonto sichern",
+    "login": "Einloggen",
+    "haveAccount": "Bereits registriert? Einloggen",
+    "backToRegister": "Zurück zum Gastkonto sichern",
+    "signedIn": "Angemeldet",
+    "accountReady": "Dieses Konto kann später sicher mit Käufen und Abonnements verknüpft werden.",
+    "logout": "Abmelden und als Gast fortfahren",
+    "error": "Fehler",
+    "invalidCredentials": "Gib eine gültige E-Mail und ein Passwort mit mindestens 6 Zeichen ein.",
+    "unknownError": "Etwas ist schiefgelaufen.",
+    "accountCreated": "Konto angelegt",
+    "confirmEmail": "Dein Gastkonto ist jetzt dauerhaft mit deiner E-Mail-Adresse verbunden."
   }
 }

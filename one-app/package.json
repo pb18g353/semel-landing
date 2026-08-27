@@ -7,7 +7,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "vitest run tests/queue.test.ts tests/photoRules.test.ts",
+    "test": "vitest run tests/auth.test.ts tests/queue.test.ts tests/photoRules.test.ts",
     "test:watch": "vitest",
     "test:db": "vitest run tests/databaseContracts.test.ts",
     "test:db:local": "npx --yes supabase@latest test db --local supabase/tests/database_contracts.test.sql",

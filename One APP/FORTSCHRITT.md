@@ -118,6 +118,7 @@
 - [x] Foto-Uploads sind pro Slot idempotent und DB/Storage-Konsistenz wird serverseitig erzwungen
 - [x] Realtime-Channels sind an den sichtbaren Tab gebunden und werden beim Fokusverlust entfernt
 - [x] Automatisierte Vitest- und pgTAP-Vertragstests fuer Queue, RLS und Upload eingerichtet
+- [x] Gastkonten koennen UID-erhaltend mit E-Mail/Passwort gesichert werden; Login und Logout aktiviert
 
 ---
 
@@ -126,7 +127,6 @@
 - Google Maps API Key fuer echte Karte (optional)
 - Design/UX: Tab-Icons, Splash Screen, Animationen
 - Phase 7: Monetarisierung (RevenueCat)
-- Auth reaktivieren (aktuell Anonymous)
 - Phase 8: App Store einreichen
 
 ## Projekt-Ordner
