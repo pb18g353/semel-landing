@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } fr
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useTranslation } from 'react-i18next';
 import { uploadPhoto, getLocation, isPhotoCommitted, removeUploadedPhoto } from '../lib/photo';
+import { shouldRemoveUploadedPhoto } from '../lib/photoRules';
 import { finishSlot } from '../lib/queue';
 import { Slot } from '../types';
 
@@ -105,8 +106,10 @@ export default function CameraScreen({ userId, slot, onDone }: CameraScreenProps
       onDone();
     } catch (error) {
       if (uploadedPath) {
-        const committed = await isPhotoCommitted(slot.id).catch(() => true);
-        if (!committed) await removeUploadedPhoto(uploadedPath);
+        const commitCheck = await isPhotoCommitted(slot.id)
+          .then((committed) => committed ? 'committed' as const : 'not-committed' as const)
+          .catch(() => 'unknown' as const);
+        if (shouldRemoveUploadedPhoto(commitCheck)) await removeUploadedPhoto(uploadedPath);
       }
       console.error('Take picture error:', error);
       Alert.alert(t('camera.error'), t('camera.somethingWrong'));

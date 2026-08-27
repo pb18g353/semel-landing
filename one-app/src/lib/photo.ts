@@ -2,6 +2,7 @@ import { supabase } from "./supabase";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as Location from "expo-location";
 import { decode } from "base64-arraybuffer";
+import { getPhotoStoragePath } from "./photoRules";
 
 const PHOTO_BUCKET = "photos";
 const MAX_WIDTH = 1080;
@@ -26,7 +27,7 @@ export async function uploadPhoto(
       return { url: null, path: null, error: "Base64 conversion failed" };
     }
 
-    const fileName = `${userId}/${slotId}.jpg`;
+    const fileName = getPhotoStoragePath(userId, slotId);
 
     const { error: uploadError } = await supabase.storage
       .from(PHOTO_BUCKET)

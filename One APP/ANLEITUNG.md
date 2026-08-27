@@ -492,6 +492,8 @@ Foto-Uploads verwenden den deterministischen Objektpfad `userId/slotId.jpg` und 
 
 Realtime-Abonnements bestehen nur fuer den gerade sichtbaren Tab. Beim Tabwechsel entfernt der Client den jeweiligen Supabase-Channel vollstaendig. Dadurch entstehen keine mehrfachen Queue-Refreshes oder dauerhaft wachsenden Channel-Listen.
 
+Automatisierte Client-Tests laufen im Ordner `one-app` mit `npm test`. Die read-only Datenbank-Vertragstests fuer Queue, RLS, Cron und Upload-Integritaet laufen mit `npm run test:db` gegen die JWT-geschuetzte Function `database-contracts`. `npm run test:all` fuehrt beide Suiten nacheinander aus. Mit Docker kann dieselbe Schemaabsicherung zusaetzlich als pgTAP-Suite ueber `npm run test:db:local` ausgefuehrt werden.
+
 Der folgende Abschnitt dokumentiert nur noch den urspruenglichen Prototyp und darf nicht produktiv eingesetzt werden.
 
 <details>

@@ -6,7 +6,12 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "test": "vitest run tests/queue.test.ts tests/photoRules.test.ts",
+    "test:watch": "vitest",
+    "test:db": "vitest run tests/databaseContracts.test.ts",
+    "test:db:local": "npx --yes supabase@latest test db --local supabase/tests/database_contracts.test.sql",
+    "test:all": "npm test && npm run test:db"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -35,8 +40,10 @@
     "react-native-screens": "~4.26.0"
   },
   "devDependencies": {
+    "@types/node": "^26.4.0",
     "@types/react": "~19.2.4",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^4.1.11"
   },
   "private": true
 }

@@ -117,12 +117,12 @@
 - [x] Queue- und Slot-Timeouts werden alle 10 Sekunden serverseitig verarbeitet
 - [x] Foto-Uploads sind pro Slot idempotent und DB/Storage-Konsistenz wird serverseitig erzwungen
 - [x] Realtime-Channels sind an den sichtbaren Tab gebunden und werden beim Fokusverlust entfernt
+- [x] Automatisierte Vitest- und pgTAP-Vertragstests fuer Queue, RLS und Upload eingerichtet
 
 ---
 
 ## Naechste Schritte
 - Push-Zustellung mit zwei echten Geraeten Ende-zu-Ende testen
-- Automatisierte Tests fuer Queue und RLS einfuehren
 - Google Maps API Key fuer echte Karte (optional)
 - Design/UX: Tab-Icons, Splash Screen, Animationen
 - Phase 7: Monetarisierung (RevenueCat)
