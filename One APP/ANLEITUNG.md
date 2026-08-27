@@ -486,6 +486,8 @@ npx supabase functions deploy push-outbox-dispatch
 
 Der Client stoesst den Dispatcher nach jedem Queue-RPC an. Der naechste Queue-Refresh holt offene Nachrichten nach, falls ein Aufruf wegen eines Netzfehlers ausfaellt. Der Dispatcher claimt maximal 25 Nachrichten pro Lauf, verwirft nach 30 Sekunden abgelaufene Queue-Benachrichtigungen, entsperrt haengende Claims nach fuenf Minuten und versucht temporaere Fehler mit exponentiellem Backoff bis zu sechs Mal erneut. Expo-Tokens mit `DeviceNotRegistered` werden automatisch entfernt.
 
+Der Datenbankjob `one-app-process-queue-timeouts` laeuft alle 10 Sekunden. Er setzt abgelaufene Benachrichtigungen und aktive Slots serverseitig auf `expired` und aktiviert danach atomar den naechsten wartenden Benutzer. Die Verarbeitung funktioniert damit auch dann, wenn keine App geoeffnet ist. Der taegliche Job `one-app-clean-cron-history` begrenzt die Laufhistorie auf 24 Stunden.
+
 Der folgende Abschnitt dokumentiert nur noch den urspruenglichen Prototyp und darf nicht produktiv eingesetzt werden.
 
 <details>

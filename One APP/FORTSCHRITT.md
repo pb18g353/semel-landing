@@ -114,12 +114,12 @@
 - [x] Wiederhergestellte Queue-Altzustaende aus Mai/Juni 2026 auf expired gesetzt
 - [x] Push-Outbox-Dispatcher mit atomarem Claiming, Retry/Backoff und Expo-Tickets implementiert
 - [x] `photo_feed` auf Security-Invoker umgestellt
+- [x] Queue- und Slot-Timeouts werden alle 10 Sekunden serverseitig verarbeitet
 
 ---
 
 ## Naechste Schritte
 - Push-Zustellung mit zwei echten Geraeten Ende-zu-Ende testen
-- Automatische Timeout-Verarbeitung per Cron/Job ergaenzen
 - Automatisierte Tests fuer Queue, Upload und RLS einfuehren
 - Google Maps API Key fuer echte Karte (optional)
 - Design/UX: Tab-Icons, Splash Screen, Animationen
