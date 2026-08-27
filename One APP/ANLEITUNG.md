@@ -727,8 +727,9 @@ Kaeufe sind nur fuer ein mit E-Mail und Passwort gesichertes Konto freigeschalte
 ### 7.1 RevenueCat einrichten
 1. Gehe zu https://www.revenuecat.com
 2. Konto erstellen (kostenlos)
-3. Neues Projekt: `one-app`
-4. App Store Connect und Google Play Console verbinden (Anleitung auf RevenueCat Website)
+3. Projekt `ONE-APP` anlegen
+4. Android-App mit Paket-ID `com.enaff.oneapp` verbinden
+5. App Store Connect und Google Play Console fuer Live-Kaeufe verbinden
 
 ### 7.2 Produkte anlegen
 
@@ -738,8 +739,11 @@ Kaeufe sind nur fuer ein mit E-Mail und Passwort gesichertes Konto freigeschalte
 - Neues In-App-Kauf: `extend_30s` → CHF 0.99
 
 **In RevenueCat:**
-- Diese Produkte als "Entitlements" anlegen
-- API Key kopieren
+- Alle drei Produkte als Consumables anlegen; keine Entitlements zuordnen
+- Im aktiven `default`-Offering die Custom-Packages `skip_one`, `skip_top` und `extend_30s` mit den gleichnamigen Produkten verknuepfen
+- Den oeffentlichen Plattform-SDK-Key in der jeweiligen EAS-Build-Umgebung hinterlegen
+
+Der RevenueCat Test Store, das aktive Offering und die Android-App sind eingerichtet. Fuer Live-Kaeufe muessen die drei Produkte noch in Google Play Console und App Store Connect erstellt und mit den bestehenden RevenueCat-Packages verknuepft werden.
 
 ### 7.3 RevenueCat installieren
 ```bash

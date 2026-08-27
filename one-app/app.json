@@ -3,11 +3,13 @@
     "name": "one-app",
     "slug": "one-app",
     "version": "1.0.0",
+    "scheme": "rc-7d5be94b27",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.enaff.oneapp"
     },
     "android": {
       "adaptiveIcon": {

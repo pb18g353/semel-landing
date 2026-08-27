@@ -17,7 +17,7 @@
 | 5 | Queue & Push Logic | Abgeschlossen |
 | 6 | Kamera & Foto-Upload | Abgeschlossen |
 | 6b | Karte & Datenbank | Abgeschlossen |
-| 7 | Monetarisierung (RevenueCat) | Technisch vorbereitet |
+| 7 | Monetarisierung (RevenueCat) | Test Store abgeschlossen |
 | 8 | App Store einreichen | Ausstehend |
 
 ---
@@ -121,6 +121,9 @@
 - [x] Gastkonten koennen UID-erhaltend mit E-Mail/Passwort gesichert werden; Login und Logout aktiviert
 - [x] RevenueCat SDK, Shop, Restore und benutzergebundene Store-Identitaet implementiert
 - [x] Kauf-Webhooks erzeugen idempotente Credits; Queue-Vorteile werden nur serverseitig atomar eingeloest
+- [x] RevenueCat Android-App, Test Store und aktives Offering mit drei Consumables eingerichtet
+- [x] RevenueCat-Webhook mit separatem Secret eingerichtet und per Testevent erfolgreich validiert
+- [x] Android-SDK-Key in lokalen und EAS-Build-Umgebungen hinterlegt
 
 ---
 
@@ -128,8 +131,9 @@
 - Push-Zustellung mit zwei echten Geraeten Ende-zu-Ende testen
 - Google Maps API Key fuer echte Karte (optional)
 - Design/UX: Tab-Icons, Splash Screen, Animationen
-- RevenueCat-, App-Store- und Play-Console-Konten verbinden; Produkte und Offering anlegen
-- RevenueCat SDK-Keys und Webhook-Secret in Supabase/EAS hinterlegen
+- Drei Live-Produkte in Google Play Console anlegen und RevenueCat-Servicekonto verbinden
+- RevenueCat-iOS-App mit App-Store-Connect-IAP-Key einrichten und drei Live-Produkte verknuepfen
+- iOS-SDK-Key nach der App-Store-Connect-Einrichtung in EAS hinterlegen
 - Phase 8: App Store einreichen
 
 ## Projekt-Ordner
