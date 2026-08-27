@@ -26,14 +26,13 @@ export async function uploadPhoto(
       return { url: null, path: null, error: "Base64 conversion failed" };
     }
 
-    // Pfad: userId/timestamp.jpg
-    const fileName = `${userId}/${Date.now()}.jpg`;
+    const fileName = `${userId}/${slotId}.jpg`;
 
     const { error: uploadError } = await supabase.storage
       .from(PHOTO_BUCKET)
       .upload(fileName, decode(manipulated.base64), {
         contentType: "image/jpeg",
-        upsert: false,
+        upsert: true,
       });
 
     if (uploadError) {
@@ -58,6 +57,17 @@ export async function uploadPhoto(
 export async function removeUploadedPhoto(path: string): Promise<void> {
   const { error } = await supabase.storage.from(PHOTO_BUCKET).remove([path]);
   if (error) console.error("Photo cleanup error:", error.message);
+}
+
+export async function isPhotoCommitted(slotId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("photos")
+    .select("id")
+    .eq("slot_id", slotId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data !== null;
 }
 
 /**

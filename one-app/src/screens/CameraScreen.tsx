@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useTranslation } from 'react-i18next';
-import { uploadPhoto, getLocation, removeUploadedPhoto } from '../lib/photo';
+import { uploadPhoto, getLocation, isPhotoCommitted, removeUploadedPhoto } from '../lib/photo';
 import { finishSlot } from '../lib/queue';
 import { Slot } from '../types';
 
@@ -104,7 +104,10 @@ export default function CameraScreen({ userId, slot, onDone }: CameraScreenProps
 
       onDone();
     } catch (error) {
-      if (uploadedPath) await removeUploadedPhoto(uploadedPath);
+      if (uploadedPath) {
+        const committed = await isPhotoCommitted(slot.id).catch(() => true);
+        if (!committed) await removeUploadedPhoto(uploadedPath);
+      }
       console.error('Take picture error:', error);
       Alert.alert(t('camera.error'), t('camera.somethingWrong'));
       finishingRef.current = false;
