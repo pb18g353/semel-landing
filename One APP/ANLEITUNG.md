@@ -469,8 +469,29 @@ export async function registerForPushNotifications(userId: string) {
 }
 ```
 
-### 5.3 Queue Logic (Supabase Edge Function)
-Diese Funktion läuft auf dem Server und steuert die Warteschlange.
+### 5.3 Queue Logic und Push-Versand
+
+Die Warteschlange wird transaktional durch die RPCs in `supabase/migrations` gesteuert. Push-Nachrichten werden dabei in `push_outbox` vorgemerkt und von der Edge Function `push-outbox-dispatch` versendet. Push-Tokens sind nur in der RLS-geschuetzten Tabelle `push_tokens` gespeichert und koennen vom Client ausschliesslich ueber `register_push_token` aktualisiert werden.
+
+Deployment aus dem Ordner `one-app`:
+
+```powershell
+npx supabase login
+npx supabase link --project-ref evtqswcjkpleoianiztd
+npx supabase db push
+npx supabase functions deploy push-outbox-dispatch
+```
+
+`SUPABASE_URL` und `SUPABASE_SERVICE_ROLE_KEY` stehen der deployten Function automatisch zur Verfuegung. Falls Expo Push Security aktiviert ist, muss zusaetzlich `EXPO_ACCESS_TOKEN` als Function-Secret gesetzt werden.
+
+Der Client stoesst den Dispatcher nach jedem Queue-RPC an. Der naechste Queue-Refresh holt offene Nachrichten nach, falls ein Aufruf wegen eines Netzfehlers ausfaellt. Der Dispatcher claimt maximal 25 Nachrichten pro Lauf, verwirft nach 30 Sekunden abgelaufene Queue-Benachrichtigungen, entsperrt haengende Claims nach fuenf Minuten und versucht temporaere Fehler mit exponentiellem Backoff bis zu sechs Mal erneut. Expo-Tokens mit `DeviceNotRegistered` werden automatisch entfernt.
+
+Der folgende Abschnitt dokumentiert nur noch den urspruenglichen Prototyp und darf nicht produktiv eingesetzt werden.
+
+<details>
+<summary>Veralteter process-queue-Prototyp</summary>
+
+Diese Funktion lief auf dem Server und steuerte die Warteschlange.
 
 1. Im Supabase Dashboard: Links auf **"Edge Functions"**
 2. Klicke **"New Function"**
@@ -550,6 +571,8 @@ serve(async (req) => {
   return new Response(JSON.stringify({ success: true }), { status: 200 });
 });
 ```
+
+</details>
 
 5. Klicke **"Deploy"**
 

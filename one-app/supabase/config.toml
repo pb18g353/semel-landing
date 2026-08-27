@@ -1,0 +1,4 @@
+project_id = "one-app"
+
+[functions.push-outbox-dispatch]
+verify_jwt = true

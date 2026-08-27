@@ -112,11 +112,13 @@
 - [x] Atomare Queue-/Slot-RPCs und restriktive RLS-Policies produktiv ausgerollt
 - [x] Queue-RPCs transaktional Ende-zu-Ende validiert (Join, Activate, Finish)
 - [x] Wiederhergestellte Queue-Altzustaende aus Mai/Juni 2026 auf expired gesetzt
+- [x] Push-Outbox-Dispatcher mit atomarem Claiming, Retry/Backoff und Expo-Tickets implementiert
+- [x] `photo_feed` auf Security-Invoker umgestellt
 
 ---
 
 ## Naechste Schritte
-- Security-Hardening Punkt 2: Push-Outbox per Supabase Edge Function verarbeiten
+- Push-Zustellung mit zwei echten Geraeten Ende-zu-Ende testen
 - Automatische Timeout-Verarbeitung per Cron/Job ergaenzen
 - Automatisierte Tests fuer Queue, Upload und RLS einfuehren
 - Google Maps API Key fuer echte Karte (optional)
@@ -132,4 +134,4 @@
 
 ---
 
-Zuletzt aktualisiert: 26.08.2026
+Zuletzt aktualisiert: 27.08.2026

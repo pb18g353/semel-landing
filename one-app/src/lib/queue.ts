@@ -75,21 +75,29 @@ export async function getQueueLength(): Promise<number> {
   return count ?? 0;
 }
 
+async function dispatchPendingPushes(): Promise<void> {
+  const { error } = await supabase.functions.invoke('push-outbox-dispatch', { body: {} });
+  if (error) console.warn('Push dispatch error:', error.message);
+}
+
 export async function refreshQueue(): Promise<Queue | null> {
   const { data, error } = await supabase.rpc('refresh_queue');
   if (error) throw error;
+  await dispatchPendingPushes();
   return data;
 }
 
 export async function joinQueue(): Promise<Queue | null> {
   const { data, error } = await supabase.rpc('join_queue');
   if (error) throw error;
+  await dispatchPendingPushes();
   return data;
 }
 
 export async function leaveQueue(): Promise<boolean> {
   const { data, error } = await supabase.rpc('leave_queue');
   if (error) throw error;
+  await dispatchPendingPushes();
   return data;
 }
 
@@ -110,6 +118,7 @@ export async function finishSlot(slotId: string, photo?: FinishSlotPhoto): Promi
   });
 
   if (error) throw error;
+  await dispatchPendingPushes();
   return data;
 }
 
