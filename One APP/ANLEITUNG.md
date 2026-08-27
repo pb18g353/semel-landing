@@ -490,6 +490,8 @@ Der Datenbankjob `one-app-process-queue-timeouts` laeuft alle 10 Sekunden. Er se
 
 Foto-Uploads verwenden den deterministischen Objektpfad `userId/slotId.jpg` und koennen bei einem Netzwerkfehler sicher wiederholt werden. Vor dem Foto-Commit prueft die Datenbank, dass das Storage-Objekt existiert und zum Benutzer sowie Slot gehoert. Pro Slot ist hoechstens ein Foto erlaubt. Bei einer verlorenen Serverantwort loescht der Client das Objekt nur, wenn kein Foto-Commit gefunden wird.
 
+Realtime-Abonnements bestehen nur fuer den gerade sichtbaren Tab. Beim Tabwechsel entfernt der Client den jeweiligen Supabase-Channel vollstaendig. Dadurch entstehen keine mehrfachen Queue-Refreshes oder dauerhaft wachsenden Channel-Listen.
+
 Der folgende Abschnitt dokumentiert nur noch den urspruenglichen Prototyp und darf nicht produktiv eingesetzt werden.
 
 <details>

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, Image, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../lib/supabase';
 import { Photo, Slot } from '../types';
@@ -28,8 +29,6 @@ export default function CurrentScreen() {
 
   useEffect(() => {
     let mounted = true;
-    let queueSub: ReturnType<typeof subscribeToQueue> | null = null;
-    let photoSub: ReturnType<typeof supabase.channel> | null = null;
 
     async function start() {
       try {
@@ -41,17 +40,6 @@ export default function CurrentScreen() {
         await requestLocationPermission().catch((error) => console.warn('Location permission error:', error));
         await registerForPushNotifications().catch((error) => console.warn('Push registration error:', error));
         await refreshState(uid);
-
-        if (!mounted) return;
-        queueSub = subscribeToQueue('current-queue-changes', () => {
-          void refreshState(uid).catch((error) => console.error('Queue refresh error:', error));
-        });
-        photoSub = supabase
-          .channel('current-photos-live')
-          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'photos' }, () => {
-            void loadCurrentPhoto().catch((error) => console.error('Photo refresh error:', error));
-          })
-          .subscribe();
       } catch (error) {
         console.error('Init error:', error);
       } finally {
@@ -63,10 +51,30 @@ export default function CurrentScreen() {
 
     return () => {
       mounted = false;
-      void queueSub?.unsubscribe();
-      void photoSub?.unsubscribe();
     };
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId) return;
+
+      void refreshState(userId).catch((error) => console.error('Focus refresh error:', error));
+      const queueSub = subscribeToQueue('current-queue-changes', () => {
+        void refreshState(userId).catch((error) => console.error('Queue refresh error:', error));
+      });
+      const photoSub = supabase
+        .channel('current-photos-live')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'photos' }, () => {
+          void loadCurrentPhoto().catch((error) => console.error('Photo refresh error:', error));
+        })
+        .subscribe();
+
+      return () => {
+        void supabase.removeChannel(queueSub);
+        void supabase.removeChannel(photoSub);
+      };
+    }, [userId]),
+  );
 
   async function refreshState(uid: string | null) {
     await refreshQueue();

@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
+import { supabase } from '../lib/supabase';
 import {
   ensureAuth,
   getMyQueueEntry,
@@ -28,7 +29,6 @@ export default function WaitingScreen() {
 
   useEffect(() => {
     let mounted = true;
-    let queueSub: ReturnType<typeof subscribeToQueue> | null = null;
 
     async function start() {
       try {
@@ -37,11 +37,6 @@ export default function WaitingScreen() {
 
         setUserId(uid);
         await refreshState(uid);
-        if (!mounted) return;
-
-        queueSub = subscribeToQueue('waiting-queue-changes', () => {
-          void refreshState(uid).catch((error) => console.error('Queue refresh error:', error));
-        });
       } catch (error) {
         console.error('Waiting screen init error:', error);
       }
@@ -50,15 +45,22 @@ export default function WaitingScreen() {
     void start();
     return () => {
       mounted = false;
-      void queueSub?.unsubscribe();
     };
   }, []);
 
-  // Refresh wenn Tab fokussiert wird
   useFocusEffect(
     useCallback(() => {
-      if (userId) refreshState(userId);
-    }, [userId])
+      if (!userId) return;
+
+      void refreshState(userId).catch((error) => console.error('Focus refresh error:', error));
+      const queueSub = subscribeToQueue('waiting-queue-changes', () => {
+        void refreshState(userId).catch((error) => console.error('Queue refresh error:', error));
+      });
+
+      return () => {
+        void supabase.removeChannel(queueSub);
+      };
+    }, [userId]),
   );
 
   // Pulse animation wenn man dran ist

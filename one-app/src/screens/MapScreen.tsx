@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, Image, FlatList, Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useFocusEffect } from '@react-navigation/native';
 import { supabase } from '../lib/supabase';
 import { Photo } from '../types';
 
@@ -27,18 +28,21 @@ export default function MapScreen() {
   const [loading, setLoading] = useState(true);
   const [mapError, setMapError] = useState(false);
 
-  useEffect(() => {
-    loadPhotos();
+  useFocusEffect(
+    useCallback(() => {
+      void loadPhotos();
+      const sub = supabase
+        .channel('map-photos')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'photos' }, () =>
+          void loadPhotos(),
+        )
+        .subscribe();
 
-    const sub = supabase
-      .channel('map-photos')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'photos' }, () =>
-        loadPhotos(),
-      )
-      .subscribe();
-
-    return () => { sub.unsubscribe(); };
-  }, []);
+      return () => {
+        void supabase.removeChannel(sub);
+      };
+    }, []),
+  );
 
   async function loadPhotos() {
     const { data } = await supabase

@@ -116,6 +116,7 @@
 - [x] `photo_feed` auf Security-Invoker umgestellt
 - [x] Queue- und Slot-Timeouts werden alle 10 Sekunden serverseitig verarbeitet
 - [x] Foto-Uploads sind pro Slot idempotent und DB/Storage-Konsistenz wird serverseitig erzwungen
+- [x] Realtime-Channels sind an den sichtbaren Tab gebunden und werden beim Fokusverlust entfernt
 
 ---
 
