@@ -7,7 +7,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "vitest run tests/auth.test.ts tests/queue.test.ts tests/photoRules.test.ts",
+    "test": "vitest run tests/auth.test.ts tests/purchases.test.ts tests/queue.test.ts tests/photoRules.test.ts",
     "test:watch": "vitest",
     "test:db": "vitest run tests/databaseContracts.test.ts",
     "test:db:local": "npx --yes supabase@latest test db --local supabase/tests/database_contracts.test.sql",
@@ -36,6 +36,7 @@
     "react-i18next": "^17.0.8",
     "react-native": "0.86.2",
     "react-native-maps": "1.27.2",
+    "react-native-purchases": "^10.8.0",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.26.0"
   },

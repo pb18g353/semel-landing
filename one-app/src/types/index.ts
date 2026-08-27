@@ -54,5 +54,8 @@ export interface Purchase {
   type: PurchaseType;
   amount_chf: number;
   revenuecat_id?: string;
+  product_id?: string;
+  currency?: string;
+  used_at?: string;
   created_at: string;
 }

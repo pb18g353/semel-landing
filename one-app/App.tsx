@@ -11,6 +11,7 @@ import CurrentScreen from './src/screens/CurrentScreen';
 import WaitingScreen from './src/screens/WaitingScreen';
 import DatabaseScreen from './src/screens/DatabaseScreen';
 import MapScreen from './src/screens/MapScreen';
+import ShopScreen from './src/screens/ShopScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -65,6 +66,7 @@ export default function App() {
         <Tab.Screen name={t('tabs.queue')} component={WaitingScreen} />
         <Tab.Screen name={t('tabs.database')} component={DatabaseScreen} />
         <Tab.Screen name={t('tabs.map')} component={MapScreen} />
+        <Tab.Screen name={t('tabs.shop')} component={ShopScreen} />
         <Tab.Screen name={t('tabs.account')} component={AccountScreen} />
       </Tab.Navigator>
     </NavigationContainer>

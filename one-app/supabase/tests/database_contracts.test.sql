@@ -1,6 +1,6 @@
 begin;
 
-select plan(15);
+select plan(18);
 
 select ok(
   to_regprocedure('public.advance_queue_internal()') is not null
@@ -127,6 +127,28 @@ select ok(
       and 'security_invoker=true' = any(views.reloptions)
   ),
   'photo feed uses caller RLS through security invoker'
+);
+
+select ok(
+  exists (
+    select 1 from pg_indexes
+    where schemaname = 'public' and indexname = 'purchases_revenuecat_event_id'
+  ),
+  'RevenueCat event ids are idempotent'
+);
+
+select ok(
+  not has_function_privilege(
+    'authenticated',
+    'public.record_revenuecat_purchase(text,uuid,text,numeric,text)',
+    'execute'
+  ),
+  'clients cannot record RevenueCat purchases'
+);
+
+select ok(
+  has_function_privilege('authenticated', 'public.redeem_purchase(text)', 'execute'),
+  'authenticated users can redeem their server-confirmed credits'
 );
 
 select * from finish();

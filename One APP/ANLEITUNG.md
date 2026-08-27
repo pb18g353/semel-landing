@@ -720,6 +720,10 @@ const styles = StyleSheet.create({
 
 ## Phase 7 – Monetarisierung (RevenueCat + IAP)
 
+**Implementierter Sicherheitsaufbau:** Der Client zeigt ausschliesslich die von RevenueCat gelieferten Produkte und Preise an. Ein erfolgreicher Store-Kauf veraendert die Queue nicht direkt. Die JWT-freie Edge Function `revenuecat-webhook` akzeptiert nur Requests mit dem separaten `REVENUECAT_WEBHOOK_SECRET` und schreibt pro RevenueCat-Event hoechstens eine Kaufgutschrift. Der authentifizierte Client kann nur eigene Gutschriften lesen und ueber `redeem_purchase` einloesen. Queueverschiebungen und Zeitverlaengerungen laufen dabei unter demselben Advisory Lock wie die restliche Queue.
+
+Kaeufe sind nur fuer ein mit E-Mail und Passwort gesichertes Konto freigeschaltet. RevenueCat verwendet exakt die Supabase-User-ID als App User ID. Dadurch bleiben Gastdaten beim UID-erhaltenden Account-Upgrade bestehen und Store-Kaeufe dauerhaft demselben Konto zugeordnet.
+
 ### 7.1 RevenueCat einrichten
 1. Gehe zu https://www.revenuecat.com
 2. Konto erstellen (kostenlos)
@@ -742,7 +746,18 @@ const styles = StyleSheet.create({
 npx expo install react-native-purchases
 ```
 
-### 7.4 Skip-Funktion implementieren
+Die App erwartet folgende oeffentliche Build-Variablen:
+
+```text
+EXPO_PUBLIC_REVENUECAT_IOS_API_KEY=appl_...
+EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY=goog_...
+```
+
+Der Webhook zeigt auf `https://evtqswcjkpleoianiztd.supabase.co/functions/v1/revenuecat-webhook`. In RevenueCat muss der Authorization-Header `Bearer <REVENUECAT_WEBHOOK_SECRET>` gesetzt werden. Derselbe zufaellige Secret-Wert wird einmalig mit `supabase secrets set REVENUECAT_WEBHOOK_SECRET=...` in Supabase hinterlegt. Echte Kauefe benoetigen einen Expo Development Build; Expo Go verwendet nur RevenueCats Preview API Mode.
+
+### 7.4 Veralteter Prototyp (nicht verwenden)
+
+Der folgende fruehe Entwurf manipuliert Queuepositionen direkt im Client und ist nur als historische Projektnotiz erhalten. Produktiv gelten ausschliesslich `src/lib/purchases.ts`, `revenuecat-webhook` und `redeem_purchase`.
 ```typescript
 // In src/lib/purchases.ts
 import Purchases from 'react-native-purchases';

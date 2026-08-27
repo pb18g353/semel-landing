@@ -17,7 +17,7 @@
 | 5 | Queue & Push Logic | Abgeschlossen |
 | 6 | Kamera & Foto-Upload | Abgeschlossen |
 | 6b | Karte & Datenbank | Abgeschlossen |
-| 7 | Monetarisierung (RevenueCat) | Ausstehend |
+| 7 | Monetarisierung (RevenueCat) | Technisch vorbereitet |
 | 8 | App Store einreichen | Ausstehend |
 
 ---
@@ -119,6 +119,8 @@
 - [x] Realtime-Channels sind an den sichtbaren Tab gebunden und werden beim Fokusverlust entfernt
 - [x] Automatisierte Vitest- und pgTAP-Vertragstests fuer Queue, RLS und Upload eingerichtet
 - [x] Gastkonten koennen UID-erhaltend mit E-Mail/Passwort gesichert werden; Login und Logout aktiviert
+- [x] RevenueCat SDK, Shop, Restore und benutzergebundene Store-Identitaet implementiert
+- [x] Kauf-Webhooks erzeugen idempotente Credits; Queue-Vorteile werden nur serverseitig atomar eingeloest
 
 ---
 
@@ -126,7 +128,8 @@
 - Push-Zustellung mit zwei echten Geraeten Ende-zu-Ende testen
 - Google Maps API Key fuer echte Karte (optional)
 - Design/UX: Tab-Icons, Splash Screen, Animationen
-- Phase 7: Monetarisierung (RevenueCat)
+- RevenueCat-, App-Store- und Play-Console-Konten verbinden; Produkte und Offering anlegen
+- RevenueCat SDK-Keys und Webhook-Secret in Supabase/EAS hinterlegen
 - Phase 8: App Store einreichen
 
 ## Projekt-Ordner
