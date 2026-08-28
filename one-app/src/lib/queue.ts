@@ -9,9 +9,19 @@ export interface FinishSlotPhoto {
   longitude?: number;
 }
 
+const JWT_PROPAGATION_DELAY_MS = 3000;
+
+async function waitForJwtPropagation(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, JWT_PROPAGATION_DELAY_MS));
+}
+
 export async function ensureAuth(): Promise<string | null> {
   const { data: { session } } = await supabase.auth.getSession();
-  if (session?.user) return session.user.id;
+  if (session?.user) {
+    const { data, error } = await supabase.auth.refreshSession();
+    if (error) throw error;
+    return data.session?.user.id ?? null;
+  }
 
   const { data, error } = await supabase.auth.signInAnonymously();
   if (error) {
@@ -19,6 +29,21 @@ export async function ensureAuth(): Promise<string | null> {
     return null;
   }
   return data.user?.id ?? null;
+}
+
+export async function withJwtClockSkewRetry<T>(operation: () => Promise<T>): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    if (!(error && typeof error === 'object' && 'code' in error && error.code === 'PGRST303')) {
+      throw error;
+    }
+
+    const { error: refreshError } = await supabase.auth.refreshSession();
+    if (refreshError) throw refreshError;
+    await waitForJwtPropagation();
+    return operation();
+  }
 }
 
 export async function ensureUser(userId: string): Promise<void> {

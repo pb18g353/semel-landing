@@ -13,6 +13,7 @@ import {
   joinQueue,
   refreshQueue,
   subscribeToQueue,
+  withJwtClockSkewRetry,
 } from '../lib/queue';
 import { requestLocationPermission } from '../lib/photo';
 import { registerForPushNotifications } from '../lib/notifications';
@@ -36,10 +37,10 @@ export default function CurrentScreen() {
         if (!uid || !mounted) return;
 
         setUserId(uid);
-        await ensureUser(uid);
+  await withJwtClockSkewRetry(() => ensureUser(uid));
         await requestLocationPermission().catch((error) => console.warn('Location permission error:', error));
         await registerForPushNotifications().catch((error) => console.warn('Push registration error:', error));
-        await refreshState(uid);
+  await withJwtClockSkewRetry(() => refreshState(uid));
       } catch (error) {
         console.error('Init error:', error);
       } finally {
@@ -58,14 +59,17 @@ export default function CurrentScreen() {
     useCallback(() => {
       if (!userId) return;
 
-      void refreshState(userId).catch((error) => console.error('Focus refresh error:', error));
+      void withJwtClockSkewRetry(() => refreshState(userId))
+        .catch((error) => console.error('Focus refresh error:', error));
       const queueSub = subscribeToQueue('current-queue-changes', () => {
-        void refreshState(userId).catch((error) => console.error('Queue refresh error:', error));
+        void withJwtClockSkewRetry(() => refreshState(userId))
+          .catch((error) => console.error('Queue refresh error:', error));
       });
       const photoSub = supabase
         .channel('current-photos-live')
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'photos' }, () => {
-          void loadCurrentPhoto().catch((error) => console.error('Photo refresh error:', error));
+          void withJwtClockSkewRetry(loadCurrentPhoto)
+            .catch((error) => console.error('Photo refresh error:', error));
         })
         .subscribe();
 

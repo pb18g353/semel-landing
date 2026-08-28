@@ -1,18 +1,67 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { rpc, invoke } = vi.hoisted(() => ({
+const { rpc, invoke, getSession, refreshSession, signInAnonymously } = vi.hoisted(() => ({
   rpc: vi.fn(),
   invoke: vi.fn(),
+  getSession: vi.fn(),
+  refreshSession: vi.fn(),
+  signInAnonymously: vi.fn(),
 }));
 
 vi.mock('../src/lib/supabase', () => ({
   supabase: {
     rpc,
     functions: { invoke },
+    auth: { getSession, refreshSession, signInAnonymously },
   },
 }));
 
-import { activateSlot, finishSlot, joinQueue, leaveQueue, refreshQueue } from '../src/lib/queue';
+import {
+  activateSlot,
+  ensureAuth,
+  finishSlot,
+  joinQueue,
+  leaveQueue,
+  refreshQueue,
+  withJwtClockSkewRetry,
+} from '../src/lib/queue';
+
+describe('queue auth bootstrap', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    getSession.mockReset();
+    refreshSession.mockReset();
+    signInAnonymously.mockReset();
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it('refreshes a persisted session before returning its user', async () => {
+    getSession.mockResolvedValue({ data: { session: { user: { id: 'stale-user' } } } });
+    refreshSession.mockResolvedValue({
+      data: { session: { user: { id: 'refreshed-user' } } },
+      error: null,
+    });
+
+    await expect(ensureAuth()).resolves.toBe('refreshed-user');
+    expect(refreshSession).toHaveBeenCalledOnce();
+    expect(signInAnonymously).not.toHaveBeenCalled();
+  });
+
+  it('refreshes and retries once when PostgREST rejects a future JWT', async () => {
+    const operation = vi.fn()
+      .mockRejectedValueOnce({ code: 'PGRST303', message: 'JWT issued at future' })
+      .mockResolvedValue('ready');
+    refreshSession.mockResolvedValue({ data: { session: {} }, error: null });
+
+    const result = withJwtClockSkewRetry(operation);
+    await vi.runAllTimersAsync();
+
+    await expect(result).resolves.toBe('ready');
+    expect(refreshSession).toHaveBeenCalledOnce();
+    expect(operation).toHaveBeenCalledTimes(2);
+  });
+});
 
 describe('queue RPC contract', () => {
   beforeEach(() => {

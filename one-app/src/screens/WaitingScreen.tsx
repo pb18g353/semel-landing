@@ -12,6 +12,7 @@ import {
   activateSlot,
   refreshQueue,
   subscribeToQueue,
+  withJwtClockSkewRetry,
 } from '../lib/queue';
 import { Queue, Slot } from '../types';
 import CameraScreen from './CameraScreen';
@@ -36,7 +37,7 @@ export default function WaitingScreen() {
         if (!uid || !mounted) return;
 
         setUserId(uid);
-        await refreshState(uid);
+  await withJwtClockSkewRetry(() => refreshState(uid));
       } catch (error) {
         console.error('Waiting screen init error:', error);
       }
@@ -52,9 +53,11 @@ export default function WaitingScreen() {
     useCallback(() => {
       if (!userId) return;
 
-      void refreshState(userId).catch((error) => console.error('Focus refresh error:', error));
+      void withJwtClockSkewRetry(() => refreshState(userId))
+        .catch((error) => console.error('Focus refresh error:', error));
       const queueSub = subscribeToQueue('waiting-queue-changes', () => {
-        void refreshState(userId).catch((error) => console.error('Queue refresh error:', error));
+        void withJwtClockSkewRetry(() => refreshState(userId))
+          .catch((error) => console.error('Queue refresh error:', error));
       });
 
       return () => {

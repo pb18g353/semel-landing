@@ -4,6 +4,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
+import { Camera, Images, ListOrdered, MapPinned, ShoppingBag, UserRound } from 'lucide-react-native';
 import './src/i18n';
 import { supabase } from './src/lib/supabase';
 import AccountScreen from './src/screens/AccountScreen';
@@ -62,12 +63,36 @@ export default function App() {
           headerTintColor: '#fff',
         }}
       >
-        <Tab.Screen name={t('tabs.current')} component={CurrentScreen} />
-        <Tab.Screen name={t('tabs.queue')} component={WaitingScreen} />
-        <Tab.Screen name={t('tabs.database')} component={DatabaseScreen} />
-        <Tab.Screen name={t('tabs.map')} component={MapScreen} />
-        <Tab.Screen name={t('tabs.shop')} component={ShopScreen} />
-        <Tab.Screen name={t('tabs.account')} component={AccountScreen} />
+        <Tab.Screen
+          name={t('tabs.current')}
+          component={CurrentScreen}
+          options={{ tabBarIcon: ({ color, size }) => <Camera color={color} size={size} /> }}
+        />
+        <Tab.Screen
+          name={t('tabs.queue')}
+          component={WaitingScreen}
+          options={{ tabBarIcon: ({ color, size }) => <ListOrdered color={color} size={size} /> }}
+        />
+        <Tab.Screen
+          name={t('tabs.database')}
+          component={DatabaseScreen}
+          options={{ tabBarIcon: ({ color, size }) => <Images color={color} size={size} /> }}
+        />
+        <Tab.Screen
+          name={t('tabs.map')}
+          component={MapScreen}
+          options={{ tabBarIcon: ({ color, size }) => <MapPinned color={color} size={size} /> }}
+        />
+        <Tab.Screen
+          name={t('tabs.shop')}
+          component={ShopScreen}
+          options={{ tabBarIcon: ({ color, size }) => <ShoppingBag color={color} size={size} /> }}
+        />
+        <Tab.Screen
+          name={t('tabs.account')}
+          component={AccountScreen}
+          options={{ tabBarIcon: ({ color, size }) => <UserRound color={color} size={size} /> }}
+        />
       </Tab.Navigator>
     </NavigationContainer>
   );
