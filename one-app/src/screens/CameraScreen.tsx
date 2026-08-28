@@ -153,19 +153,15 @@ export default function CameraScreen({ userId, slot, onDone }: CameraScreenProps
       </View>
 
       {/* Camera */}
-      <CameraView
-        ref={cameraRef}
-        style={styles.camera}
-        facing={facing}
-      >
-        {/* Uploading Overlay */}
+      <View style={styles.cameraContainer}>
+        <CameraView ref={cameraRef} style={styles.camera} facing={facing} />
         {uploading && (
           <View style={styles.uploadingOverlay}>
             <ActivityIndicator size="large" color="#FF3B30" />
             <Text style={styles.uploadingText}>{t('camera.uploading')}</Text>
           </View>
         )}
-      </CameraView>
+      </View>
 
       {/* Controls */}
       <View style={styles.controls}>
@@ -212,6 +208,7 @@ const styles = StyleSheet.create({
   timerFillWarning: { backgroundColor: '#FF3B30' },
 
   // Camera
+  cameraContainer: { flex: 1 },
   camera: { flex: 1 },
 
   // Uploading
