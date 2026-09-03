@@ -16,7 +16,9 @@
     "personInQueue_other": "{{count}} people in the queue",
     "yourPosition": "Your position",
     "joining": "Joining...",
-    "joinQueue": "📷 Join the queue"
+    "joinQueue": "📷 Join the queue",
+    "pushSetupFailed": "Notifications not configured",
+    "pushSetupFailedDescription": "Push registration failed. Please try again after the app has been configured again."
   },
   "waiting": {
     "notInQueue": "You're not in the queue",

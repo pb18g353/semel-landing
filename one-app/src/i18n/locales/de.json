@@ -16,7 +16,9 @@
     "personInQueue_other": "{{count}} Personen in der Queue",
     "yourPosition": "Deine Position",
     "joining": "Beitreten...",
-    "joinQueue": "📷 In die Queue"
+    "joinQueue": "📷 In die Queue",
+    "pushSetupFailed": "Benachrichtigungen nicht eingerichtet",
+    "pushSetupFailedDescription": "Die Push-Registrierung ist fehlgeschlagen. Bitte versuche es nach einer erneuten Einrichtung der App nochmals."
   },
   "waiting": {
     "notInQueue": "Du bist nicht in der Queue",

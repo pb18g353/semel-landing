@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, Image, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { View, Text, Image, StyleSheet, ActivityIndicator, TouchableOpacity, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../lib/supabase';
@@ -39,7 +39,10 @@ export default function CurrentScreen() {
         setUserId(uid);
   await withJwtClockSkewRetry(() => ensureUser(uid));
         await requestLocationPermission().catch((error) => console.warn('Location permission error:', error));
-        await registerForPushNotifications().catch((error) => console.warn('Push registration error:', error));
+        await registerForPushNotifications().catch((error) => {
+          console.warn('Push registration error:', error);
+          Alert.alert(t('current.pushSetupFailed'), t('current.pushSetupFailedDescription'));
+        });
   await withJwtClockSkewRetry(() => refreshState(uid));
       } catch (error) {
         console.error('Init error:', error);

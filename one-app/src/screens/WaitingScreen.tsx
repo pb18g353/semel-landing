@@ -51,17 +51,32 @@ export default function WaitingScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      if (!userId) return;
+      let active = true;
+      let queueSub: ReturnType<typeof subscribeToQueue> | null = null;
 
-      void withJwtClockSkewRetry(() => refreshState(userId))
-        .catch((error) => console.error('Focus refresh error:', error));
-      const queueSub = subscribeToQueue('waiting-queue-changes', () => {
-        void withJwtClockSkewRetry(() => refreshState(userId))
-          .catch((error) => console.error('Queue refresh error:', error));
-      });
+      async function focus() {
+        try {
+          const uid = userId ?? await ensureAuth();
+          if (!uid || !active) return;
+
+          if (!userId) setUserId(uid);
+          await withJwtClockSkewRetry(() => refreshState(uid));
+          if (!active) return;
+
+          queueSub = subscribeToQueue('waiting-queue-changes', () => {
+            void withJwtClockSkewRetry(() => refreshState(uid))
+              .catch((error) => console.error('Queue refresh error:', error));
+          });
+        } catch (error) {
+          console.error('Focus refresh error:', error);
+        }
+      }
+
+      void focus();
 
       return () => {
-        void supabase.removeChannel(queueSub);
+        active = false;
+        if (queueSub) void supabase.removeChannel(queueSub);
       };
     }, [userId]),
   );
