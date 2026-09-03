@@ -136,6 +136,15 @@
 - iOS-SDK-Key nach der App-Store-Connect-Einrichtung in EAS hinterlegen
 - Phase 8: App Store einreichen
 
+## Zukunftskonzept - Regionale Sponsor-Slots
+- ONE APP kann spaeter als regionale, zeitbasierte Werbeplattform erweitert werden: eine Region, ein Moment, ein Sponsor und eine gemeinsame Belohnung.
+- Separate Queues fuer Staedte, Gemeinden, Campus, Festivals oder Stadien vermeiden den Engpass einer einzigen globalen Queue und schaffen lokal relevante Reichweite.
+- Unternehmen buchen bevorzugt Kampagnenfenster von 5 bis 15 Minuten statt einzelner 60-Sekunden-Slots. Bei hoher Nachfrage koennen verdeckte Hoechstgebote mit Mindestpreis und Zweitpreislogik eingesetzt werden.
+- Nutzeranreize koennen lokale Gutscheine, gedeckelte Punkte, Sofortvorteile, Community-Ziele oder kostenlose Verlosungen sein. Reine Geldzahlungen pro Aufruf sind wegen Bots, Mehrfachkonten und regulatorischer Risiken zu vermeiden.
+- Werbung soll Teil eines lokalen Spiels oder Rituals bleiben und nicht zu einem gewoehnlichen Werbe-Feed werden. Ein transparenter Anteil der Einnahmen kann in regionale Preise oder ausgewaehlte lokale Projekte fliessen.
+- Schutzmechanismen: Inhaltspruefung, Frequenzbegrenzung, Betrugserkennung, reservierte oder verguenstigte Kontingente fuer lokale Kleinunternehmen sowie rechtliche Pruefung von Gewinnspielen, Datenschutz und App-Store-Vorgaben.
+- Dieses Modell ist eine Zukunftsoption und noch keine beschlossene MVP-Anforderung. Zuerst Queue, Push und Kernnutzung stabilisieren; danach Nachfrage mit wenigen manuellen Pilotkampagnen in einer Region validieren.
+
 ## Projekt-Ordner
 - Code:       C:\Users\pb18g353\Github Copilot Projekte\One App Projekt\one-app\
 - Anleitung:  C:\Users\pb18g353\Github Copilot Projekte\One App Projekt\One APP\ANLEITUNG.md
@@ -143,4 +152,4 @@
 
 ---
 
-Zuletzt aktualisiert: 27.08.2026
+Zuletzt aktualisiert: 03.09.2026
