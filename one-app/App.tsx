@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StatusBar } from 'expo-status-bar';
@@ -13,6 +13,7 @@ import WaitingScreen from './src/screens/WaitingScreen';
 import DatabaseScreen from './src/screens/DatabaseScreen';
 import MapScreen from './src/screens/MapScreen';
 import ShopScreen from './src/screens/ShopScreen';
+import { colors, type } from './src/theme';
 
 const Tab = createBottomTabNavigator();
 
@@ -44,8 +45,8 @@ export default function App() {
 
   if (loading || !userId) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#000', justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color="#FF3B30" />
+      <View style={styles.loader}>
+        <ActivityIndicator size="large" color={colors.accent} />
       </View>
     );
   }
@@ -56,11 +57,14 @@ export default function App() {
       <Tab.Navigator
         key={userId}
         screenOptions={{
-          tabBarActiveTintColor: '#FF3B30',
-          tabBarInactiveTintColor: '#888',
-          tabBarStyle: { backgroundColor: '#000', borderTopColor: '#222' },
-          headerStyle: { backgroundColor: '#000' },
-          headerTintColor: '#fff',
+          sceneStyle: { backgroundColor: colors.background },
+          tabBarActiveTintColor: colors.accent,
+          tabBarInactiveTintColor: colors.textSubtle,
+          tabBarLabelStyle: styles.tabLabel,
+          tabBarStyle: styles.tabBar,
+          headerStyle: styles.header,
+          headerTitleStyle: styles.headerTitle,
+          headerTintColor: colors.text,
         }}
       >
         <Tab.Screen
@@ -97,3 +101,23 @@ export default function App() {
     </NavigationContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  loader: {
+    flex: 1,
+    backgroundColor: colors.background,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  tabBar: {
+    height: 66,
+    paddingTop: 6,
+    paddingBottom: 8,
+    backgroundColor: colors.background,
+    borderTopColor: colors.border,
+    borderTopWidth: 1,
+  },
+  tabLabel: { fontSize: 10, fontWeight: '600' },
+  header: { backgroundColor: colors.background },
+  headerTitle: { color: colors.text, fontSize: type.label, fontWeight: '700' },
+});

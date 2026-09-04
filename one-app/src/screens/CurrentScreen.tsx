@@ -1,7 +1,11 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, Image, StyleSheet, ActivityIndicator, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, Image, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
+import { Camera, ListOrdered, MapPin, Radio, UsersRound } from 'lucide-react-native';
+import ActionButton from '../components/ActionButton';
+import EmptyState from '../components/EmptyState';
+import SponsorBadge from '../components/SponsorBadge';
 import { supabase } from '../lib/supabase';
 import { Photo, Slot } from '../types';
 import {
@@ -17,6 +21,7 @@ import {
 } from '../lib/queue';
 import { requestLocationPermission } from '../lib/photo';
 import { registerForPushNotifications } from '../lib/notifications';
+import { colors, radii, spacing, type } from '../theme';
 
 export default function CurrentScreen() {
   const { t } = useTranslation();
@@ -37,13 +42,13 @@ export default function CurrentScreen() {
         if (!uid || !mounted) return;
 
         setUserId(uid);
-  await withJwtClockSkewRetry(() => ensureUser(uid));
+          await withJwtClockSkewRetry(() => ensureUser(uid));
         await requestLocationPermission().catch((error) => console.warn('Location permission error:', error));
         await registerForPushNotifications().catch((error) => {
           console.warn('Push registration error:', error);
           Alert.alert(t('current.pushSetupFailed'), t('current.pushSetupFailedDescription'));
         });
-  await withJwtClockSkewRetry(() => refreshState(uid));
+        await withJwtClockSkewRetry(() => refreshState(uid));
       } catch (error) {
         console.error('Init error:', error);
       } finally {
@@ -122,61 +127,68 @@ export default function CurrentScreen() {
     }
   }
 
-  if (loading) return <ActivityIndicator style={styles.loader} color="#FF3B30" />;
+  if (loading) return <ActivityIndicator style={styles.loader} color={colors.accent} />;
 
   return (
     <View style={styles.container}>
-      {/* Aktuelles Foto */}
       {currentPhoto ? (
         <View style={styles.photoContainer}>
           <Image source={{ uri: currentPhoto.storage_url }} style={styles.photo} />
           <View style={styles.overlay}>
+            {currentPhoto.sponsored && <SponsorBadge label={t('current.sponsored')} />}
             <Text style={styles.username}>@{currentPhoto.username}</Text>
             {currentPhoto.city && (
-              <Text style={styles.location}>{currentPhoto.city}, {currentPhoto.country}</Text>
+              <View style={styles.locationRow}>
+                <MapPin color={colors.textMuted} size={14} />
+                <Text style={styles.location}>{currentPhoto.city}, {currentPhoto.country}</Text>
+              </View>
             )}
           </View>
         </View>
       ) : (
         <View style={styles.emptyContainer}>
-          <Text style={styles.emptyIcon}>📷</Text>
-          <Text style={styles.empty}>{t('current.noPhoto')}</Text>
-          <Text style={styles.emptySub}>{t('current.beFirst')}</Text>
+          <EmptyState
+            icon={Camera}
+            title={t('current.noPhoto')}
+            description={t('current.beFirst')}
+          />
         </View>
       )}
 
-      {/* Status Bar */}
-      <View style={styles.statusBar}>
-        {activeSlot ? (
-          <View style={styles.statusRow}>
-            <View style={styles.liveDot} />
-            <Text style={styles.statusText}>{t('current.someonePhotographing')}</Text>
-          </View>
-        ) : (
-          <Text style={styles.statusText}>{t('current.cameraFree')}</Text>
-        )}
-        <Text style={styles.queueCount}>
-          {t('current.personInQueue', { count: queueLength })}
-        </Text>
+      <View style={styles.statusPanel}>
+        <View style={[styles.statusBadge, !activeSlot && styles.statusBadgeFree]}>
+          {activeSlot ? (
+            <Radio color={colors.live} size={16} />
+          ) : (
+            <Camera color={colors.success} size={16} />
+          )}
+          <Text style={[styles.statusText, !activeSlot && styles.statusTextFree]}>
+            {activeSlot ? t('current.someonePhotographing') : t('current.cameraFree')}
+          </Text>
+        </View>
+        <View style={styles.queueMetric}>
+          <UsersRound color={colors.textMuted} size={16} />
+          <Text style={styles.queueCount}>{t('current.personInQueue', { count: queueLength })}</Text>
+        </View>
       </View>
 
-      {/* Join Button */}
       <View style={styles.buttonContainer}>
         {myPosition ? (
           <View style={styles.positionBox}>
-            <Text style={styles.positionLabel}>{t('current.yourPosition')}</Text>
+            <View style={styles.positionLabelRow}>
+              <ListOrdered color={colors.textMuted} size={16} />
+              <Text style={styles.positionLabel}>{t('current.yourPosition')}</Text>
+            </View>
             <Text style={styles.positionNumber}>#{myPosition}</Text>
           </View>
         ) : (
-          <TouchableOpacity
-            style={styles.joinButton}
+          <ActionButton
+            label={joining ? t('current.joining') : t('current.joinQueue')}
             onPress={handleJoinQueue}
             disabled={joining}
-          >
-            <Text style={styles.joinButtonText}>
-              {joining ? t('current.joining') : t('current.joinQueue')}
-            </Text>
-          </TouchableOpacity>
+            loading={joining}
+            icon={<ListOrdered color={colors.text} size={19} />}
+          />
         )}
       </View>
     </View>
@@ -184,43 +196,57 @@ export default function CurrentScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
-  loader: { flex: 1, backgroundColor: '#000' },
+  container: { flex: 1, backgroundColor: colors.background },
+  loader: { flex: 1, backgroundColor: colors.background },
   photoContainer: { flex: 1, position: 'relative' },
   photo: { width: '100%', height: '100%', resizeMode: 'cover' },
   overlay: {
     position: 'absolute', bottom: 0, left: 0, right: 0,
-    padding: 20, paddingBottom: 10,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    padding: spacing.xl,
+    backgroundColor: colors.overlay,
   },
-  username: { color: '#fff', fontSize: 18, fontWeight: 'bold' },
-  location: { color: '#aaa', fontSize: 14, marginTop: 2 },
+  username: { color: colors.text, fontSize: 18, fontWeight: '700' },
+  locationRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs },
+  location: { color: colors.textMuted, fontSize: type.body },
   emptyContainer: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  emptyIcon: { fontSize: 60, marginBottom: 16 },
-  empty: { color: '#fff', fontSize: 20, fontWeight: 'bold' },
-  emptySub: { color: '#888', fontSize: 14, marginTop: 4 },
-  statusBar: {
-    paddingHorizontal: 20, paddingVertical: 12,
-    borderTopWidth: 1, borderTopColor: '#222',
+  statusPanel: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
-  statusRow: { flexDirection: 'row', alignItems: 'center' },
-  liveDot: {
-    width: 8, height: 8, borderRadius: 4,
-    backgroundColor: '#FF3B30', marginRight: 8,
+  statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 32,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.round,
+    backgroundColor: colors.liveSoft,
   },
-  statusText: { color: '#fff', fontSize: 14 },
-  queueCount: { color: '#888', fontSize: 12, marginTop: 4 },
-  buttonContainer: { padding: 20, paddingBottom: 30 },
-  joinButton: {
-    backgroundColor: '#FF3B30', borderRadius: 12,
-    paddingVertical: 16, alignItems: 'center',
-  },
-  joinButtonText: { color: '#fff', fontSize: 18, fontWeight: 'bold' },
+  statusBadgeFree: { backgroundColor: colors.successSoft },
+  statusText: { color: colors.live, fontSize: type.caption, fontWeight: '700' },
+  statusTextFree: { color: colors.success },
+  queueMetric: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 },
+  queueCount: { color: colors.textMuted, fontSize: type.caption },
+  buttonContainer: { padding: spacing.xl, paddingBottom: spacing.xxl },
   positionBox: {
-    backgroundColor: '#1a1a1a', borderRadius: 12,
-    paddingVertical: 16, alignItems: 'center',
-    borderWidth: 1, borderColor: '#333',
+    minHeight: 82,
+    backgroundColor: colors.surfaceRaised,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.xl,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  positionLabel: { color: '#888', fontSize: 14 },
-  positionNumber: { color: '#FF3B30', fontSize: 36, fontWeight: 'bold', marginTop: 4 },
+  positionLabelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  positionLabel: { color: colors.textMuted, fontSize: type.body },
+  positionNumber: { color: colors.accent, fontSize: 36, fontWeight: '800' },
 });

@@ -126,25 +126,28 @@
 - [x] Android-SDK-Key in lokalen und EAS-Build-Umgebungen hinterlegt
 - [x] FCM-v1-Dienstkonto in EAS hinterlegt und echte Push-Zustellung mit zwei Android-Geraeten validiert
 - [x] Automatische Slot-Timeouts stossen den Push-Dispatcher serverseitig via pg_net und Vault an
+- [x] Design-Tokens, gemeinsame Aktions-/Empty-State-Komponenten und konsistenter Aktuell-/Queue-Kernflow umgesetzt
+- [x] Electric-Dark-Farbsystem mit getrennter CTA-, Live- und Sponsor-Semantik umgesetzt
+- [x] Datenabhaengige Kennzeichnung gesponserter Feed-Momente vorbereitet
 
 ---
 
 ## Naechste Schritte
 - Google-Cloud-Billing aktivieren und eingeschraenkten Maps-Android-Key als EAS-Variable hinterlegen (optional; Fallback bleibt aktiv)
-- Design/UX: Tab-Icons, Splash Screen, Animationen
+- Design/UX: Galerie, Karte, Shop, Konto und Kamera auf das gemeinsame System umstellen; Splash Screen verfeinern
+- Sponsor-MVP: manuellen regionalen Pilot mit einem Veranstalter und zwei bis fuenf Partnern konkretisieren
 - Drei Live-Produkte in Google Play Console anlegen und RevenueCat-Servicekonto verbinden
 - RevenueCat-iOS-App mit App-Store-Connect-IAP-Key einrichten und drei Live-Produkte verknuepfen
 - iOS-SDK-Key nach der App-Store-Connect-Einrichtung in EAS hinterlegen
 - Phase 8: App Store einreichen
 
-## Zukunftskonzept - Regionale Sponsor-Slots
-- ONE APP kann spaeter als regionale, zeitbasierte Werbeplattform erweitert werden: eine Region, ein Moment, ein Sponsor und eine gemeinsame Belohnung.
-- Separate Queues fuer Staedte, Gemeinden, Campus, Festivals oder Stadien vermeiden den Engpass einer einzigen globalen Queue und schaffen lokal relevante Reichweite.
-- Unternehmen buchen bevorzugt Kampagnenfenster von 5 bis 15 Minuten statt einzelner 60-Sekunden-Slots. Bei hoher Nachfrage koennen verdeckte Hoechstgebote mit Mindestpreis und Zweitpreislogik eingesetzt werden.
-- Nutzeranreize koennen lokale Gutscheine, gedeckelte Punkte, Sofortvorteile, Community-Ziele oder kostenlose Verlosungen sein. Reine Geldzahlungen pro Aufruf sind wegen Bots, Mehrfachkonten und regulatorischer Risiken zu vermeiden.
-- Werbung soll Teil eines lokalen Spiels oder Rituals bleiben und nicht zu einem gewoehnlichen Werbe-Feed werden. Ein transparenter Anteil der Einnahmen kann in regionale Preise oder ausgewaehlte lokale Projekte fliessen.
-- Schutzmechanismen: Inhaltspruefung, Frequenzbegrenzung, Betrugserkennung, reservierte oder verguenstigte Kontingente fuer lokale Kleinunternehmen sowie rechtliche Pruefung von Gewinnspielen, Datenschutz und App-Store-Vorgaben.
-- Dieses Modell ist eine Zukunftsoption und noch keine beschlossene MVP-Anforderung. Zuerst Queue, Push und Kernnutzung stabilisieren; danach Nachfrage mit wenigen manuellen Pilotkampagnen in einer Region validieren.
+## Produktrichtung - Regionale Sponsor-Momente
+
+- ONE APP wird als regionale Live-Moment-Plattform weiterentwickelt: eine Region, ein Moment, ein Sponsor und eine gemeinsame Aktion oder Belohnung.
+- Der Foto-Queue-Flow bleibt das erste Spielmodul und wird nicht durch einen gewöhnlichen Werbe-Feed ersetzt.
+- Der erste Marktbeweis erfolgt mit manuell verkauften Kampagnenfenstern von 5 bis 15 Minuten in einer einzelnen Region oder Veranstaltung.
+- Self-Service-Buchungen, Auktionen, Ticketing und weitere Spielmodule folgen nur nach einem erfolgreichen Pilot.
+- Das operative MVP, Messwerte und Schutzmechanismen sind in `SPONSOR-MVP.md` festgehalten.
 
 ## Projekt-Ordner
 - Code:       C:\Users\pb18g353\Github Copilot Projekte\One App Projekt\one-app\

@@ -1,7 +1,10 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
+import { View, Text, StyleSheet, Animated } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
+import { Camera, Clock3, UsersRound, X } from 'lucide-react-native';
+import ActionButton from '../components/ActionButton';
+import EmptyState from '../components/EmptyState';
 import { supabase } from '../lib/supabase';
 import {
   ensureAuth,
@@ -15,6 +18,7 @@ import {
   withJwtClockSkewRetry,
 } from '../lib/queue';
 import { Queue, Slot } from '../types';
+import { colors, radii, spacing, type } from '../theme';
 import CameraScreen from './CameraScreen';
 
 export default function WaitingScreen() {
@@ -37,7 +41,7 @@ export default function WaitingScreen() {
         if (!uid || !mounted) return;
 
         setUserId(uid);
-  await withJwtClockSkewRetry(() => refreshState(uid));
+          await withJwtClockSkewRetry(() => refreshState(uid));
       } catch (error) {
         console.error('Waiting screen init error:', error);
       }
@@ -175,7 +179,6 @@ export default function WaitingScreen() {
     }
   }
 
-  // Kamera-Modus
   if (showCamera && activeSlot && userId) {
     return (
       <CameraScreen
@@ -186,47 +189,59 @@ export default function WaitingScreen() {
     );
   }
 
-  // Kein Queue-Eintrag
   if (!myEntry) {
     return (
       <View style={styles.container}>
-        <Text style={styles.emptyIcon}>⏳</Text>
-        <Text style={styles.emptyText}>{t('waiting.notInQueue')}</Text>
-        <Text style={styles.hint}>{t('waiting.goToCurrent')}</Text>
+        <EmptyState
+          icon={Clock3}
+          title={t('waiting.notInQueue')}
+          description={t('waiting.goToCurrent')}
+        />
       </View>
     );
   }
 
-  // Warten oder dran
   return (
     <View style={styles.container}>
       {isMyTurn ? (
-        <>
+        <View style={styles.turnContent}>
           <Animated.View style={[styles.turnBox, { transform: [{ scale: pulseAnim }] }]}>
-            <Text style={styles.turnIcon}>🎉</Text>
+            <View style={styles.turnIconBox}>
+              <Camera color={colors.accent} size={36} strokeWidth={1.8} />
+            </View>
             <Text style={styles.turnText}>{t('waiting.yourTurn')}</Text>
+            <Text style={styles.turnHint}>{t('waiting.openCameraHint')}</Text>
           </Animated.View>
-          <TouchableOpacity style={styles.goButton} onPress={handleActivate}>
-            <Text style={styles.goButtonText}>{t('waiting.openCamera')}</Text>
-          </TouchableOpacity>
-        </>
+          <ActionButton
+            label={t('waiting.openCamera')}
+            onPress={handleActivate}
+            icon={<Camera color={colors.text} size={20} />}
+          />
+        </View>
       ) : (
-        <>
-          <View style={styles.positionCircle}>
-            <Text style={styles.positionHash}>#</Text>
-            <Text style={styles.positionNumber}>{myEntry.position}</Text>
+        <View style={styles.waitingContent}>
+          <View style={styles.positionPanel}>
+            <Text style={styles.positionEyebrow}>{t('waiting.yourPosition')}</Text>
+            <Text style={styles.positionNumber}>#{myEntry.position}</Text>
+            <View style={styles.queueInfoRow}>
+              <UsersRound color={colors.info} size={17} />
+              <Text style={styles.queueInfo}>
+                {t('waiting.personWaiting', { count: queueLength })}
+              </Text>
+            </View>
           </View>
-          <Text style={styles.waitingText}>{t('waiting.yourPosition')}</Text>
-          <Text style={styles.queueInfo}>
-            {t('waiting.personWaiting', { count: queueLength })}
-          </Text>
-        </>
+        </View>
       )}
 
       {!isMyTurn && (
-        <TouchableOpacity style={styles.leaveButton} onPress={handleLeave}>
-          <Text style={styles.leaveButtonText}>{t('waiting.leaveQueue')}</Text>
-        </TouchableOpacity>
+        <View style={styles.leaveAction}>
+          <ActionButton
+            label={t('waiting.leaveQueue')}
+            onPress={handleLeave}
+            variant="secondary"
+            icon={<X color={colors.textMuted} size={18} />}
+          />
+        </View>
       )}
     </View>
   );
@@ -234,36 +249,62 @@ export default function WaitingScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1, backgroundColor: '#000',
-    alignItems: 'center', justifyContent: 'center', padding: 20,
+    flex: 1,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.xl,
   },
-  emptyIcon: { fontSize: 50, marginBottom: 16 },
-  emptyText: { color: '#fff', fontSize: 18, fontWeight: 'bold' },
-  hint: { color: '#888', fontSize: 14, marginTop: 8 },
-  positionCircle: {
-    width: 140, height: 140, borderRadius: 70,
-    borderWidth: 3, borderColor: '#FF3B30',
-    alignItems: 'center', justifyContent: 'center',
-    marginBottom: 20,
+  waitingContent: { width: '100%', maxWidth: 360 },
+  positionPanel: {
+    minHeight: 238,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.xxl,
   },
-  positionHash: { color: '#888', fontSize: 20 },
-  positionNumber: { color: '#FF3B30', fontSize: 52, fontWeight: 'bold' },
-  waitingText: { color: '#fff', fontSize: 16, marginTop: 8 },
-  queueInfo: { color: '#888', fontSize: 14, marginTop: 4 },
-  leaveButton: {
-    marginTop: 40, paddingVertical: 12, paddingHorizontal: 30,
-    borderRadius: 8, borderWidth: 1, borderColor: '#444',
+  positionEyebrow: {
+    color: colors.textMuted,
+    fontSize: type.caption,
+    fontWeight: '700',
+    textTransform: 'uppercase',
   },
-  leaveButtonText: { color: '#888', fontSize: 14 },
-  turnBox: { alignItems: 'center', marginBottom: 30 },
-  turnIcon: { fontSize: 60, marginBottom: 12 },
-  turnText: { color: '#fff', fontSize: 24, fontWeight: 'bold' },
-  goButton: {
-    backgroundColor: '#FF3B30', borderRadius: 12,
-    paddingVertical: 18, paddingHorizontal: 40,
+  positionNumber: { color: colors.accent, fontSize: type.display, fontWeight: '800', marginTop: spacing.sm },
+  queueInfoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.xl,
+    paddingHorizontal: spacing.md,
+    minHeight: 34,
+    borderRadius: radii.round,
+    backgroundColor: colors.infoSoft,
   },
-  goButtonText: { color: '#fff', fontSize: 20, fontWeight: 'bold' },
-  activeIcon: { fontSize: 60, marginBottom: 16 },
-  activeText: { color: '#fff', fontSize: 24, fontWeight: 'bold' },
-  timerText: { color: '#FF3B30', fontSize: 64, fontWeight: 'bold', marginTop: 16 },
+  queueInfo: { color: colors.info, fontSize: type.body, fontWeight: '600' },
+  leaveAction: { width: '100%', maxWidth: 360, marginTop: spacing.xxl },
+  turnContent: { width: '100%', maxWidth: 360 },
+  turnBox: {
+    alignItems: 'center',
+    marginBottom: spacing.xxl,
+    paddingVertical: spacing.xxxl,
+    paddingHorizontal: spacing.xl,
+    borderRadius: radii.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.accent,
+  },
+  turnIconBox: {
+    width: 72,
+    height: 72,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accentSoft,
+    marginBottom: spacing.xl,
+  },
+  turnText: { color: colors.text, fontSize: type.title, fontWeight: '800' },
+  turnHint: { color: colors.textMuted, fontSize: type.body, textAlign: 'center', marginTop: spacing.sm },
 });
