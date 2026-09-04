@@ -124,11 +124,12 @@
 - [x] RevenueCat Android-App, Test Store und aktives Offering mit drei Consumables eingerichtet
 - [x] RevenueCat-Webhook mit separatem Secret eingerichtet und per Testevent erfolgreich validiert
 - [x] Android-SDK-Key in lokalen und EAS-Build-Umgebungen hinterlegt
+- [x] FCM-v1-Dienstkonto in EAS hinterlegt und echte Push-Zustellung mit zwei Android-Geraeten validiert
 
 ---
 
 ## Naechste Schritte
-- Push-Zustellung mit zwei echten Geraeten Ende-zu-Ende testen
+- Push-Dispatcher nach automatischem Slot-Ablauf serverseitig ausloesen
 - Google Maps API Key fuer echte Karte (optional)
 - Design/UX: Tab-Icons, Splash Screen, Animationen
 - Drei Live-Produkte in Google Play Console anlegen und RevenueCat-Servicekonto verbinden
@@ -152,4 +153,4 @@
 
 ---
 
-Zuletzt aktualisiert: 03.09.2026
+Zuletzt aktualisiert: 04.09.2026
