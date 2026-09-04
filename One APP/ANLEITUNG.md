@@ -273,6 +273,17 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=DEIN-ANON-KEY
 
 > ⚠️ **Wichtig:** Füge `.env` zur `.gitignore` hinzu! Die Keys dürfen nicht auf GitHub.
 
+Optional kann die native Android-Karte mit folgender Variable aktiviert werden:
+
+```text
+EXPO_PUBLIC_GOOGLE_MAPS_API_KEY=DEIN_GOOGLE_MAPS_ANDROID_KEY
+```
+
+Der Key muss in Google Cloud auf **Maps SDK for Android**, das Android-Paket
+`com.enaff.oneapp` und den SHA-1-Fingerprint des EAS-Keystores beschraenkt werden.
+Google Maps erfordert ein mit dem Projekt `one-app-8234e` verknuepftes Rechnungskonto.
+Ohne Variable zeigt die App weiterhin die Standortliste als Fallback.
+
 ### 3.5 Supabase Client einrichten
 Erstelle `src/lib/supabase.ts`:
 ```typescript

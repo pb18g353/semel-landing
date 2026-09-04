@@ -130,7 +130,7 @@
 ---
 
 ## Naechste Schritte
-- Google Maps API Key fuer echte Karte (optional)
+- Google-Cloud-Billing aktivieren und eingeschraenkten Maps-Android-Key als EAS-Variable hinterlegen (optional; Fallback bleibt aktiv)
 - Design/UX: Tab-Icons, Splash Screen, Animationen
 - Drei Live-Produkte in Google Play Console anlegen und RevenueCat-Servicekonto verbinden
 - RevenueCat-iOS-App mit App-Store-Connect-IAP-Key einrichten und drei Live-Produkte verknuepfen

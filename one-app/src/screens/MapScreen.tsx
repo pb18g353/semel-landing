@@ -5,12 +5,10 @@ import { useFocusEffect } from '@react-navigation/native';
 import { supabase } from '../lib/supabase';
 import { Photo } from '../types';
 
-// MapView wird nur geladen wenn verfügbar UND ein API Key konfiguriert ist
-// Ohne Google Maps API Key zeigt die Karte nur grau an
 let MapView: any = null;
 let Marker: any = null;
 let Callout: any = null;
-const GOOGLE_MAPS_CONFIGURED = false; // Auf true setzen wenn API Key in app.json eingetragen
+const GOOGLE_MAPS_CONFIGURED = Boolean(process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY);
 try {
   if (GOOGLE_MAPS_CONFIGURED) {
     const maps = require('react-native-maps');
