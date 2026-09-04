@@ -160,6 +160,13 @@
 - App-Metadaten, Paket-/Bundle-IDs und Assets bleiben bis zur endgueltigen Namensentscheidung unveraendert.
 - Wiederaufnahmepunkt: Entweder `Mioya` formell pruefen oder neue Kandidaten suchen, die das Zwei-Silben-Ziel besser erfuellen.
 
+## Designreferenz - Galerie
+
+- Bevorzugte Richtung fuer die spaetere Galerie-Ueberarbeitung: Swiss Neo-Brutalism mit kantigem Gen-Z-Charakter.
+- Kernelemente: schwarzer Hintergrund, scharfe weisse 2px-Rahmen um Fotokacheln, fette rohe Typografie und Acid Yellow (`#E2FF00`) fuer Tag-Pills und gezielte Akzente.
+- Referenzprompt: "Mobile photo gallery app UI design in Swiss Neo-Brutalism style. High contrast black background, sharp 2px white borders on photo tiles, bold raw typography, acid yellow (#E2FF00) tag pills, edgy Gen-Z mobile layout."
+- Dies ist eine vorgemerkte Designrichtung und noch keine umgesetzte UI-Aenderung.
+
 ## Projekt-Ordner
 - Code:       C:\Users\pb18g353\Github Copilot Projekte\One App Projekt\one-app\
 - Anleitung:  C:\Users\pb18g353\Github Copilot Projekte\One App Projekt\One APP\ANLEITUNG.md
