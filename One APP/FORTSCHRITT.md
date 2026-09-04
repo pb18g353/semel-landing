@@ -149,6 +149,17 @@
 - Self-Service-Buchungen, Auktionen, Ticketing und weitere Spielmodule folgen nur nach einem erfolgreichen Pilot.
 - Das operative MVP, Messwerte und Schutzmechanismen sind in `SPONSOR-MVP.md` festgehalten.
 
+## Namensfindung - Stoppstand 04.09.2026
+
+- Gesucht wird ein einfacher, global nutzbarer Name mit vier bis sechs Buchstaben, idealerweise hoechstens zwei Silben und guter Aussprache auf Deutsch und Englisch.
+- `Miyoa` ist ausgeschlossen: aktive marokkanische Modemarke mit exakter `.com` und Social-Media-Praesenz.
+- `Miyra` ist ausgeschlossen: bestehende Marke `MIYRA` fuer Yoga-Produkte sowie hohe Verwechslungsgefahr mit Mira, Myra, Miraa und Miyara.
+- `Namiq` ist ausgeschlossen: etablierter aserbaidschanischer Maennername, uneindeutige internationale Aussprache und belegte Kern-Domains.
+- `Mioya` ist der einzige verbleibende Kandidat, aber noch nicht beschlossen: meist drei Silben, Verwechslungsgefahr mit Miya/Moya, `.com` als Premium-Domain fuer rund USD 2.888 und bestehende Verwendung als Name einer Aquarienpflanze.
+- Vor einer Umbenennung ist fuer `Mioya` oder einen neuen Favoriten eine formelle Markenpruefung erforderlich. Die bisherige Recherche ist nur eine Vorpruefung.
+- App-Metadaten, Paket-/Bundle-IDs und Assets bleiben bis zur endgueltigen Namensentscheidung unveraendert.
+- Wiederaufnahmepunkt: Entweder `Mioya` formell pruefen oder neue Kandidaten suchen, die das Zwei-Silben-Ziel besser erfuellen.
+
 ## Projekt-Ordner
 - Code:       C:\Users\pb18g353\Github Copilot Projekte\One App Projekt\one-app\
 - Anleitung:  C:\Users\pb18g353\Github Copilot Projekte\One App Projekt\One APP\ANLEITUNG.md
