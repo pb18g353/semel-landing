@@ -1,6 +1,6 @@
 begin;
 
-select plan(18);
+select plan(19);
 
 select ok(
   to_regprocedure('public.advance_queue_internal()') is not null
@@ -34,6 +34,14 @@ select ok(
       and active
   ),
   'queue timeout cron runs every ten seconds'
+);
+
+select ok(
+  to_regprocedure('public.dispatch_pending_pushes()') is not null
+    and exists (select 1 from pg_extension where extname = 'pg_net')
+    and pg_get_functiondef(to_regprocedure('public.process_queue_timeouts()')) like '%dispatch_pending_pushes%'
+    and not has_function_privilege('authenticated', 'public.dispatch_pending_pushes()', 'execute'),
+  'queue timeouts can dispatch pushes without client access'
 );
 
 select ok(
