@@ -141,6 +141,7 @@
 - [x] Location-Katalog mit Bern, Zuerich, Gurtenfestival und Street Parade produktiv eingefuehrt
 - [x] Persistentes Favoritenmenue mit zwei frei waehlbaren Schnellwahlplaetzen im App-Header umgesetzt
 - [x] Paralleler Bern-/Gurtenfestival-E2E-Test mit echten Auth-Nutzern, Queue-RPCs, Slots, Storage und Cleanup produktiv validiert
+- [x] Aktuelle Standalone-Android-APK fuer Sponsor-Demos gebaut und im Emulator geprueft
 
 ---
 
@@ -187,6 +188,15 @@
 - Nach Ablauf eines Events beendet der Queue-Cron dessen aktive Slots und offenen Queue-Eintraege automatisch.
 - Zeitplan- und Event-Cleanup-Migrationen sind produktiv; 25 Remote-Vertraege, Supabase-Lint, TypeScript und 23 lokale Tests sind erfolgreich.
 - Der geschuetzte Remote-E2E-Test erstellt zwei temporaere Auth-Nutzer, aktiviert Bern und Gurtenfestival gleichzeitig, schliesst beide Slots mit regionalisierten Fotos ab und entfernt danach Nutzer, Datenbankzeilen und Storage-Objekte. Der privilegierte Modus benoetigt ein separates, nicht versioniertes Secret.
+
+## Sponsor-APK - Stand 08.09.2026
+
+- EAS-Preview-Build `d03e23aa-f946-4783-9552-7bca0c134fa6` basiert auf Commit `d350ade` und erzeugt eine eigenstaendige APK ohne Metro-Abhaengigkeit.
+- APK-Version `1.0.0` / Build `1`, Paket `com.enaff.oneapp`, Groesse 114,15 MB.
+- Lokale, gitignorierte Kopie: `one-app/dist/ONE-APP-Sponsor-2026-09-08.apk`.
+- SHA-256: `B1CE4DBCACF1294D7B5CEA421A8E80F8E40F79122A73723155EC65A2B9685266`.
+- Installation und Start auf dem API-36-Emulator erfolgreich; TypeScript und 23 lokale Tests vor dem Build bestanden.
+- Das EAS-Artefakt ist bis 22.09.2026 verfuegbar. Fuer spaetere Sponsor-Termine einen neuen Preview-Build erzeugen.
 
 ## Namensfindung - Pruefstand 08.09.2026
 
