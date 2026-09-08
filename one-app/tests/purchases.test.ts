@@ -67,7 +67,7 @@ describe('RevenueCat client contract', () => {
 
   it('redeems credits only through the protected database RPC', async () => {
     rpc.mockResolvedValue({ error: null });
-    await redeemPurchase('skip_top', 'zurich');
-    expect(rpc).toHaveBeenCalledWith('redeem_purchase', { p_type: 'skip_top', p_region: 'zurich' });
+    await redeemPurchase('skip_top', 'street_parade');
+    expect(rpc).toHaveBeenCalledWith('redeem_purchase', { p_type: 'skip_top', p_region: 'street_parade' });
   });
 });

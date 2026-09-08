@@ -7,6 +7,19 @@
     "shop": "Shop",
     "account": "Konto"
   },
+  "locations": {
+    "eyebrow": "Schnellwahl",
+    "title": "Location wählen",
+    "openMenu": "Location-Menü öffnen",
+    "close": "Location-Menü schließen",
+    "region": "Region",
+    "eventIn": "Event in {{parent}}",
+    "addFavorite": "Zu Favoriten hinzufügen",
+    "removeFavorite": "Aus Favoriten entfernen",
+    "favoriteCount": "{{count}} / {{max}} Favoriten",
+    "favoriteLimitTitle": "Schnellwahl ist voll",
+    "favoriteLimitDescription": "Entferne zuerst einen Favoriten, um eine andere Location hinzuzufügen."
+  },
   "current": {
     "noPhoto": "Noch kein Foto",
     "beFirst": "Sei der Erste!",

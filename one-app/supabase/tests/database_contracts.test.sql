@@ -1,6 +1,6 @@
 begin;
 
-select plan(23);
+select plan(24);
 
 select ok(
   to_regprocedure('public.advance_queue_internal(text)') is not null
@@ -192,6 +192,20 @@ select ok(
       and column_name = 'region'
   ),
   'photo feed exposes the server-assigned region'
+);
+
+select ok(
+  (select count(*) = 4 from public.locations where active)
+    and exists (
+      select 1 from public.locations
+      where key = 'gurtenfestival' and kind = 'event' and parent_key = 'bern'
+    )
+    and exists (
+      select 1 from public.locations
+      where key = 'street_parade' and kind = 'event' and parent_key = 'zurich'
+    )
+    and not has_function_privilege('authenticated', 'public.assert_active_location(text)', 'execute'),
+  'active location catalog contains both regions and their events'
 );
 
 select * from finish();

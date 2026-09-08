@@ -138,6 +138,8 @@
 - [x] Appweiter, persistenter Bern-/Zuerich-Schalter fuer Queue, aktuelles Foto, Galerie, Karte und Shop integriert
 - [x] Slots, Fotos, Queue-Locks, Realtime-Abos und Kaufvorteile serverseitig nach Region getrennt
 - [x] Historische Inhalte bleiben regionslos; neue Fotos erben die Region ausschliesslich vom serverseitigen Slot
+- [x] Location-Katalog mit Bern, Zuerich, Gurtenfestival und Street Parade produktiv eingefuehrt
+- [x] Persistentes Favoritenmenue mit zwei frei waehlbaren Schnellwahlplaetzen im App-Header umgesetzt
 
 ---
 
@@ -168,6 +170,16 @@
 - Bestehende Fotos vor der Regionalisierung bleiben bewusst ohne Region und erscheinen nicht automatisch in Bern oder Zuerich.
 - Events sind noch kein Datenmodellbestandteil; die zwei Regionen funktionieren ohne Veranstaltung.
 - Produktive Datenbankmigrationen, 22 Remote-Vertragschecks, Supabase-Lint, 23 lokale Tests und Android-Wechseltest wurden erfolgreich ausgefuehrt.
+
+## Locations und Favoriten
+
+- Der serverseitige Location-Katalog enthaelt aktuell Bern, Zuerich, Gurtenfestival und Street Parade.
+- Gurtenfestival ist Bern und Street Parade Zuerich zugeordnet; beide Events besitzen trotzdem eine eigene Queue, einen eigenen aktiven Slot und einen getrennten Foto-Feed.
+- Das Location-Menue zeigt Regionen und Events mit ihrer Stadtzuordnung und erlaubt die direkte Auswahl als aktiven Feed.
+- Benutzer koennen maximal zwei Locations als Favoriten markieren. Diese erscheinen als kompakte Schnellwahl im Header aller Tabs.
+- Favoriten und aktive Location werden geraetelokal gespeichert und nach einem App-Neustart wiederhergestellt.
+- Lange Eventnamen verwenden nur in der Schnellwahl kurze Labels (`Gurten`, `Parade`); im Menue bleiben die vollstaendigen Namen sichtbar.
+- Produktiv validiert: 23 Remote-Datenbankvertraege, Supabase-Lint, 23 lokale Tests sowie Android-Menue-, Favoriten-, Schnellwahl- und Persistenztest.
 
 ## Namensfindung - Pruefstand 08.09.2026
 

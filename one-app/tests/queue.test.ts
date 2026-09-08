@@ -72,8 +72,8 @@ describe('queue RPC contract', () => {
 
   it.each([
     ['refreshQueue', refreshQueue, 'refresh_queue', 'bern'],
-    ['joinQueue', joinQueue, 'join_queue', 'zurich'],
-    ['leaveQueue', leaveQueue, 'leave_queue', 'bern'],
+    ['joinQueue', joinQueue, 'join_queue', 'gurtenfestival'],
+    ['leaveQueue', leaveQueue, 'leave_queue', 'street_parade'],
   ] as const)('%s calls its regional RPC and dispatches pending pushes', async (_name, action, rpcName, region) => {
     rpc.mockResolvedValue({ data: { id: 'result' }, error: null });
 

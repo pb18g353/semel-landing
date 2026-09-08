@@ -7,6 +7,19 @@
     "shop": "Shop",
     "account": "Account"
   },
+  "locations": {
+    "eyebrow": "Quick access",
+    "title": "Choose location",
+    "openMenu": "Open location menu",
+    "close": "Close location menu",
+    "region": "Region",
+    "eventIn": "Event in {{parent}}",
+    "addFavorite": "Add to favorites",
+    "removeFavorite": "Remove from favorites",
+    "favoriteCount": "{{count}} / {{max}} favorites",
+    "favoriteLimitTitle": "Quick access is full",
+    "favoriteLimitDescription": "Remove a favorite before adding another location."
+  },
   "current": {
     "noPhoto": "No photo yet",
     "beFirst": "Be the first!",
