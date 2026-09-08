@@ -140,6 +140,7 @@
 - [x] Historische Inhalte bleiben regionslos; neue Fotos erben die Region ausschliesslich vom serverseitigen Slot
 - [x] Location-Katalog mit Bern, Zuerich, Gurtenfestival und Street Parade produktiv eingefuehrt
 - [x] Persistentes Favoritenmenue mit zwei frei waehlbaren Schnellwahlplaetzen im App-Header umgesetzt
+- [x] Paralleler Bern-/Gurtenfestival-E2E-Test mit echten Auth-Nutzern, Queue-RPCs, Slots, Storage und Cleanup produktiv validiert
 
 ---
 
@@ -168,7 +169,7 @@
 - Queue, Slot, Foto, Galerie, Karte, Realtime und Queue-Kaufvorteile verwenden dieselbe serverseitig validierte Region.
 - Die Foto-Region wird beim Abschluss aus dem Slot abgeleitet und kann nicht vom Client oder aus GPS-/Stadtmetadaten gesetzt werden.
 - Bestehende Fotos vor der Regionalisierung bleiben bewusst ohne Region und erscheinen nicht automatisch in Bern oder Zuerich.
-- Events sind noch kein Datenmodellbestandteil; die zwei Regionen funktionieren ohne Veranstaltung.
+- Events sind eigenstaendige Location-Eintraege mit eigener Queue und optionalem Zeitfenster.
 - Produktive Datenbankmigrationen, 22 Remote-Vertragschecks, Supabase-Lint, 23 lokale Tests und Android-Wechseltest wurden erfolgreich ausgefuehrt.
 
 ## Locations und Favoriten
@@ -185,6 +186,7 @@
 - Locations unterstuetzen optionale Start- und Endzeiten. Ohne gepflegten Zeitraum bleiben sie sichtbar; mit Zeitraum werden sie serverseitig nur waehrend des Fensters angeboten.
 - Nach Ablauf eines Events beendet der Queue-Cron dessen aktive Slots und offenen Queue-Eintraege automatisch.
 - Zeitplan- und Event-Cleanup-Migrationen sind produktiv; 25 Remote-Vertraege, Supabase-Lint, TypeScript und 23 lokale Tests sind erfolgreich.
+- Der geschuetzte Remote-E2E-Test erstellt zwei temporaere Auth-Nutzer, aktiviert Bern und Gurtenfestival gleichzeitig, schliesst beide Slots mit regionalisierten Fotos ab und entfernt danach Nutzer, Datenbankzeilen und Storage-Objekte. Der privilegierte Modus benoetigt ein separates, nicht versioniertes Secret.
 
 ## Namensfindung - Pruefstand 08.09.2026
 
