@@ -21,6 +21,8 @@
     "favoriteLimitDescription": "Remove a favorite before adding another location."
   },
   "current": {
+    "activeRegion": "Active region",
+    "activeEvent": "Active event",
     "noPhoto": "No photo yet",
     "beFirst": "Be the first!",
     "someonePhotographing": "Someone is taking a photo...",

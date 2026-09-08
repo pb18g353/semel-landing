@@ -180,6 +180,11 @@
 - Favoriten und aktive Location werden geraetelokal gespeichert und nach einem App-Neustart wiederhergestellt.
 - Lange Eventnamen verwenden nur in der Schnellwahl kurze Labels (`Gurten`, `Parade`); im Menue bleiben die vollstaendigen Namen sichtbar.
 - Produktiv validiert: 23 Remote-Datenbankvertraege, Supabase-Lint, 23 lokale Tests sowie Android-Menue-, Favoriten-, Schnellwahl- und Persistenztest.
+- Locations werden jetzt dynamisch aus Supabase geladen; die Clientliste dient nur noch als Offline-Fallback.
+- Der Homescreen zeigt die aktive Region oder das aktive Event prominent. Bei Events wird die Elternregion separat ausgewiesen, zum Beispiel `Gurtenfestival · Bern`.
+- Locations unterstuetzen optionale Start- und Endzeiten. Ohne gepflegten Zeitraum bleiben sie sichtbar; mit Zeitraum werden sie serverseitig nur waehrend des Fensters angeboten.
+- Nach Ablauf eines Events beendet der Queue-Cron dessen aktive Slots und offenen Queue-Eintraege automatisch.
+- Zeitplan- und Event-Cleanup-Migrationen sind produktiv; 25 Remote-Vertraege, Supabase-Lint, TypeScript und 23 lokale Tests sind erfolgreich.
 
 ## Namensfindung - Pruefstand 08.09.2026
 

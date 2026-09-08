@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, Image, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import { Camera, ListOrdered, MapPin, Radio, UsersRound } from 'lucide-react-native';
+import { CalendarDays, Camera, ListOrdered, MapPin, Radio, UsersRound } from 'lucide-react-native';
 import ActionButton from '../components/ActionButton';
 import EmptyState from '../components/EmptyState';
 import SponsorBadge from '../components/SponsorBadge';
@@ -26,7 +26,7 @@ import { useRegion } from '../regions';
 
 export default function CurrentScreen() {
   const { t } = useTranslation();
-  const { region } = useRegion();
+  const { region, activeLocation } = useRegion();
   const [currentPhoto, setCurrentPhoto] = useState<Photo | null>(null);
   const [activeSlot, setActiveSlot] = useState<Slot | null>(null);
   const [queueLength, setQueueLength] = useState(0);
@@ -134,6 +134,25 @@ export default function CurrentScreen() {
 
   return (
     <View style={styles.container}>
+      <View style={[styles.locationBanner, activeLocation.kind === 'event' && styles.eventBanner]}>
+        <View style={styles.locationIconBox}>
+          {activeLocation.kind === 'event' ? (
+            <CalendarDays color={colors.accent} size={22} strokeWidth={2.5} />
+          ) : (
+            <MapPin color={colors.text} size={22} strokeWidth={2.5} />
+          )}
+        </View>
+        <View style={styles.locationBannerCopy}>
+          <Text style={styles.locationEyebrow}>
+            {activeLocation.kind === 'event' ? t('current.activeEvent') : t('current.activeRegion')}
+          </Text>
+          <Text numberOfLines={1} style={styles.locationTitle}>{activeLocation.label}</Text>
+        </View>
+        {activeLocation.parent && (
+          <Text style={styles.locationParent}>{activeLocation.parent}</Text>
+        )}
+      </View>
+
       {currentPhoto ? (
         <View style={styles.photoContainer}>
           <Image source={{ uri: currentPhoto.storage_url }} style={styles.photo} />
@@ -201,6 +220,49 @@ export default function CurrentScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   loader: { flex: 1, backgroundColor: colors.background },
+  locationBanner: {
+    minHeight: 70,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.text,
+    borderBottomWidth: 2,
+    borderBottomColor: colors.border,
+  },
+  eventBanner: {
+    backgroundColor: colors.accent,
+  },
+  locationIconBox: {
+    width: 42,
+    height: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.background,
+    borderRadius: radii.sm,
+  },
+  locationBannerCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  locationEyebrow: {
+    color: colors.background,
+    fontSize: type.caption,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+  },
+  locationTitle: {
+    color: colors.background,
+    fontSize: 22,
+    fontWeight: '900',
+  },
+  locationParent: {
+    color: colors.background,
+    fontSize: type.body,
+    fontWeight: '900',
+    textTransform: 'uppercase',
+  },
   photoContainer: { flex: 1, position: 'relative' },
   photo: {
     width: '100%',

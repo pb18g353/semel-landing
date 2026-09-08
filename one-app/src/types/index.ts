@@ -1,7 +1,7 @@
 export type QueueStatus = 'waiting' | 'notified' | 'active' | 'expired' | 'completed';
 export type SlotStatus = 'active' | 'completed' | 'expired';
 export type PurchaseType = 'skip_one' | 'skip_top' | 'extend';
-export type Region = 'bern' | 'zurich' | 'gurtenfestival' | 'street_parade';
+export type Region = string;
 
 export interface User {
   id: string;

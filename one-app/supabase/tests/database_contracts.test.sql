@@ -1,6 +1,6 @@
 begin;
 
-select plan(24);
+select plan(26);
 
 select ok(
   to_regprocedure('public.advance_queue_internal(text)') is not null
@@ -206,6 +206,31 @@ select ok(
     )
     and not has_function_privilege('authenticated', 'public.assert_active_location(text)', 'execute'),
   'active location catalog contains both regions and their events'
+);
+
+select ok(
+  (select count(*) = 3
+   from information_schema.columns
+   where table_schema = 'public'
+     and table_name = 'locations'
+     and column_name in ('short_name', 'starts_at', 'ends_at'))
+    and to_regprocedure(
+      'public.location_is_available(boolean,timestamp with time zone,timestamp with time zone)'
+    ) is not null
+    and not has_function_privilege(
+      'authenticated',
+      'public.location_is_available(boolean,timestamp with time zone,timestamp with time zone)',
+      'execute'
+    ),
+  'locations support private server-validated availability windows'
+);
+
+select ok(
+  pg_get_functiondef(to_regprocedure('public.process_queue_timeouts()'))
+    like '%if not location_record.available%'
+    and pg_get_functiondef(to_regprocedure('public.process_queue_timeouts()'))
+      like '%status in (''waiting'', ''notified'', ''active'')%',
+  'expired events close their active slots and live queue entries'
 );
 
 select * from finish();

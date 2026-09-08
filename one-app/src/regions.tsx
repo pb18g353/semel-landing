@@ -5,6 +5,7 @@ import { CalendarDays, Check, MapPin, Menu, Star, X } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next';
 import { Region } from './types';
 import { colors, radii, spacing, type } from './theme';
+import { supabase } from './lib/supabase';
 
 const REGION_STORAGE_KEY = 'one-app:selected-region';
 const FAVORITES_STORAGE_KEY = 'one-app:favorite-regions';
@@ -12,28 +13,30 @@ const DEFAULT_REGION: Region = 'bern';
 const DEFAULT_FAVORITES: Region[] = ['bern', 'zurich'];
 const MAX_FAVORITES = 2;
 
-interface LocationOption {
+export interface LocationOption {
   key: Region;
   label: string;
   shortLabel: string;
   kind: 'region' | 'event';
   parent?: string;
+  startsAt?: string;
+  endsAt?: string;
 }
 
-export const LOCATION_OPTIONS: LocationOption[] = [
+const FALLBACK_LOCATIONS: LocationOption[] = [
   { key: 'bern', label: 'Bern', shortLabel: 'Bern', kind: 'region' },
   { key: 'zurich', label: 'Zürich', shortLabel: 'Zürich', kind: 'region' },
   { key: 'gurtenfestival', label: 'Gurtenfestival', shortLabel: 'Gurten', kind: 'event', parent: 'Bern' },
   { key: 'street_parade', label: 'Street Parade', shortLabel: 'Parade', kind: 'event', parent: 'Zürich' },
 ];
 
-const LOCATION_KEYS = new Set<Region>(LOCATION_OPTIONS.map((location) => location.key));
-
 interface RegionContextValue {
   region: Region;
   setRegion: (region: Region) => void;
   favorites: Region[];
   toggleFavorite: (region: Region) => boolean;
+  locations: LocationOption[];
+  activeLocation: LocationOption;
 }
 
 const RegionContext = createContext<RegionContextValue | null>(null);
@@ -41,26 +44,64 @@ const RegionContext = createContext<RegionContextValue | null>(null);
 export function RegionProvider({ children }: { children: ReactNode }) {
   const [region, setRegionState] = useState<Region>(DEFAULT_REGION);
   const [favorites, setFavorites] = useState<Region[]>(DEFAULT_FAVORITES);
+  const [locations, setLocations] = useState<LocationOption[]>(FALLBACK_LOCATIONS);
 
   useEffect(() => {
-    void Promise.all([
-      AsyncStorage.getItem(REGION_STORAGE_KEY),
-      AsyncStorage.getItem(FAVORITES_STORAGE_KEY),
-    ]).then(([storedRegion, storedFavorites]) => {
-      if (storedRegion && LOCATION_KEYS.has(storedRegion as Region)) {
-        setRegionState(storedRegion as Region);
-      }
+    async function loadLocations() {
+      try {
+        const [{ data, error }, storedRegion, storedFavorites] = await Promise.all([
+          supabase
+            .from('locations')
+            .select('key, display_name, short_name, kind, parent_key, starts_at, ends_at')
+            .order('sort_order'),
+          AsyncStorage.getItem(REGION_STORAGE_KEY),
+          AsyncStorage.getItem(FAVORITES_STORAGE_KEY),
+        ]);
+        if (error) throw error;
 
-      if (storedFavorites) {
-        const parsed = JSON.parse(storedFavorites) as unknown;
-        if (Array.isArray(parsed)) {
-          const valid = parsed.filter((value): value is Region =>
-            typeof value === 'string' && LOCATION_KEYS.has(value as Region),
-          ).slice(0, MAX_FAVORITES);
-          if (valid.length > 0) setFavorites(valid);
+        const rows = data ?? [];
+        const names = new Map(rows.map((row) => [row.key, row.display_name]));
+        const availableLocations: LocationOption[] = rows.map((row) => ({
+          key: row.key,
+          label: row.display_name,
+          shortLabel: row.short_name,
+          kind: row.kind as LocationOption['kind'],
+          parent: row.parent_key ? names.get(row.parent_key) : undefined,
+          startsAt: row.starts_at ?? undefined,
+          endsAt: row.ends_at ?? undefined,
+        }));
+        if (availableLocations.length === 0) throw new Error('No locations available');
+
+        const availableKeys = new Set(availableLocations.map((location) => location.key));
+        const nextRegion = storedRegion && availableKeys.has(storedRegion)
+          ? storedRegion
+          : availableLocations[0].key;
+        let nextFavorites: Region[] = [];
+        if (storedFavorites) {
+          const parsed = JSON.parse(storedFavorites) as unknown;
+          if (Array.isArray(parsed)) {
+            nextFavorites = parsed.filter((value): value is Region =>
+              typeof value === 'string' && availableKeys.has(value),
+            ).slice(0, MAX_FAVORITES);
+          }
         }
+        if (nextFavorites.length === 0) {
+          nextFavorites = availableLocations.slice(0, MAX_FAVORITES).map((location) => location.key);
+        }
+
+        setLocations(availableLocations);
+        setRegionState(nextRegion);
+        setFavorites(nextFavorites);
+        void AsyncStorage.multiSet([
+          [REGION_STORAGE_KEY, nextRegion],
+          [FAVORITES_STORAGE_KEY, JSON.stringify(nextFavorites)],
+        ]);
+      } catch (error) {
+        console.warn('Locations could not be loaded:', error);
       }
-    }).catch((error) => console.warn('Location preferences could not be loaded:', error));
+    }
+
+    void loadLocations();
   }, []);
 
   function setRegion(nextRegion: Region) {
@@ -85,7 +126,14 @@ export function RegionProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <RegionContext.Provider value={{ region, setRegion, favorites, toggleFavorite }}>
+    <RegionContext.Provider value={{
+      region,
+      setRegion,
+      favorites,
+      toggleFavorite,
+      locations,
+      activeLocation: locations.find((location) => location.key === region) ?? locations[0],
+    }}>
       {children}
     </RegionContext.Provider>
   );
@@ -98,8 +146,8 @@ export function useRegion(): RegionContextValue {
 }
 
 export function RegionSelector() {
-  const { t } = useTranslation();
-  const { region, setRegion, favorites, toggleFavorite } = useRegion();
+  const { t, i18n } = useTranslation();
+  const { region, setRegion, favorites, toggleFavorite, locations } = useRegion();
   const [menuVisible, setMenuVisible] = useState(false);
 
   function chooseLocation(location: Region) {
@@ -113,11 +161,25 @@ export function RegionSelector() {
     }
   }
 
+  function formatSchedule(location: LocationOption): string | null {
+    if (!location.startsAt && !location.endsAt) return null;
+    const locale = i18n.language.startsWith('de') ? 'de-CH' : 'en-GB';
+    const format = (value: string) => new Date(value).toLocaleDateString(locale, {
+      day: '2-digit',
+      month: 'short',
+    });
+    if (location.startsAt && location.endsAt) {
+      return `${format(location.startsAt)} – ${format(location.endsAt)}`;
+    }
+    return format(location.startsAt ?? location.endsAt!);
+  }
+
   return (
     <>
       <View style={styles.container} accessibilityRole="radiogroup">
         {favorites.map((favorite) => {
-          const location = LOCATION_OPTIONS.find((option) => option.key === favorite)!;
+          const location = locations.find((option) => option.key === favorite);
+          if (!location) return null;
           const selected = favorite === region;
           return (
             <Pressable
@@ -168,7 +230,7 @@ export function RegionSelector() {
             </View>
 
             <ScrollView contentContainerStyle={styles.locationList}>
-              {LOCATION_OPTIONS.map((location) => {
+              {locations.map((location) => {
                 const selected = location.key === region;
                 const favorite = favorites.includes(location.key);
                 const LocationIcon = location.kind === 'event' ? CalendarDays : MapPin;
@@ -185,6 +247,11 @@ export function RegionSelector() {
                             ? t('locations.eventIn', { parent: location.parent })
                             : t('locations.region')}
                         </Text>
+                        {formatSchedule(location) && (
+                          <Text style={[styles.locationSchedule, selected && styles.locationMetaSelected]}>
+                            {formatSchedule(location)}
+                          </Text>
+                        )}
                       </View>
                       {selected && <Check color={colors.background} size={21} strokeWidth={3} />}
                     </Pressable>
@@ -331,6 +398,12 @@ const styles = StyleSheet.create({
   },
   locationMetaSelected: {
     color: colors.background,
+  },
+  locationSchedule: {
+    marginTop: 2,
+    color: colors.accent,
+    fontSize: type.caption,
+    fontWeight: '900',
   },
   favoriteButton: {
     width: 54,
