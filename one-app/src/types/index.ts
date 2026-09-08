@@ -1,6 +1,7 @@
 export type QueueStatus = 'waiting' | 'notified' | 'active' | 'expired' | 'completed';
 export type SlotStatus = 'active' | 'completed' | 'expired';
 export type PurchaseType = 'skip_one' | 'skip_top' | 'extend';
+export type Region = 'bern' | 'zurich';
 
 export interface User {
   id: string;
@@ -15,6 +16,7 @@ export interface User {
 export interface Queue {
   id: string;
   user_id: string;
+  region: Region;
   position: number;
   status: QueueStatus;
   notified_at?: string;
@@ -26,6 +28,7 @@ export interface Slot {
   id: string;
   user_id: string;
   queue_id: string;
+  region: Region;
   status: SlotStatus;
   started_at: string;
   ended_at?: string;
@@ -37,6 +40,7 @@ export interface Photo {
   id: string;
   slot_id: string;
   user_id: string;
+  region?: Region;
   storage_url: string;
   city?: string;
   country?: string;

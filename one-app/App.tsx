@@ -14,6 +14,7 @@ import DatabaseScreen from './src/screens/DatabaseScreen';
 import MapScreen from './src/screens/MapScreen';
 import ShopScreen from './src/screens/ShopScreen';
 import { colors, type } from './src/theme';
+import { RegionProvider, RegionSelector } from './src/regions';
 
 const Tab = createBottomTabNavigator();
 
@@ -52,21 +53,23 @@ export default function App() {
   }
 
   return (
-    <NavigationContainer>
-      <StatusBar style="light" />
-      <Tab.Navigator
-        key={userId}
-        screenOptions={{
-          sceneStyle: { backgroundColor: colors.background },
-          tabBarActiveTintColor: colors.accent,
-          tabBarInactiveTintColor: colors.textSubtle,
-          tabBarLabelStyle: styles.tabLabel,
-          tabBarStyle: styles.tabBar,
-          headerStyle: styles.header,
-          headerTitleStyle: styles.headerTitle,
-          headerTintColor: colors.text,
-        }}
-      >
+    <RegionProvider>
+      <NavigationContainer>
+        <StatusBar style="light" />
+        <Tab.Navigator
+          key={userId}
+          screenOptions={{
+            sceneStyle: { backgroundColor: colors.background },
+            tabBarActiveTintColor: colors.accent,
+            tabBarInactiveTintColor: colors.textSubtle,
+            tabBarLabelStyle: styles.tabLabel,
+            tabBarStyle: styles.tabBar,
+            headerStyle: styles.header,
+            headerTitleStyle: styles.headerTitle,
+            headerTintColor: colors.text,
+            headerRight: () => <RegionSelector />,
+          }}
+        >
         <Tab.Screen
           name={t('tabs.current')}
           component={CurrentScreen}
@@ -97,8 +100,9 @@ export default function App() {
           component={AccountScreen}
           options={{ tabBarIcon: ({ color, size }) => <UserRound color={color} size={size} /> }}
         />
-      </Tab.Navigator>
-    </NavigationContainer>
+        </Tab.Navigator>
+      </NavigationContainer>
+    </RegionProvider>
   );
 }
 
@@ -110,14 +114,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   tabBar: {
-    height: 66,
-    paddingTop: 6,
-    paddingBottom: 8,
+    height: 70,
+    paddingTop: 8,
+    paddingBottom: 10,
     backgroundColor: colors.background,
     borderTopColor: colors.border,
-    borderTopWidth: 1,
+    borderTopWidth: 2,
   },
-  tabLabel: { fontSize: 10, fontWeight: '600' },
-  header: { backgroundColor: colors.background },
-  headerTitle: { color: colors.text, fontSize: type.label, fontWeight: '700' },
+  tabLabel: { fontSize: 10, fontWeight: '900' },
+  header: {
+    backgroundColor: colors.background,
+    borderBottomWidth: 2,
+    borderBottomColor: colors.border,
+  },
+  headerTitle: { color: colors.text, fontSize: type.label, fontWeight: '900' },
 });

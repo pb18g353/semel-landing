@@ -1,24 +1,24 @@
 export const colors = {
-  background: '#0B0C10',
-  surface: '#14171D',
-  surfaceRaised: '#20262F',
-  border: '#2B3440',
-  borderStrong: '#3C4857',
-  text: '#E0E0E0',
-  textMuted: '#A7ADB5',
-  textSubtle: '#717985',
-  accent: '#FF0055',
-  accentPressed: '#D90048',
-  accentSoft: '#310518',
-  live: '#66FCF1',
-  liveSoft: '#102B2E',
-  sponsor: '#D4AF37',
-  sponsorSoft: '#2B2511',
-  success: '#50D890',
-  successSoft: '#12271D',
-  info: '#66FCF1',
-  infoSoft: '#102B2E',
-  overlay: 'rgba(11, 12, 16, 0.76)',
+  background: '#000000',
+  surface: '#0D0D0D',
+  surfaceRaised: '#191919',
+  border: '#FFFFFF',
+  borderStrong: '#FFFFFF',
+  text: '#FFFFFF',
+  textMuted: '#B8B8B8',
+  textSubtle: '#7A7A7A',
+  accent: '#E2FF00',
+  accentPressed: '#C8E600',
+  accentSoft: '#242900',
+  live: '#00E5FF',
+  liveSoft: '#002C31',
+  sponsor: '#E2FF00',
+  sponsorSoft: '#242900',
+  success: '#00E676',
+  successSoft: '#002D17',
+  info: '#00E5FF',
+  infoSoft: '#002C31',
+  overlay: 'rgba(0, 0, 0, 0.92)',
 } as const;
 
 export const spacing = {
@@ -32,9 +32,9 @@ export const spacing = {
 } as const;
 
 export const radii = {
-  sm: 6,
-  md: 8,
-  lg: 12,
+  sm: 2,
+  md: 4,
+  lg: 6,
   round: 999,
 } as const;
 

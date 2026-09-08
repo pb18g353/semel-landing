@@ -22,9 +22,11 @@ import {
 import { requestLocationPermission } from '../lib/photo';
 import { registerForPushNotifications } from '../lib/notifications';
 import { colors, radii, spacing, type } from '../theme';
+import { useRegion } from '../regions';
 
 export default function CurrentScreen() {
   const { t } = useTranslation();
+  const { region } = useRegion();
   const [currentPhoto, setCurrentPhoto] = useState<Photo | null>(null);
   const [activeSlot, setActiveSlot] = useState<Slot | null>(null);
   const [queueLength, setQueueLength] = useState(0);
@@ -69,13 +71,13 @@ export default function CurrentScreen() {
 
       void withJwtClockSkewRetry(() => refreshState(userId))
         .catch((error) => console.error('Focus refresh error:', error));
-      const queueSub = subscribeToQueue('current-queue-changes', () => {
+      const queueSub = subscribeToQueue('current-queue-changes', region, () => {
         void withJwtClockSkewRetry(() => refreshState(userId))
           .catch((error) => console.error('Queue refresh error:', error));
       });
       const photoSub = supabase
-        .channel('current-photos-live')
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'photos' }, () => {
+        .channel(`current-photos-live-${region}`)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'photos', filter: `region=eq.${region}` }, () => {
           void withJwtClockSkewRetry(loadCurrentPhoto)
             .catch((error) => console.error('Photo refresh error:', error));
         })
@@ -85,19 +87,19 @@ export default function CurrentScreen() {
         void supabase.removeChannel(queueSub);
         void supabase.removeChannel(photoSub);
       };
-    }, [userId]),
+    }, [userId, region]),
   );
 
   async function refreshState(uid: string | null) {
-    await refreshQueue();
+    await refreshQueue(region);
     await loadCurrentPhoto();
-    const slot = await getActiveSlot();
+    const slot = await getActiveSlot(region);
     setActiveSlot(slot);
-    const len = await getQueueLength();
+    const len = await getQueueLength(region);
     setQueueLength(len);
 
     if (uid) {
-      const entry = await getMyQueueEntry(uid);
+      const entry = await getMyQueueEntry(uid, region);
       setMyPosition(entry?.position ?? null);
     }
   }
@@ -106,6 +108,7 @@ export default function CurrentScreen() {
     const { data, error } = await supabase
       .from('photo_feed')
       .select('*')
+      .eq('region', region)
       .order('taken_at', { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -118,7 +121,7 @@ export default function CurrentScreen() {
     if (!userId) return;
     setJoining(true);
     try {
-      const entry = await joinQueue();
+      const entry = await joinQueue(region);
       if (entry) setMyPosition(entry.position);
     } catch (error) {
       console.error('Join queue error:', error);
@@ -187,7 +190,7 @@ export default function CurrentScreen() {
             onPress={handleJoinQueue}
             disabled={joining}
             loading={joining}
-            icon={<ListOrdered color={colors.text} size={19} />}
+            icon={<ListOrdered color={colors.background} size={19} strokeWidth={2.5} />}
           />
         )}
       </View>
@@ -199,13 +202,19 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   loader: { flex: 1, backgroundColor: colors.background },
   photoContainer: { flex: 1, position: 'relative' },
-  photo: { width: '100%', height: '100%', resizeMode: 'cover' },
+  photo: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
+    borderBottomWidth: 2,
+    borderBottomColor: colors.border,
+  },
   overlay: {
     position: 'absolute', bottom: 0, left: 0, right: 0,
     padding: spacing.xl,
     backgroundColor: colors.overlay,
   },
-  username: { color: colors.text, fontSize: 18, fontWeight: '700' },
+  username: { color: colors.text, fontSize: 20, fontWeight: '900' },
   locationRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs },
   location: { color: colors.textMuted, fontSize: type.body },
   emptyContainer: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -217,7 +226,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
     backgroundColor: colors.surface,
-    borderTopWidth: 1,
+    borderTopWidth: 2,
     borderTopColor: colors.border,
   },
   statusBadge: {
@@ -226,11 +235,13 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     minHeight: 32,
     paddingHorizontal: spacing.md,
-    borderRadius: radii.round,
+    borderRadius: radii.sm,
+    borderWidth: 2,
+    borderColor: colors.live,
     backgroundColor: colors.liveSoft,
   },
-  statusBadgeFree: { backgroundColor: colors.successSoft },
-  statusText: { color: colors.live, fontSize: type.caption, fontWeight: '700' },
+  statusBadgeFree: { backgroundColor: colors.successSoft, borderColor: colors.success },
+  statusText: { color: colors.live, fontSize: type.caption, fontWeight: '900' },
   statusTextFree: { color: colors.success },
   queueMetric: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 },
   queueCount: { color: colors.textMuted, fontSize: type.caption },
@@ -238,15 +249,15 @@ const styles = StyleSheet.create({
   positionBox: {
     minHeight: 82,
     backgroundColor: colors.surfaceRaised,
-    borderRadius: radii.md,
+    borderRadius: radii.sm,
     paddingHorizontal: spacing.xl,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: colors.border,
   },
   positionLabelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  positionLabel: { color: colors.textMuted, fontSize: type.body },
-  positionNumber: { color: colors.accent, fontSize: 36, fontWeight: '800' },
+  positionLabel: { color: colors.textMuted, fontSize: type.body, fontWeight: '700' },
+  positionNumber: { color: colors.accent, fontSize: 36, fontWeight: '900' },
 });

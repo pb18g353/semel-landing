@@ -24,7 +24,7 @@ describe('remote database contracts', () => {
 
     expect(response.ok, payload.error).toBe(true);
     expect(payload.checks).toBeTruthy();
-    expect(Object.keys(payload.checks!)).toHaveLength(18);
+    expect(Object.keys(payload.checks!)).toHaveLength(22);
     expect(Object.entries(payload.checks!).filter(([, passed]) => !passed)).toEqual([]);
   });
 });

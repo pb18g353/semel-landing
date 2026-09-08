@@ -10,7 +10,7 @@ interface SponsorBadgeProps {
 export default function SponsorBadge({ label }: SponsorBadgeProps) {
   return (
     <View style={styles.badge} accessibilityRole="text">
-      <BadgeCheck color={colors.sponsor} size={14} />
+      <BadgeCheck color={colors.background} size={14} strokeWidth={3} />
       <Text style={styles.label}>{label}</Text>
     </View>
   );
@@ -25,14 +25,14 @@ const styles = StyleSheet.create({
     minHeight: 26,
     marginBottom: spacing.sm,
     paddingHorizontal: spacing.sm,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: colors.sponsor,
     borderRadius: radii.sm,
-    backgroundColor: colors.sponsorSoft,
+    backgroundColor: colors.sponsor,
   },
   label: {
-    color: colors.sponsor,
+    color: colors.background,
     fontSize: type.caption,
-    fontWeight: '700',
+    fontWeight: '900',
   },
 });

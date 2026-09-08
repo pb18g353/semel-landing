@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import Purchases, { type PurchasesPackage } from 'react-native-purchases';
 import { supabase } from './supabase';
+import { Region } from '../types';
 
 export type PurchaseCreditType = 'skip_one' | 'skip_top' | 'extend';
 export type PurchaseCreditCounts = Record<PurchaseCreditType, number>;
@@ -63,7 +64,7 @@ export async function getAvailablePurchaseCredits(): Promise<PurchaseCreditCount
   }, { skip_one: 0, skip_top: 0, extend: 0 });
 }
 
-export async function redeemPurchase(type: PurchaseCreditType): Promise<void> {
-  const { error } = await supabase.rpc('redeem_purchase', { p_type: type });
+export async function redeemPurchase(type: PurchaseCreditType, region: Region): Promise<void> {
+  const { error } = await supabase.rpc('redeem_purchase', { p_type: type, p_region: region });
   if (error) throw error;
 }

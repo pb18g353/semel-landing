@@ -1,9 +1,9 @@
 begin;
 
-select plan(19);
+select plan(23);
 
 select ok(
-  to_regprocedure('public.advance_queue_internal()') is not null
+  to_regprocedure('public.advance_queue_internal(text)') is not null
     and to_regprocedure('public.process_queue_timeouts()') is not null,
   'queue transition functions exist'
 );
@@ -21,9 +21,11 @@ select ok(
 select ok(
   exists (
     select 1 from pg_indexes
-    where schemaname = 'public' and indexname = 'one_active_slot'
+    where schemaname = 'public'
+      and indexname = 'one_active_slot'
+      and indexdef like '%(region)%'
   ),
-  'only one active slot index exists'
+  'each region can have only one active slot'
 );
 
 select ok(
@@ -59,17 +61,17 @@ select ok(
 );
 
 select ok(
-  not has_function_privilege('anon', 'public.join_queue()', 'execute'),
+  not has_function_privilege('anon', 'public.join_queue(text)', 'execute'),
   'anon cannot execute join_queue'
 );
 
 select ok(
-  has_function_privilege('authenticated', 'public.join_queue()', 'execute'),
+  has_function_privilege('authenticated', 'public.join_queue(text)', 'execute'),
   'authenticated users can execute join_queue'
 );
 
 select ok(
-  not has_function_privilege('authenticated', 'public.advance_queue_internal()', 'execute'),
+  not has_function_privilege('authenticated', 'public.advance_queue_internal(text)', 'execute'),
   'clients cannot execute internal queue advancement'
 );
 
@@ -155,8 +157,41 @@ select ok(
 );
 
 select ok(
-  has_function_privilege('authenticated', 'public.redeem_purchase(text)', 'execute'),
+  has_function_privilege('authenticated', 'public.redeem_purchase(text,text)', 'execute'),
   'authenticated users can redeem their server-confirmed credits'
+);
+
+select ok(
+  (select count(*) = 3
+   from information_schema.columns
+   where table_schema = 'public'
+     and table_name in ('queue', 'slots', 'photos')
+     and column_name = 'region'),
+  'queue, slots, and photos carry their region'
+);
+
+select ok(
+  to_regprocedure('public.refresh_queue(text)') is not null
+    and to_regprocedure('public.join_queue(text)') is not null
+    and to_regprocedure('public.leave_queue(text)') is not null,
+  'public queue RPCs require a region'
+);
+
+select ok(
+  to_regprocedure('public.refresh_queue()') is null
+    and to_regprocedure('public.join_queue()') is null
+    and to_regprocedure('public.leave_queue()') is null,
+  'legacy global queue RPCs are removed'
+);
+
+select ok(
+  exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'photo_feed'
+      and column_name = 'region'
+  ),
+  'photo feed exposes the server-assigned region'
 );
 
 select * from finish();

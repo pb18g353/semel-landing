@@ -52,7 +52,7 @@
     "daysAgo_other": "vor {{count}} Tagen"
   },
   "map": {
-    "photoLocations": "📍 Foto-Standorte",
+    "photoLocations": "Foto-Standorte",
     "photosWithLocation": "{{count}} Foto mit Standort",
     "photosWithLocation_other": "{{count}} Fotos mit Standort",
     "noPhotosWithLocation": "Noch keine Fotos mit Standort"

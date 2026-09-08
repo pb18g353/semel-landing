@@ -8,32 +8,40 @@ import {
   ActivityIndicator,
   TouchableOpacity,
   Modal,
-  Dimensions,
   RefreshControl,
+  useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useFocusEffect } from '@react-navigation/native';
+import { Clock3, Images, MapPin, X } from 'lucide-react-native';
+import EmptyState from '../components/EmptyState';
 import { supabase } from '../lib/supabase';
+import { colors, spacing, type } from '../theme';
 import { Photo } from '../types';
+import { useRegion } from '../regions';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const COLUMN_COUNT = 3;
-const TILE_SIZE = SCREEN_WIDTH / COLUMN_COUNT - 2;
+const COLUMN_COUNT = 2;
+const GRID_GAP = spacing.sm;
+const GRID_PADDING = spacing.md;
 
 export default function DatabaseScreen() {
   const { t } = useTranslation();
+  const { region } = useRegion();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
+  const tileSize = (width - GRID_PADDING * 2 - GRID_GAP) / COLUMN_COUNT;
 
   useFocusEffect(
     useCallback(() => {
       void loadPhotos();
       const sub = supabase
-        .channel('db-photos')
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'photos' }, () =>
+        .channel(`db-photos-${region}`)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'photos', filter: `region=eq.${region}` }, () =>
           void loadPhotos(),
         )
         .subscribe();
@@ -41,13 +49,14 @@ export default function DatabaseScreen() {
       return () => {
         void supabase.removeChannel(sub);
       };
-    }, []),
+    }, [region]),
   );
 
   async function loadPhotos() {
     const { data } = await supabase
       .from('photo_feed')
       .select('*')
+      .eq('region', region)
       .order('taken_at', { ascending: false })
       .limit(100);
 
@@ -59,7 +68,7 @@ export default function DatabaseScreen() {
     setRefreshing(true);
     await loadPhotos();
     setRefreshing(false);
-  }, []);
+  }, [region]);
 
   function formatTime(dateStr: string) {
     const d = new Date(dateStr);
@@ -77,7 +86,7 @@ export default function DatabaseScreen() {
   if (loading) {
     return (
       <View style={styles.loaderContainer}>
-        <ActivityIndicator size="large" color="#FF3B30" />
+        <ActivityIndicator size="large" color={colors.accent} />
       </View>
     );
   }
@@ -85,65 +94,91 @@ export default function DatabaseScreen() {
   if (photos.length === 0) {
     return (
       <View style={styles.emptyContainer}>
-        <Text style={styles.emptyIcon}>📸</Text>
-        <Text style={styles.emptyText}>{t('database.noPhotos')}</Text>
-        <Text style={styles.emptySubtext}>{t('database.photosAppearHere')}</Text>
+        <EmptyState
+          icon={Images}
+          title={t('database.noPhotos')}
+          description={t('database.photosAppearHere')}
+        />
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerCount}>{t('database.photosCount', { count: photos.length })}</Text>
+        <Text style={styles.headerTitle}>{t('tabs.database').toUpperCase()}</Text>
+        <View style={styles.countTag}>
+          <Text style={styles.countTagText}>{String(photos.length).padStart(2, '0')}</Text>
+        </View>
       </View>
 
-      {/* Grid */}
       <FlatList
         data={photos}
         keyExtractor={(item) => item.id}
         numColumns={COLUMN_COUNT}
+        columnWrapperStyle={styles.gridRow}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#FF3B30" />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
         }
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <TouchableOpacity
-            style={styles.tile}
+            style={[styles.tile, { width: tileSize, height: tileSize }]}
             onPress={() => setSelectedPhoto(item)}
             activeOpacity={0.8}
           >
             <Image source={{ uri: item.storage_url }} style={styles.tileImage} />
+            <View style={styles.indexTag}>
+              <Text style={styles.indexTagText}>{String(index + 1).padStart(2, '0')}</Text>
+            </View>
+            {item.city && (
+              <View style={styles.locationTag}>
+                <Text numberOfLines={1} style={styles.locationTagText}>
+                  {item.city.toUpperCase()}
+                </Text>
+              </View>
+            )}
           </TouchableOpacity>
         )}
         contentContainerStyle={styles.gridContent}
       />
 
-      {/* Vollbild-Modal */}
       <Modal visible={!!selectedPhoto} animationType="fade" transparent>
         <SafeAreaView style={styles.modalContainer}>
-          <TouchableOpacity style={styles.modalClose} onPress={() => setSelectedPhoto(null)}>
-            <Text style={styles.modalCloseText}>✕</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={[styles.modalClose, { top: insets.top + spacing.sm }]}
+            onPress={() => setSelectedPhoto(null)}
+          >
+            <X color={colors.background} size={24} strokeWidth={3} />
           </TouchableOpacity>
 
           {selectedPhoto && (
             <View style={styles.modalContent}>
-              <Image
-                source={{ uri: selectedPhoto.storage_url }}
-                style={styles.modalImage}
-                resizeMode="contain"
-              />
+              <View style={styles.modalImageFrame}>
+                <Image
+                  source={{ uri: selectedPhoto.storage_url }}
+                  style={styles.modalImage}
+                  resizeMode="contain"
+                />
+              </View>
               <View style={styles.modalInfo}>
-                <Text style={styles.modalUsername}>@{selectedPhoto.username}</Text>
+                {selectedPhoto.username && (
+                  <Text style={styles.modalUsername}>@{selectedPhoto.username}</Text>
+                )}
                 <View style={styles.modalMeta}>
                   {selectedPhoto.city && (
-                    <Text style={styles.modalLocation}>
-                      📍 {selectedPhoto.city}, {selectedPhoto.country}
-                    </Text>
+                    <View style={styles.metaItem}>
+                      <MapPin color={colors.accent} size={16} strokeWidth={2.5} />
+                      <Text numberOfLines={1} style={styles.modalMetaText}>
+                        {selectedPhoto.city}
+                        {selectedPhoto.country ? `, ${selectedPhoto.country}` : ''}
+                      </Text>
+                    </View>
                   )}
-                  <Text style={styles.modalTime}>
-                    🕐 {formatTime(selectedPhoto.taken_at)}
-                  </Text>
+                  <View style={styles.metaItem}>
+                    <Clock3 color={colors.accent} size={16} strokeWidth={2.5} />
+                    <Text style={styles.modalMetaText}>{formatTime(selectedPhoto.taken_at)}</Text>
+                  </View>
                 </View>
               </View>
             </View>
@@ -155,26 +190,114 @@ export default function DatabaseScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
-  loaderContainer: { flex: 1, backgroundColor: '#000', justifyContent: 'center', alignItems: 'center' },
-  emptyContainer: { flex: 1, backgroundColor: '#000', justifyContent: 'center', alignItems: 'center', padding: 24 },
-  emptyIcon: { fontSize: 48, marginBottom: 12 },
-  emptyText: { color: '#fff', fontSize: 18, fontWeight: 'bold' },
-  emptySubtext: { color: '#888', fontSize: 14, marginTop: 4, textAlign: 'center' },
-  header: { paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#222' },
-  headerCount: { color: '#888', fontSize: 13 },
-  gridContent: { paddingTop: 1 },
-  tile: { width: TILE_SIZE, height: TILE_SIZE, margin: 1 },
+  container: { flex: 1, backgroundColor: colors.background },
+  loaderContainer: {
+    flex: 1,
+    backgroundColor: colors.background,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyContainer: {
+    flex: 1,
+    backgroundColor: colors.background,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  header: {
+    minHeight: 72,
+    paddingHorizontal: GRID_PADDING,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: 2,
+    borderBottomColor: colors.border,
+  },
+  headerTitle: {
+    color: colors.text,
+    fontSize: type.title,
+    fontWeight: '900',
+  },
+  countTag: {
+    minWidth: 44,
+    height: 32,
+    paddingHorizontal: spacing.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accent,
+    borderWidth: 2,
+    borderColor: colors.accent,
+  },
+  countTagText: { color: colors.background, fontSize: type.body, fontWeight: '900' },
+  gridContent: { padding: GRID_PADDING, gap: GRID_GAP },
+  gridRow: { gap: GRID_GAP },
+  tile: {
+    position: 'relative',
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
   tileImage: { width: '100%', height: '100%' },
-  // Modal
-  modalContainer: { flex: 1, backgroundColor: 'rgba(0,0,0,0.95)', justifyContent: 'center' },
-  modalClose: { position: 'absolute', top: 50, right: 20, zIndex: 10, padding: 8 },
-  modalCloseText: { color: '#fff', fontSize: 28 },
-  modalContent: { flex: 1, justifyContent: 'center', paddingHorizontal: 8 },
-  modalImage: { width: '100%', height: '70%', borderRadius: 12 },
-  modalInfo: { paddingHorizontal: 16, paddingTop: 16 },
-  modalUsername: { color: '#fff', fontSize: 18, fontWeight: 'bold' },
-  modalMeta: { flexDirection: 'row', marginTop: 8, gap: 16 },
-  modalLocation: { color: '#aaa', fontSize: 14 },
-  modalTime: { color: '#aaa', fontSize: 14 },
+  indexTag: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    minWidth: 34,
+    height: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.background,
+    borderRightWidth: 2,
+    borderBottomWidth: 2,
+    borderColor: colors.border,
+  },
+  indexTagText: { color: colors.text, fontSize: type.caption, fontWeight: '900' },
+  locationTag: {
+    position: 'absolute',
+    left: spacing.sm,
+    right: spacing.sm,
+    bottom: spacing.sm,
+    minHeight: 26,
+    paddingHorizontal: spacing.sm,
+    justifyContent: 'center',
+    backgroundColor: colors.accent,
+  },
+  locationTagText: {
+    color: colors.background,
+    fontSize: 10,
+    fontWeight: '900',
+  },
+  modalContainer: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center' },
+  modalClose: {
+    position: 'absolute',
+    right: spacing.lg,
+    zIndex: 10,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accent,
+    borderWidth: 2,
+    borderColor: colors.accent,
+  },
+  modalContent: { flex: 1, justifyContent: 'center', padding: spacing.md },
+  modalImageFrame: {
+    width: '100%',
+    height: '68%',
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+  },
+  modalImage: { width: '100%', height: '100%' },
+  modalInfo: {
+    padding: spacing.lg,
+    borderWidth: 2,
+    borderTopWidth: 0,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+  },
+  modalUsername: { color: colors.text, fontSize: type.title, fontWeight: '900' },
+  modalMeta: { marginTop: spacing.md, gap: spacing.sm },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  modalMetaText: { flexShrink: 1, color: colors.textMuted, fontSize: type.body, fontWeight: '700' },
 });

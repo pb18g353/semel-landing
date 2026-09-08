@@ -20,9 +20,11 @@ import {
 import { Queue, Slot } from '../types';
 import { colors, radii, spacing, type } from '../theme';
 import CameraScreen from './CameraScreen';
+import { useRegion } from '../regions';
 
 export default function WaitingScreen() {
   const { t } = useTranslation();
+  const { region } = useRegion();
   const [userId, setUserId] = useState<string | null>(null);
   const [myEntry, setMyEntry] = useState<Queue | null>(null);
   const [activeSlot, setActiveSlot] = useState<Slot | null>(null);
@@ -67,7 +69,7 @@ export default function WaitingScreen() {
           await withJwtClockSkewRetry(() => refreshState(uid));
           if (!active) return;
 
-          queueSub = subscribeToQueue('waiting-queue-changes', () => {
+          queueSub = subscribeToQueue('waiting-queue-changes', region, () => {
             void withJwtClockSkewRetry(() => refreshState(uid))
               .catch((error) => console.error('Queue refresh error:', error));
           });
@@ -82,7 +84,7 @@ export default function WaitingScreen() {
         active = false;
         if (queueSub) void supabase.removeChannel(queueSub);
       };
-    }, [userId]),
+    }, [userId, region]),
   );
 
   // Pulse animation wenn man dran ist
@@ -124,17 +126,17 @@ export default function WaitingScreen() {
     }, delay);
 
     return () => clearTimeout(timeout);
-  }, [myEntry?.id, myEntry?.status, myEntry?.expires_at, userId]);
+  }, [myEntry?.id, myEntry?.status, myEntry?.expires_at, userId, region]);
 
   async function refreshState(uid: string) {
-    await refreshQueue();
-    const entry = await getMyQueueEntry(uid);
+    await refreshQueue(region);
+    const entry = await getMyQueueEntry(uid, region);
     setMyEntry(entry);
 
-    const slot = await getActiveSlot();
+    const slot = await getActiveSlot(region);
     setActiveSlot(slot);
 
-    const len = await getQueueLength();
+    const len = await getQueueLength(region);
     setQueueLength(len);
 
     // Bin ich dran? (notified oder kein aktiver Slot und ich bin #1)
@@ -171,7 +173,7 @@ export default function WaitingScreen() {
   async function handleLeave() {
     if (!userId) return;
     try {
-      await leaveQueue();
+      await leaveQueue(region);
       setMyEntry(null);
       setIsMyTurn(false);
     } catch (error) {
@@ -215,7 +217,7 @@ export default function WaitingScreen() {
           <ActionButton
             label={t('waiting.openCamera')}
             onPress={handleActivate}
-            icon={<Camera color={colors.text} size={20} />}
+            icon={<Camera color={colors.background} size={20} strokeWidth={2.5} />}
           />
         </View>
       ) : (
@@ -258,8 +260,8 @@ const styles = StyleSheet.create({
   waitingContent: { width: '100%', maxWidth: 360 },
   positionPanel: {
     minHeight: 238,
-    borderRadius: radii.md,
-    borderWidth: 1,
+    borderRadius: radii.sm,
+    borderWidth: 2,
     borderColor: colors.border,
     backgroundColor: colors.surface,
     alignItems: 'center',
@@ -269,10 +271,10 @@ const styles = StyleSheet.create({
   positionEyebrow: {
     color: colors.textMuted,
     fontSize: type.caption,
-    fontWeight: '700',
+    fontWeight: '900',
     textTransform: 'uppercase',
   },
-  positionNumber: { color: colors.accent, fontSize: type.display, fontWeight: '800', marginTop: spacing.sm },
+  positionNumber: { color: colors.accent, fontSize: type.display, fontWeight: '900', marginTop: spacing.sm },
   queueInfoRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -280,7 +282,9 @@ const styles = StyleSheet.create({
     marginTop: spacing.xl,
     paddingHorizontal: spacing.md,
     minHeight: 34,
-    borderRadius: radii.round,
+    borderRadius: radii.sm,
+    borderWidth: 2,
+    borderColor: colors.info,
     backgroundColor: colors.infoSoft,
   },
   queueInfo: { color: colors.info, fontSize: type.body, fontWeight: '600' },
@@ -291,20 +295,22 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xxl,
     paddingVertical: spacing.xxxl,
     paddingHorizontal: spacing.xl,
-    borderRadius: radii.md,
+    borderRadius: radii.sm,
     backgroundColor: colors.surface,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: colors.accent,
   },
   turnIconBox: {
     width: 72,
     height: 72,
-    borderRadius: radii.md,
+    borderRadius: radii.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accentSoft,
+    backgroundColor: colors.background,
+    borderWidth: 2,
+    borderColor: colors.accent,
     marginBottom: spacing.xl,
   },
-  turnText: { color: colors.text, fontSize: type.title, fontWeight: '800' },
+  turnText: { color: colors.text, fontSize: type.title, fontWeight: '900' },
   turnHint: { color: colors.textMuted, fontSize: type.body, textAlign: 'center', marginTop: spacing.sm },
 });

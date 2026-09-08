@@ -12,6 +12,7 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import type { PurchasesPackage } from 'react-native-purchases';
 import { useTranslation } from 'react-i18next';
+import { colors, radii, spacing, type } from '../theme';
 import {
   getPurchasePackages,
   getAvailablePurchaseCredits,
@@ -23,9 +24,11 @@ import {
   syncRevenueCatUser,
 } from '../lib/purchases';
 import { supabase } from '../lib/supabase';
+import { useRegion } from '../regions';
 
 export default function ShopScreen() {
   const { t } = useTranslation();
+  const { region } = useRegion();
   const [packages, setPackages] = useState<PurchasesPackage[]>([]);
   const [loading, setLoading] = useState(true);
   const [configured, setConfigured] = useState(true);
@@ -91,7 +94,7 @@ export default function ShopScreen() {
   async function redeem(type: PurchaseCreditType) {
     setRedeemingType(type);
     try {
-      await redeemPurchase(type);
+      await redeemPurchase(type, region);
       setCredits(await getAvailablePurchaseCredits());
       Alert.alert(t('shop.creditRedeemed'), t(`shop.creditRedeemed_${type}`));
     } catch (error) {
@@ -105,7 +108,7 @@ export default function ShopScreen() {
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void loadOfferings()} tintColor="#FF3B30" />}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void loadOfferings()} tintColor={colors.accent} />}
     >
       <Text style={styles.eyebrow}>{t('shop.eyebrow')}</Text>
       <Text style={styles.title}>{t('shop.title')}</Text>
@@ -123,7 +126,7 @@ export default function ShopScreen() {
             disabled={redeemingType !== null}
           >
             {redeemingType === type
-              ? <ActivityIndicator color="#FF3B30" />
+              ? <ActivityIndicator color={colors.accent} />
               : <Text style={styles.redeemButtonText}>{t('shop.redeem')}</Text>}
           </TouchableOpacity>
         </View>
@@ -162,7 +165,7 @@ export default function ShopScreen() {
             disabled={purchasingId !== null}
           >
             {purchasingId === pkg.identifier
-              ? <ActivityIndicator color="#fff" />
+              ? <ActivityIndicator color={colors.background} />
               : <Text style={styles.buyButtonText}>{pkg.product.priceString}</Text>}
           </TouchableOpacity>
         </View>
@@ -179,24 +182,24 @@ export default function ShopScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
-  content: { padding: 24, paddingBottom: 48 },
-  eyebrow: { color: '#FF3B30', fontSize: 13, fontWeight: '700', textTransform: 'uppercase', marginTop: 20, marginBottom: 10 },
-  title: { color: '#fff', fontSize: 28, fontWeight: '700', marginBottom: 10 },
-  description: { color: '#aaa', fontSize: 15, lineHeight: 22, marginBottom: 28 },
-  notice: { borderLeftWidth: 3, borderLeftColor: '#FF3B30', backgroundColor: '#171717', padding: 16, marginBottom: 16 },
-  noticeTitle: { color: '#fff', fontSize: 16, fontWeight: '700', marginBottom: 6 },
-  noticeText: { color: '#aaa', fontSize: 14, lineHeight: 20 },
-  product: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#2a2a2a', paddingVertical: 18 },
-  credit: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#3b3b3b', padding: 16, marginBottom: 10 },
-  productCopy: { flex: 1, paddingRight: 16 },
-  productTitle: { color: '#fff', fontSize: 17, fontWeight: '700', marginBottom: 5 },
-  productDescription: { color: '#999', fontSize: 13, lineHeight: 18 },
-  buyButton: { minWidth: 84, minHeight: 44, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FF3B30', borderRadius: 8, paddingHorizontal: 12 },
-  buyButtonText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  redeemButton: { minWidth: 92, minHeight: 44, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#FF3B30', borderRadius: 8, paddingHorizontal: 12 },
-  redeemButtonText: { color: '#FF3B30', fontSize: 14, fontWeight: '700' },
-  restoreButton: { minHeight: 48, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#555', borderRadius: 8, marginTop: 24 },
-  restoreButtonText: { color: '#fff', fontSize: 15, fontWeight: '600' },
-  legal: { color: '#666', fontSize: 12, lineHeight: 17, textAlign: 'center', marginTop: 18 },
+  container: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.xxl, paddingBottom: 48 },
+  eyebrow: { color: colors.accent, fontSize: type.caption, fontWeight: '900', textTransform: 'uppercase', marginTop: spacing.xl, marginBottom: spacing.sm },
+  title: { color: colors.text, fontSize: 30, fontWeight: '900', marginBottom: spacing.sm },
+  description: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginBottom: 28 },
+  notice: { borderWidth: 2, borderColor: colors.accent, backgroundColor: colors.accentSoft, padding: spacing.lg, marginBottom: spacing.lg },
+  noticeTitle: { color: colors.text, fontSize: type.label, fontWeight: '900', marginBottom: spacing.xs },
+  noticeText: { color: colors.textMuted, fontSize: type.body, lineHeight: 20 },
+  product: { flexDirection: 'row', alignItems: 'center', borderWidth: 2, borderColor: colors.border, padding: spacing.lg, marginBottom: spacing.md },
+  credit: { flexDirection: 'row', alignItems: 'center', borderWidth: 2, borderColor: colors.accent, backgroundColor: colors.accentSoft, padding: spacing.lg, marginBottom: spacing.md },
+  productCopy: { flex: 1, paddingRight: spacing.lg },
+  productTitle: { color: colors.text, fontSize: 17, fontWeight: '900', marginBottom: spacing.xs },
+  productDescription: { color: colors.textMuted, fontSize: 13, lineHeight: 18 },
+  buyButton: { minWidth: 84, minHeight: 44, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.accent, borderWidth: 2, borderColor: colors.accent, borderRadius: radii.sm, paddingHorizontal: spacing.md },
+  buyButtonText: { color: colors.background, fontSize: 15, fontWeight: '900' },
+  redeemButton: { minWidth: 92, minHeight: 44, justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderColor: colors.accent, borderRadius: radii.sm, paddingHorizontal: spacing.md },
+  redeemButtonText: { color: colors.accent, fontSize: 14, fontWeight: '900' },
+  restoreButton: { minHeight: 48, justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderColor: colors.border, borderRadius: radii.sm, marginTop: spacing.xxl },
+  restoreButtonText: { color: colors.text, fontSize: 15, fontWeight: '900' },
+  legal: { color: colors.textSubtle, fontSize: type.caption, lineHeight: 17, textAlign: 'center', marginTop: spacing.lg },
 });

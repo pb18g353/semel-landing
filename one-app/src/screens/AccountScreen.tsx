@@ -14,6 +14,7 @@ import type { User } from '@supabase/supabase-js';
 import { useTranslation } from 'react-i18next';
 import { signInWithEmail, signOutToGuest, upgradeAnonymousAccount } from '../lib/auth';
 import { supabase } from '../lib/supabase';
+import { colors, radii, spacing, type } from '../theme';
 
 type AuthMode = 'register' | 'login';
 
@@ -81,7 +82,7 @@ export default function AccountScreen() {
     }
   }
 
-  if (loading && !user) return <ActivityIndicator style={styles.loader} color="#FF3B30" />;
+  if (loading && !user) return <ActivityIndicator style={styles.loader} color={colors.accent} />;
 
   if (user && !user.is_anonymous) {
     return (
@@ -90,7 +91,7 @@ export default function AccountScreen() {
         <Text style={styles.title}>{user.email}</Text>
         <Text style={styles.description}>{t('account.accountReady')}</Text>
         <TouchableOpacity style={styles.secondaryButton} onPress={() => void logout()} disabled={loading}>
-          {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.secondaryButtonText}>{t('account.logout')}</Text>}
+          {loading ? <ActivityIndicator color={colors.text} /> : <Text style={styles.secondaryButtonText}>{t('account.logout')}</Text>}
         </TouchableOpacity>
       </View>
     );
@@ -106,7 +107,7 @@ export default function AccountScreen() {
       <TextInput
         style={styles.input}
         placeholder={t('account.email')}
-        placeholderTextColor="#777"
+        placeholderTextColor={colors.textSubtle}
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"
@@ -116,14 +117,14 @@ export default function AccountScreen() {
       <TextInput
         style={styles.input}
         placeholder={t('account.password')}
-        placeholderTextColor="#777"
+        placeholderTextColor={colors.textSubtle}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
         autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
       />
       <TouchableOpacity style={styles.primaryButton} onPress={() => void submit()} disabled={loading}>
-        {loading ? <ActivityIndicator color="#fff" /> : (
+        {loading ? <ActivityIndicator color={colors.background} /> : (
           <Text style={styles.primaryButtonText}>{mode === 'register' ? t('account.createAccount') : t('account.login')}</Text>
         )}
       </TouchableOpacity>
@@ -135,15 +136,15 @@ export default function AccountScreen() {
 }
 
 const styles = StyleSheet.create({
-  loader: { flex: 1, backgroundColor: '#000' },
-  container: { flex: 1, justifyContent: 'center', backgroundColor: '#000', padding: 24 },
-  eyebrow: { color: '#FF3B30', fontSize: 13, fontWeight: '700', textTransform: 'uppercase', marginBottom: 10 },
-  title: { color: '#fff', fontSize: 28, fontWeight: '700', marginBottom: 10 },
-  description: { color: '#aaa', fontSize: 15, lineHeight: 22, marginBottom: 28 },
-  input: { minHeight: 52, backgroundColor: '#171717', color: '#fff', borderWidth: 1, borderColor: '#333', borderRadius: 8, paddingHorizontal: 16, marginBottom: 12 },
-  primaryButton: { minHeight: 52, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FF3B30', borderRadius: 8 },
-  primaryButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  secondaryButton: { minHeight: 52, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#555', borderRadius: 8 },
-  secondaryButtonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  linkText: { color: '#ddd', textAlign: 'center', marginTop: 18, fontSize: 14 },
+  loader: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1, justifyContent: 'center', backgroundColor: colors.background, padding: spacing.xxl },
+  eyebrow: { color: colors.accent, fontSize: type.caption, fontWeight: '900', textTransform: 'uppercase', marginBottom: spacing.sm },
+  title: { color: colors.text, fontSize: 30, fontWeight: '900', marginBottom: spacing.sm },
+  description: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginBottom: 28 },
+  input: { minHeight: 54, backgroundColor: colors.surface, color: colors.text, borderWidth: 2, borderColor: colors.border, borderRadius: radii.sm, paddingHorizontal: spacing.lg, marginBottom: spacing.md, fontWeight: '700' },
+  primaryButton: { minHeight: 54, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.accent, borderWidth: 2, borderColor: colors.accent, borderRadius: radii.sm },
+  primaryButtonText: { color: colors.background, fontSize: type.label, fontWeight: '900' },
+  secondaryButton: { minHeight: 54, justifyContent: 'center', alignItems: 'center', borderWidth: 2, borderColor: colors.border, borderRadius: radii.sm },
+  secondaryButtonText: { color: colors.text, fontSize: type.label, fontWeight: '900' },
+  linkText: { color: colors.accent, textAlign: 'center', marginTop: spacing.lg, fontSize: type.body, fontWeight: '800' },
 });

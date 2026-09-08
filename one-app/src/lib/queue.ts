@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { Queue, Slot } from '../types';
+import { Queue, Region, Slot } from '../types';
 
 export interface FinishSlotPhoto {
   storageUrl: string;
@@ -65,10 +65,11 @@ export async function ensureUser(userId: string): Promise<void> {
   if (insertError) throw insertError;
 }
 
-export async function getActiveSlot(): Promise<Slot | null> {
+export async function getActiveSlot(region: Region): Promise<Slot | null> {
   const { data, error } = await supabase
     .from('slots')
     .select('*')
+    .eq('region', region)
     .eq('status', 'active')
     .maybeSingle();
 
@@ -76,11 +77,12 @@ export async function getActiveSlot(): Promise<Slot | null> {
   return data;
 }
 
-export async function getMyQueueEntry(userId: string): Promise<Queue | null> {
+export async function getMyQueueEntry(userId: string, region: Region): Promise<Queue | null> {
   const { data, error } = await supabase
     .from('queue')
     .select('*')
     .eq('user_id', userId)
+    .eq('region', region)
     .in('status', ['waiting', 'notified', 'active'])
     .order('created_at', { ascending: false })
     .limit(1)
@@ -90,10 +92,11 @@ export async function getMyQueueEntry(userId: string): Promise<Queue | null> {
   return data;
 }
 
-export async function getQueueLength(): Promise<number> {
+export async function getQueueLength(region: Region): Promise<number> {
   const { count, error } = await supabase
     .from('queue')
     .select('*', { count: 'exact', head: true })
+    .eq('region', region)
     .in('status', ['waiting', 'notified', 'active']);
 
   if (error) throw error;
@@ -105,22 +108,22 @@ async function dispatchPendingPushes(): Promise<void> {
   if (error) console.warn('Push dispatch error:', error.message);
 }
 
-export async function refreshQueue(): Promise<Queue | null> {
-  const { data, error } = await supabase.rpc('refresh_queue');
+export async function refreshQueue(region: Region): Promise<Queue | null> {
+  const { data, error } = await supabase.rpc('refresh_queue', { p_region: region });
   if (error) throw error;
   await dispatchPendingPushes();
   return data;
 }
 
-export async function joinQueue(): Promise<Queue | null> {
-  const { data, error } = await supabase.rpc('join_queue');
+export async function joinQueue(region: Region): Promise<Queue | null> {
+  const { data, error } = await supabase.rpc('join_queue', { p_region: region });
   if (error) throw error;
   await dispatchPendingPushes();
   return data;
 }
 
-export async function leaveQueue(): Promise<boolean> {
-  const { data, error } = await supabase.rpc('leave_queue');
+export async function leaveQueue(region: Region): Promise<boolean> {
+  const { data, error } = await supabase.rpc('leave_queue', { p_region: region });
   if (error) throw error;
   await dispatchPendingPushes();
   return data;
@@ -147,10 +150,10 @@ export async function finishSlot(slotId: string, photo?: FinishSlotPhoto): Promi
   return data;
 }
 
-export function subscribeToQueue(channelName: string, onUpdate: () => void) {
+export function subscribeToQueue(channelName: string, region: Region, onUpdate: () => void) {
   return supabase
-    .channel(channelName)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'queue' }, onUpdate)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'slots' }, onUpdate)
+    .channel(`${channelName}-${region}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'queue', filter: `region=eq.${region}` }, onUpdate)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'slots', filter: `region=eq.${region}` }, onUpdate)
     .subscribe();
 }

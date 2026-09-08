@@ -71,15 +71,15 @@ describe('queue RPC contract', () => {
   });
 
   it.each([
-    ['refreshQueue', refreshQueue, 'refresh_queue'],
-    ['joinQueue', joinQueue, 'join_queue'],
-    ['leaveQueue', leaveQueue, 'leave_queue'],
-  ] as const)('%s calls its RPC and dispatches pending pushes', async (_name, action, rpcName) => {
+    ['refreshQueue', refreshQueue, 'refresh_queue', 'bern'],
+    ['joinQueue', joinQueue, 'join_queue', 'zurich'],
+    ['leaveQueue', leaveQueue, 'leave_queue', 'bern'],
+  ] as const)('%s calls its regional RPC and dispatches pending pushes', async (_name, action, rpcName, region) => {
     rpc.mockResolvedValue({ data: { id: 'result' }, error: null });
 
-    await action();
+    await action(region);
 
-    expect(rpc).toHaveBeenCalledWith(rpcName);
+    expect(rpc).toHaveBeenCalledWith(rpcName, { p_region: region });
     expect(invoke).toHaveBeenCalledWith('push-outbox-dispatch', { body: {} });
   });
 
@@ -118,7 +118,7 @@ describe('queue RPC contract', () => {
     const error = new Error('queue failed');
     rpc.mockResolvedValue({ data: null, error });
 
-    await expect(joinQueue()).rejects.toBe(error);
+    await expect(joinQueue('bern')).rejects.toBe(error);
     expect(invoke).not.toHaveBeenCalled();
   });
 
@@ -126,6 +126,6 @@ describe('queue RPC contract', () => {
     rpc.mockResolvedValue({ data: { id: 'queue-1' }, error: null });
     invoke.mockResolvedValue({ error: new Error('push unavailable') });
 
-    await expect(joinQueue()).resolves.toEqual({ id: 'queue-1' });
+    await expect(joinQueue('zurich')).resolves.toEqual({ id: 'queue-1' });
   });
 });

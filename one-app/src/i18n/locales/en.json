@@ -52,7 +52,7 @@
     "daysAgo_other": "{{count}} days ago"
   },
   "map": {
-    "photoLocations": "📍 Photo locations",
+    "photoLocations": "Photo locations",
     "photosWithLocation": "{{count}} photo with location",
     "photosWithLocation_other": "{{count}} photos with location",
     "noPhotosWithLocation": "No photos with location yet"

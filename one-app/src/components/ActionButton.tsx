@@ -35,7 +35,7 @@ export default function ActionButton({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={secondary ? colors.textMuted : colors.text} />
+        <ActivityIndicator color={secondary ? colors.textMuted : colors.background} />
       ) : (
         <View style={styles.content}>
           {icon}
@@ -49,20 +49,20 @@ export default function ActionButton({
 const styles = StyleSheet.create({
   button: {
     minHeight: 54,
-    borderRadius: radii.md,
+    borderRadius: radii.sm,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
   },
-  primary: { backgroundColor: colors.accent },
+  primary: { backgroundColor: colors.accent, borderColor: colors.accent },
   secondary: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    backgroundColor: colors.background,
+    borderColor: colors.border,
   },
   pressed: { opacity: 0.78 },
   disabled: { opacity: 0.5 },
   content: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  label: { color: colors.text, fontSize: type.label, fontWeight: '700' },
-  secondaryLabel: { color: colors.textMuted },
+  label: { color: colors.background, fontSize: type.label, fontWeight: '900' },
+  secondaryLabel: { color: colors.text },
 });

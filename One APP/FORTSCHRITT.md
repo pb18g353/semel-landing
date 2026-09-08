@@ -127,14 +127,23 @@
 - [x] FCM-v1-Dienstkonto in EAS hinterlegt und echte Push-Zustellung mit zwei Android-Geraeten validiert
 - [x] Automatische Slot-Timeouts stossen den Push-Dispatcher serverseitig via pg_net und Vault an
 - [x] Design-Tokens, gemeinsame Aktions-/Empty-State-Komponenten und konsistenter Aktuell-/Queue-Kernflow umgesetzt
-- [x] Electric-Dark-Farbsystem mit getrennter CTA-, Live- und Sponsor-Semantik umgesetzt
+- [x] Swiss-Neo-Brutalism-Farbsystem mit schwarzem Grund, weissen 2px-Rahmen und Acid Yellow (`#E2FF00`) umgesetzt
+- [x] Galerie, Navigation, Aktuell, Queue, Shop, Konto, Karte und Kamera auf das gemeinsame Designsystem umgestellt
+- [x] Gelbe Primaeraktionen mit schwarzer Schrift und Symbolen kontrastreich umgesetzt
+- [x] Emoji-Bedienelemente in Karte und Kamera durch Lucide-Symbole ersetzt
+- [x] Android-Layouttest auf Pixel-7-Pro-AVD: alle sechs Tabs, Galerie-Modal und Konto mit Tastatur geprueft
+- [x] Galerie-Modal respektiert die Statusleisten-Safe-Area; Karten-Header nutzt statt Emoji ein Lucide-Icon
 - [x] Datenabhaengige Kennzeichnung gesponserter Feed-Momente vorbereitet
+- [x] Zwei unabhaengige regionale Queues fuer Bern und Zuerich produktiv umgesetzt
+- [x] Appweiter, persistenter Bern-/Zuerich-Schalter fuer Queue, aktuelles Foto, Galerie, Karte und Shop integriert
+- [x] Slots, Fotos, Queue-Locks, Realtime-Abos und Kaufvorteile serverseitig nach Region getrennt
+- [x] Historische Inhalte bleiben regionslos; neue Fotos erben die Region ausschliesslich vom serverseitigen Slot
 
 ---
 
 ## Naechste Schritte
 - Google-Cloud-Billing aktivieren und eingeschraenkten Maps-Android-Key als EAS-Variable hinterlegen (optional; Fallback bleibt aktiv)
-- Design/UX: Galerie, Karte, Shop, Konto und Kamera auf das gemeinsame System umstellen; Splash Screen verfeinern
+- Design/UX: Splash Screen verfeinern und finale visuelle Geraetepruefung auf iOS nachholen
 - Sponsor-MVP: manuellen regionalen Pilot mit einem Veranstalter und zwei bis fuenf Partnern konkretisieren
 - Drei Live-Produkte in Google Play Console anlegen und RevenueCat-Servicekonto verbinden
 - RevenueCat-iOS-App mit App-Store-Connect-IAP-Key einrichten und drei Live-Produkte verknuepfen
@@ -149,23 +158,36 @@
 - Self-Service-Buchungen, Auktionen, Ticketing und weitere Spielmodule folgen nur nach einem erfolgreichen Pilot.
 - Das operative MVP, Messwerte und Schutzmechanismen sind in `SPONSOR-MVP.md` festgehalten.
 
-## Namensfindung - Stoppstand 04.09.2026
+## Regionale Queues - Bern und Zuerich
+
+- Bern und Zuerich besitzen je eine unabhaengige Queue und koennen gleichzeitig je einen aktiven Foto-Slot haben.
+- Ein Benutzer kann gleichzeitig nur in einer Region einen laufenden Queue-Eintrag besitzen.
+- Die Region wird vor dem Queue-Beitritt gewaehlt und lokal fuer den naechsten App-Start gespeichert.
+- Queue, Slot, Foto, Galerie, Karte, Realtime und Queue-Kaufvorteile verwenden dieselbe serverseitig validierte Region.
+- Die Foto-Region wird beim Abschluss aus dem Slot abgeleitet und kann nicht vom Client oder aus GPS-/Stadtmetadaten gesetzt werden.
+- Bestehende Fotos vor der Regionalisierung bleiben bewusst ohne Region und erscheinen nicht automatisch in Bern oder Zuerich.
+- Events sind noch kein Datenmodellbestandteil; die zwei Regionen funktionieren ohne Veranstaltung.
+- Produktive Datenbankmigrationen, 22 Remote-Vertragschecks, Supabase-Lint, 23 lokale Tests und Android-Wechseltest wurden erfolgreich ausgefuehrt.
+
+## Namensfindung - Pruefstand 08.09.2026
 
 - Gesucht wird ein einfacher, global nutzbarer Name mit vier bis sechs Buchstaben, idealerweise hoechstens zwei Silben und guter Aussprache auf Deutsch und Englisch.
 - `Miyoa` ist ausgeschlossen: aktive marokkanische Modemarke mit exakter `.com` und Social-Media-Praesenz.
 - `Miyra` ist ausgeschlossen: bestehende Marke `MIYRA` fuer Yoga-Produkte sowie hohe Verwechslungsgefahr mit Mira, Myra, Miraa und Miyara.
 - `Namiq` ist ausgeschlossen: etablierter aserbaidschanischer Maennername, uneindeutige internationale Aussprache und belegte Kern-Domains.
-- `Mioya` ist der einzige verbleibende Kandidat, aber noch nicht beschlossen: meist drei Silben, Verwechslungsgefahr mit Miya/Moya, `.com` als Premium-Domain fuer rund USD 2.888 und bestehende Verwendung als Name einer Aquarienpflanze.
-- Vor einer Umbenennung ist fuer `Mioya` oder einen neuen Favoriten eine formelle Markenpruefung erforderlich. Die bisherige Recherche ist nur eine Vorpruefung.
+- `Mioya` ist ausgeschlossen: WIPO weist die seit 20.09.2018 registrierte EU-Marke `MIOYA` (Nr. 017911626, Klasse 35, Inhaberin MIOYA RESTAURACION SL) sowie die entsprechende UK-Marke `UK00917911626` aus. Der Schutz umfasst unter anderem Marketingdienstleistungen im Restaurantbereich und laeuft aktuell bis 04.06.2028.
+- Die Markenleistungen sind enger als das geplante Produkt, beruehren aber das regionale Sponsor- und Werbemodell. Eine exakte aktive Marke im europaeischen Zielmarkt ist fuer einen neuen globalen App-Namen ein unnoetiges Risiko.
+- Store-Gegenprobe vom 08.09.2026: keine exakte `Mioya`-App im Schweizer Apple App Store und kein exakter Treffer in der Google-Play-Suche. Das hebt den Markenkonflikt nicht auf.
+- `mioya.com` steht weiterhin fuer USD 2.888 zum Verkauf; die Kern-Domain waere damit zusaetzlich teuer.
 - App-Metadaten, Paket-/Bundle-IDs und Assets bleiben bis zur endgueltigen Namensentscheidung unveraendert.
-- Wiederaufnahmepunkt: Entweder `Mioya` formell pruefen oder neue Kandidaten suchen, die das Zwei-Silben-Ziel besser erfuellen.
+- Wiederaufnahmepunkt: neue Kandidaten suchen, die das Zwei-Silben-Ziel erfuellen, und jeden Favoriten vor einer Design- oder Technik-Umstellung zuerst in WIPO/EUIPO, Swissreg, den App Stores und bei Kern-Domains pruefen.
 
-## Designreferenz - Galerie
+## Designsystem - Swiss Neo-Brutalism
 
-- Bevorzugte Richtung fuer die spaetere Galerie-Ueberarbeitung: Swiss Neo-Brutalism mit kantigem Gen-Z-Charakter.
+- Umgesetzte Richtung: Swiss Neo-Brutalism mit kantigem Gen-Z-Charakter.
 - Kernelemente: schwarzer Hintergrund, scharfe weisse 2px-Rahmen um Fotokacheln, fette rohe Typografie und Acid Yellow (`#E2FF00`) fuer Tag-Pills und gezielte Akzente.
 - Referenzprompt: "Mobile photo gallery app UI design in Swiss Neo-Brutalism style. High contrast black background, sharp 2px white borders on photo tiles, bold raw typography, acid yellow (#E2FF00) tag pills, edgy Gen-Z mobile layout."
-- Dies ist eine vorgemerkte Designrichtung und noch keine umgesetzte UI-Aenderung.
+- Das System gilt appweit fuer Navigation, gemeinsame Komponenten und alle produktiven Screens; Screen-Verhalten und Backend-Vertraege blieben unveraendert.
 
 ## Projekt-Ordner
 - Code:       C:\Users\pb18g353\Github Copilot Projekte\One App Projekt\one-app\
@@ -174,4 +196,4 @@
 
 ---
 
-Zuletzt aktualisiert: 04.09.2026
+Zuletzt aktualisiert: 08.09.2026
