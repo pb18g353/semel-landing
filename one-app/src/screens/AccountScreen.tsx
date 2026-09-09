@@ -4,6 +4,7 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -15,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { signInWithEmail, signOutToGuest, upgradeAnonymousAccount } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { colors, radii, spacing, type } from '../theme';
+import SponsorPartnerPanel from '../components/SponsorPartnerPanel';
 
 type AuthMode = 'register' | 'login';
 
@@ -86,14 +88,17 @@ export default function AccountScreen() {
 
   if (user && !user.is_anonymous) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.eyebrow}>{t('account.signedIn')}</Text>
-        <Text style={styles.title}>{user.email}</Text>
-        <Text style={styles.description}>{t('account.accountReady')}</Text>
-        <TouchableOpacity style={styles.secondaryButton} onPress={() => void logout()} disabled={loading}>
-          {loading ? <ActivityIndicator color={colors.text} /> : <Text style={styles.secondaryButtonText}>{t('account.logout')}</Text>}
-        </TouchableOpacity>
-      </View>
+      <ScrollView style={styles.signedInContainer} contentContainerStyle={styles.signedInContent}>
+        <View>
+          <Text style={styles.eyebrow}>{t('account.signedIn')}</Text>
+          <Text style={styles.title}>{user.email}</Text>
+          <Text style={styles.description}>{t('account.accountReady')}</Text>
+          <TouchableOpacity style={styles.secondaryButton} onPress={() => void logout()} disabled={loading}>
+            {loading ? <ActivityIndicator color={colors.text} /> : <Text style={styles.secondaryButtonText}>{t('account.logout')}</Text>}
+          </TouchableOpacity>
+        </View>
+        <SponsorPartnerPanel userId={user.id} />
+      </ScrollView>
     );
   }
 
@@ -138,6 +143,8 @@ export default function AccountScreen() {
 const styles = StyleSheet.create({
   loader: { flex: 1, backgroundColor: colors.background },
   container: { flex: 1, justifyContent: 'center', backgroundColor: colors.background, padding: spacing.xxl },
+  signedInContainer: { flex: 1, backgroundColor: colors.background },
+  signedInContent: { flexGrow: 1, justifyContent: 'center', padding: spacing.xxl },
   eyebrow: { color: colors.accent, fontSize: type.caption, fontWeight: '900', textTransform: 'uppercase', marginBottom: spacing.sm },
   title: { color: colors.text, fontSize: 30, fontWeight: '900', marginBottom: spacing.sm },
   description: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginBottom: 28 },

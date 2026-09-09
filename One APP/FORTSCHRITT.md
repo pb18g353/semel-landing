@@ -142,6 +142,25 @@
 - [x] Persistentes Favoritenmenue mit zwei frei waehlbaren Schnellwahlplaetzen im App-Header umgesetzt
 - [x] Paralleler Bern-/Gurtenfestival-E2E-Test mit echten Auth-Nutzern, Queue-RPCs, Slots, Storage und Cleanup produktiv validiert
 - [x] Aktuelle Standalone-Android-APK fuer Sponsor-Demos gebaut und im Emulator geprueft
+- [x] Praesentationsreifen Sponsor-Pitch mit Deck, Kurzpitch, Erstkontakt-Mail und Gespraechsleitfaden erstellt
+- [x] Location-basierte Sponsor-Kampagnen mit Marke, Challenge, Belohnung, Laufzeit und Teilnehmerlimit produktiv eingefuehrt
+- [x] Aktive Sponsor-Challenge auf Aktuell, Queue und Kamera sichtbar; fertige Fotos behalten Marke und Kampagnenbezug
+- [x] Atomare Sponsor-Zuordnung beim Fotoabschluss und Location-Isolation mit echtem Bern-/Gurtenfestival-E2E validiert
+- [x] Einmaliger Belohnungsanspruch pro Nutzer und Kampagne mit serverseitigem Code, Own-Read-RLS und Galerie-Anzeige produktiv umgesetzt
+- [x] Parallele Mehrfachabrufe sind idempotent; fremde Nutzer koennen den Anspruch eines Fotos nicht ausloesen
+- [x] Partnerbereich im Konto-Tab mit Teilnehmenden, Beitraegen, Anspruchsquote und bestaetigter Einloesequote umgesetzt
+- [x] Partner koennen nur Codes ihrer zugeordneten Kampagnen bestaetigen; Wiederholungen sind idempotent und direkte Tabellenschreibrechte entzogen
+- [x] Sponsor-Kampagne wird beim Queue-Beitritt eingefroren und bleibt bis Abschluss oder Abbruch eindeutig zugeordnet
+- [x] Freiwillige Abbrueche, verpasste Benachrichtigungen, Slot-Timeouts und Location-Schliessungen werden getrennt erfasst
+- [x] Partner-Dashboard zeigt Queue-Beitritte, Abbrueche und Abschlussrate zusaetzlich zu Anspruchs- und Einloesequote
+- [x] Separate lokale Sponsor-Pilotverwaltung fuer Kampagnenerstellung, Partnerzuweisung und Statuswechsel umgesetzt
+- [x] Admin-Zugriff mit echtem Benutzer-JWT und privater serverseitiger Betreiberliste abgesichert
+- [x] Ueberlappende veroeffentlichte Kampagnen derselben Location werden durch die Datenbank verhindert
+- [x] Betreiber- und Nicht-Betreiberzugriff mit temporaeren echten Auth-Konten produktiv Ende-zu-Ende validiert
+- [x] Sponsor-Self-Service-Portal mit Kontoerstellung, Entwuerfen, Preisvorschau, Einreichung und Statusverfolgung umgesetzt
+- [x] Versionierte CHF-Preislogik fuer Vorausbuchungen, Standard- und kurzfristige Kampagnen serverseitig umgesetzt
+- [x] Eingereichte Offerten unveraenderlich gespeichert und atomare Betreiberfreigabe in geplante Kampagnen umgesetzt
+- [x] Sponsor-Eigentuemerisolation und kompletter Self-Service-zu-Admin-Workflow produktiv Ende-zu-Ende validiert
 
 ---
 
@@ -161,6 +180,26 @@
 - Der erste Marktbeweis erfolgt mit manuell verkauften Kampagnenfenstern von 5 bis 15 Minuten in einer einzelnen Region oder Veranstaltung.
 - Self-Service-Buchungen, Auktionen, Ticketing und weitere Spielmodule folgen nur nach einem erfolgreichen Pilot.
 - Das operative MVP, Messwerte und Schutzmechanismen sind in `SPONSOR-MVP.md` festgehalten.
+
+## Sponsor-Pilotverwaltung
+
+- Die Verwaltung liegt getrennt von der mobilen App unter `one-app/admin/index.html`.
+- Lokaler Start im App-Ordner: `npm run admin`; danach `http://localhost:5500` oeffnen.
+- Anmeldung erfolgt mit einem regulaeren ONE-E-Mail-Konto. Zusaetzlich muss dessen Auth-ID in der privaten Tabelle `sponsor_operators` freigeschaltet sein.
+- Der erste Betreiber `philippe.boillat@unibe.ch` wird durch die produktive Migration freigeschaltet. Weitere Betreiber werden bewusst nur serverseitig gepflegt.
+- Neue Kampagnen entstehen immer als Entwurf. Erlaubte Wechsel sind Entwurf zu veroeffentlicht oder abgebrochen sowie veroeffentlicht zu abgeschlossen oder abgebrochen.
+- Partner werden anhand ihres bereits registrierten ONE-E-Mail-Kontos zugeordnet. Service-Role-Schluessel und Betreiberlisten sind weder in der Browseroberflaeche noch in der mobilen App sichtbar.
+- Produktiv validiert: 40 Datenbankvertraege, vollstaendiger Queue-/Sponsor-E2E sowie echte `401`-, `403`- und Betreiber-Erfolgsfaelle der Admin-API.
+
+## Sponsor-Self-Service
+
+- Sponsor-Portal: `http://localhost:5500/sponsor.html`; Betreiber-Backoffice: `http://localhost:5500/`.
+- Sponsoren koennen ein E-Mail-Konto erstellen, Kampagnen fuer 5 bis 60 Minuten planen, eine Preisvorschau abrufen, Entwuerfe speichern und Buchungen zur Pruefung einreichen.
+- Pilotpreis `pilot-chf-v1`: CHF 12 pro Minute, mindestens CHF 60; 20 Prozent Rabatt ab 60 Tagen, 10 Prozent ab 30 Tagen, Standard ab 7 Tagen, 25 Prozent Aufschlag unter 7 Tagen und 50 Prozent unter 24 Stunden.
+- Eingereichte Kampagnendaten und Preis-Snapshots sind unveraenderlich. Fremde Sponsoren koennen Buchungen weder sehen noch stornieren.
+- Betreiber pruefen Anfragen im Backoffice. Eine Freigabe erzeugt atomar eine zukuenftige `published`-Kampagne, die durch das bestehende Zeitfenster automatisch live und wieder inaktiv wird.
+- Im Pilot bleibt die Rechnung manuell; eine Onlinezahlung ist bewusst noch nicht angebunden.
+- Produktiv validiert: 45 Datenbankvertraege, echter Sponsor-/Fremdnutzer-/Betreiber-E2E, anonyme API-Ablehnung, Remote-DB-Lint sowie Desktop- und Mobile-Browsercheck.
 
 ## Regionale Queues - Bern und Zuerich
 
@@ -225,4 +264,4 @@
 
 ---
 
-Zuletzt aktualisiert: 08.09.2026
+Zuletzt aktualisiert: 09.09.2026

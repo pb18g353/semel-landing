@@ -33,8 +33,27 @@
     "joining": "Beitreten...",
     "joinQueue": "In die Queue",
     "sponsored": "Gesponserter Moment",
+    "sponsoredBy": "Gesponsert von {{brand}}",
     "pushSetupFailed": "Benachrichtigungen nicht eingerichtet",
     "pushSetupFailedDescription": "Die Push-Registrierung ist fehlgeschlagen. Bitte versuche es nach einer erneuten Einrichtung der App nochmals."
+  },
+  "sponsor": {
+    "liveMoment": "Live-Challenge"
+  },
+  "partner": {
+    "title": "Partnerbereich",
+    "queueJoins": "Queue-Beitritte",
+    "abandoned": "Abbrüche",
+    "photos": "Beiträge",
+    "completionRate": "Abschlussrate",
+    "claimRate": "Anspruchsquote",
+    "redemptionRate": "Einlösequote",
+    "confirmTitle": "Anspruch bestätigen",
+    "codePlaceholder": "10-stelliger Code",
+    "confirm": "Einlösung bestätigen",
+    "confirmed": "Einlösung wurde bestätigt.",
+    "invalidCode": "Dieser Code gehört zu keiner deiner Kampagnen oder ist ungültig.",
+    "loadError": "Partnerdaten konnten nicht geladen werden."
   },
   "waiting": {
     "notInQueue": "Du bist nicht in der Queue",
@@ -64,7 +83,13 @@
     "minutesAgo": "vor {{count}} Min",
     "hoursAgo": "vor {{count}} Std",
     "daysAgo": "vor {{count}} Tag",
-    "daysAgo_other": "vor {{count}} Tagen"
+    "daysAgo_other": "vor {{count}} Tagen",
+    "yourReward": "Deine Belohnung",
+    "claimReward": "Belohnung abrufen",
+    "claimCode": "Dein Anspruchscode",
+    "claimHint": "Zeige diesen Code beim teilnehmenden Partner vor.",
+    "rewardError": "Belohnung nicht verfügbar",
+    "rewardErrorDescription": "Der Anspruch konnte nicht abgerufen werden. Bitte versuche es erneut."
   },
   "map": {
     "photoLocations": "Foto-Standorte",

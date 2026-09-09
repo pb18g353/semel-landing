@@ -6,8 +6,9 @@ import { CalendarDays, Camera, ListOrdered, MapPin, Radio, UsersRound } from 'lu
 import ActionButton from '../components/ActionButton';
 import EmptyState from '../components/EmptyState';
 import SponsorBadge from '../components/SponsorBadge';
+import SponsorCampaignBanner from '../components/SponsorCampaignBanner';
 import { supabase } from '../lib/supabase';
-import { Photo, Slot } from '../types';
+import { Photo, Slot, SponsorCampaign } from '../types';
 import {
   ensureAuth,
   ensureUser,
@@ -21,6 +22,7 @@ import {
 } from '../lib/queue';
 import { requestLocationPermission } from '../lib/photo';
 import { registerForPushNotifications } from '../lib/notifications';
+import { getActiveSponsorCampaign } from '../lib/sponsors';
 import { colors, radii, spacing, type } from '../theme';
 import { useRegion } from '../regions';
 
@@ -34,6 +36,7 @@ export default function CurrentScreen() {
   const [myPosition, setMyPosition] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState(false);
+  const [sponsorCampaign, setSponsorCampaign] = useState<SponsorCampaign | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -82,17 +85,25 @@ export default function CurrentScreen() {
             .catch((error) => console.error('Photo refresh error:', error));
         })
         .subscribe();
+      const sponsorSub = supabase
+        .channel(`current-sponsor-live-${region}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'sponsor_campaigns', filter: `location_key=eq.${region}` }, () => {
+          void withJwtClockSkewRetry(loadSponsorCampaign)
+            .catch((error) => console.error('Sponsor refresh error:', error));
+        })
+        .subscribe();
 
       return () => {
         void supabase.removeChannel(queueSub);
         void supabase.removeChannel(photoSub);
+        void supabase.removeChannel(sponsorSub);
       };
     }, [userId, region]),
   );
 
   async function refreshState(uid: string | null) {
     await refreshQueue(region);
-    await loadCurrentPhoto();
+    await Promise.all([loadCurrentPhoto(), loadSponsorCampaign()]);
     const slot = await getActiveSlot(region);
     setActiveSlot(slot);
     const len = await getQueueLength(region);
@@ -115,6 +126,10 @@ export default function CurrentScreen() {
 
     if (error) throw error;
     setCurrentPhoto(data);
+  }
+
+  async function loadSponsorCampaign() {
+    setSponsorCampaign(await getActiveSponsorCampaign(region));
   }
 
   async function handleJoinQueue() {
@@ -153,11 +168,19 @@ export default function CurrentScreen() {
         )}
       </View>
 
+      {sponsorCampaign && <SponsorCampaignBanner campaign={sponsorCampaign} />}
+
       {currentPhoto ? (
         <View style={styles.photoContainer}>
           <Image source={{ uri: currentPhoto.storage_url }} style={styles.photo} />
           <View style={styles.overlay}>
-            {currentPhoto.sponsored && <SponsorBadge label={t('current.sponsored')} />}
+            {currentPhoto.sponsored && (
+              <SponsorBadge
+                label={currentPhoto.sponsor_brand_name
+                  ? t('current.sponsoredBy', { brand: currentPhoto.sponsor_brand_name })
+                  : t('current.sponsored')}
+              />
+            )}
             <Text style={styles.username}>@{currentPhoto.username}</Text>
             {currentPhoto.city && (
               <View style={styles.locationRow}>

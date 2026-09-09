@@ -8,18 +8,22 @@ import {
   ActivityIndicator,
   TouchableOpacity,
   Modal,
+  Alert,
   RefreshControl,
+  ScrollView,
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useFocusEffect } from '@react-navigation/native';
-import { Clock3, Images, MapPin, X } from 'lucide-react-native';
+import { BadgeCheck, Clock3, Gift, Images, MapPin, X } from 'lucide-react-native';
+import ActionButton from '../components/ActionButton';
 import EmptyState from '../components/EmptyState';
 import { supabase } from '../lib/supabase';
 import { colors, spacing, type } from '../theme';
-import { Photo } from '../types';
+import { Photo, SponsorRewardRedemption } from '../types';
 import { useRegion } from '../regions';
+import { getSponsorRewardRedemption, redeemSponsorReward } from '../lib/sponsors';
 
 const COLUMN_COUNT = 2;
 const GRID_GAP = spacing.sm;
@@ -29,11 +33,14 @@ export default function DatabaseScreen() {
   const { t } = useTranslation();
   const { region } = useRegion();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [redemption, setRedemption] = useState<SponsorRewardRedemption | null>(null);
+  const [redeeming, setRedeeming] = useState(false);
   const tileSize = (width - GRID_PADDING * 2 - GRID_GAP) / COLUMN_COUNT;
 
   useFocusEffect(
@@ -53,15 +60,45 @@ export default function DatabaseScreen() {
   );
 
   async function loadPhotos() {
-    const { data } = await supabase
-      .from('photo_feed')
-      .select('*')
-      .eq('region', region)
-      .order('taken_at', { ascending: false })
-      .limit(100);
+    const [{ data }, { data: authData }] = await Promise.all([
+      supabase
+        .from('photo_feed')
+        .select('*')
+        .eq('region', region)
+        .order('taken_at', { ascending: false })
+        .limit(100),
+      supabase.auth.getUser(),
+    ]);
 
     setPhotos(data ?? []);
+    setUserId(authData.user?.id ?? null);
     setLoading(false);
+  }
+
+  async function openPhoto(photo: Photo) {
+    setSelectedPhoto(photo);
+    setRedemption(null);
+
+    if (photo.user_id !== userId || !photo.sponsor_campaign_id || !photo.sponsor_reward_text) return;
+
+    try {
+      setRedemption(await getSponsorRewardRedemption(photo.id));
+    } catch (error) {
+      console.error('Reward claim load error:', error);
+    }
+  }
+
+  async function handleRedeemReward() {
+    if (!selectedPhoto) return;
+    setRedeeming(true);
+    try {
+      setRedemption(await redeemSponsorReward(selectedPhoto.id));
+    } catch (error) {
+      console.error('Reward claim error:', error);
+      Alert.alert(t('database.rewardError'), t('database.rewardErrorDescription'));
+    } finally {
+      setRedeeming(false);
+    }
   }
 
   const onRefresh = useCallback(async () => {
@@ -123,7 +160,7 @@ export default function DatabaseScreen() {
         renderItem={({ item, index }) => (
           <TouchableOpacity
             style={[styles.tile, { width: tileSize, height: tileSize }]}
-            onPress={() => setSelectedPhoto(item)}
+            onPress={() => void openPhoto(item)}
             activeOpacity={0.8}
           >
             <Image source={{ uri: item.storage_url }} style={styles.tileImage} />
@@ -153,8 +190,12 @@ export default function DatabaseScreen() {
           </TouchableOpacity>
 
           {selectedPhoto && (
-            <View style={styles.modalContent}>
-              <View style={styles.modalImageFrame}>
+            <ScrollView
+              style={styles.modalScroll}
+              contentContainerStyle={styles.modalContent}
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={[styles.modalImageFrame, { height: Math.min(width * 1.1, height * 0.56) }]}>
                 <Image
                   source={{ uri: selectedPhoto.storage_url }}
                   style={styles.modalImage}
@@ -162,6 +203,14 @@ export default function DatabaseScreen() {
                 />
               </View>
               <View style={styles.modalInfo}>
+                {selectedPhoto.sponsor_brand_name && (
+                  <View style={styles.sponsorRow}>
+                    <BadgeCheck color={colors.background} size={15} strokeWidth={3} />
+                    <Text style={styles.sponsorText}>
+                      {t('current.sponsoredBy', { brand: selectedPhoto.sponsor_brand_name })}
+                    </Text>
+                  </View>
+                )}
                 {selectedPhoto.username && (
                   <Text style={styles.modalUsername}>@{selectedPhoto.username}</Text>
                 )}
@@ -180,8 +229,31 @@ export default function DatabaseScreen() {
                     <Text style={styles.modalMetaText}>{formatTime(selectedPhoto.taken_at)}</Text>
                   </View>
                 </View>
+                {selectedPhoto.user_id === userId && selectedPhoto.sponsor_reward_text && (
+                  <View style={styles.rewardPanel}>
+                    <View style={styles.rewardHeading}>
+                      <Gift color={colors.accent} size={18} strokeWidth={2.5} />
+                      <Text style={styles.rewardTitle}>{t('database.yourReward')}</Text>
+                    </View>
+                    <Text style={styles.rewardText}>{selectedPhoto.sponsor_reward_text}</Text>
+                    {redemption ? (
+                      <View style={styles.claimCodeBox}>
+                        <Text style={styles.claimCodeLabel}>{t('database.claimCode')}</Text>
+                        <Text selectable style={styles.claimCode}>{redemption.claim_code}</Text>
+                        <Text style={styles.claimHint}>{t('database.claimHint')}</Text>
+                      </View>
+                    ) : (
+                      <ActionButton
+                        label={t('database.claimReward')}
+                        onPress={handleRedeemReward}
+                        loading={redeeming}
+                        icon={<Gift color={colors.background} size={18} strokeWidth={2.5} />}
+                      />
+                    )}
+                  </View>
+                )}
               </View>
-            </View>
+            </ScrollView>
           )}
         </SafeAreaView>
       </Modal>
@@ -280,10 +352,10 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.accent,
   },
-  modalContent: { flex: 1, justifyContent: 'center', padding: spacing.md },
+  modalScroll: { flex: 1 },
+  modalContent: { flexGrow: 1, justifyContent: 'center', padding: spacing.md },
   modalImageFrame: {
     width: '100%',
-    height: '68%',
     borderWidth: 2,
     borderColor: colors.border,
     backgroundColor: colors.background,
@@ -297,7 +369,39 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   modalUsername: { color: colors.text, fontSize: type.title, fontWeight: '900' },
+  sponsorRow: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    backgroundColor: colors.sponsor,
+  },
+  sponsorText: { color: colors.background, fontSize: type.caption, fontWeight: '900' },
   modalMeta: { marginTop: spacing.md, gap: spacing.sm },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   modalMetaText: { flexShrink: 1, color: colors.textMuted, fontSize: type.body, fontWeight: '700' },
+  rewardPanel: {
+    gap: spacing.sm,
+    marginTop: spacing.lg,
+    paddingTop: spacing.md,
+    borderTopWidth: 2,
+    borderTopColor: colors.sponsor,
+  },
+  rewardHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  rewardTitle: { color: colors.accent, fontSize: type.label, fontWeight: '900' },
+  rewardText: { color: colors.text, fontSize: type.body, fontWeight: '700' },
+  claimCodeBox: {
+    alignItems: 'center',
+    gap: spacing.xs,
+    padding: spacing.md,
+    borderWidth: 2,
+    borderColor: colors.sponsor,
+    backgroundColor: colors.sponsorSoft,
+  },
+  claimCodeLabel: { color: colors.textMuted, fontSize: type.caption, fontWeight: '900' },
+  claimCode: { color: colors.accent, fontSize: 28, fontWeight: '900' },
+  claimHint: { color: colors.textMuted, fontSize: type.caption, textAlign: 'center' },
 });

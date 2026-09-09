@@ -6,16 +6,18 @@ import { Camera as CameraIcon, RefreshCw, X } from 'lucide-react-native';
 import { uploadPhoto, getLocation, isPhotoCommitted, removeUploadedPhoto } from '../lib/photo';
 import { shouldRemoveUploadedPhoto } from '../lib/photoRules';
 import { finishSlot } from '../lib/queue';
+import SponsorCampaignBanner from '../components/SponsorCampaignBanner';
 import { colors, radii, spacing, type } from '../theme';
-import { Slot } from '../types';
+import { Slot, SponsorCampaign } from '../types';
 
 interface CameraScreenProps {
   userId: string;
   slot: Slot;
+  sponsorCampaign: SponsorCampaign | null;
   onDone: () => void;
 }
 
-export default function CameraScreen({ userId, slot, onDone }: CameraScreenProps) {
+export default function CameraScreen({ userId, slot, sponsorCampaign, onDone }: CameraScreenProps) {
   const { t } = useTranslation();
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing] = useState<'front' | 'back'>('back');
@@ -155,6 +157,8 @@ export default function CameraScreen({ userId, slot, onDone }: CameraScreenProps
           />
         </View>
       </View>
+
+      {sponsorCampaign && <SponsorCampaignBanner campaign={sponsorCampaign} compact />}
 
       {/* Camera */}
       <View style={styles.cameraContainer}>

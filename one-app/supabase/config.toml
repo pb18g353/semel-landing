@@ -8,3 +8,9 @@ verify_jwt = true
 
 [functions.revenuecat-webhook]
 verify_jwt = false
+
+[functions.sponsor-pilot-admin]
+verify_jwt = false
+
+[functions.sponsor-self-service]
+verify_jwt = false

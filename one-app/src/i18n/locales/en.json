@@ -33,8 +33,27 @@
     "joining": "Joining...",
     "joinQueue": "Join the queue",
     "sponsored": "Sponsored moment",
+    "sponsoredBy": "Sponsored by {{brand}}",
     "pushSetupFailed": "Notifications not configured",
     "pushSetupFailedDescription": "Push registration failed. Please try again after the app has been configured again."
+  },
+  "sponsor": {
+    "liveMoment": "Live challenge"
+  },
+  "partner": {
+    "title": "Partner dashboard",
+    "queueJoins": "Queue joins",
+    "abandoned": "Drop-offs",
+    "photos": "Submissions",
+    "completionRate": "Completion rate",
+    "claimRate": "Claim rate",
+    "redemptionRate": "Redemption rate",
+    "confirmTitle": "Confirm claim",
+    "codePlaceholder": "10-character code",
+    "confirm": "Confirm redemption",
+    "confirmed": "Redemption confirmed.",
+    "invalidCode": "This code is invalid or does not belong to one of your campaigns.",
+    "loadError": "Partner data could not be loaded."
   },
   "waiting": {
     "notInQueue": "You're not in the queue",
@@ -64,7 +83,13 @@
     "minutesAgo": "{{count}} min ago",
     "hoursAgo": "{{count}} h ago",
     "daysAgo": "{{count}} day ago",
-    "daysAgo_other": "{{count}} days ago"
+    "daysAgo_other": "{{count}} days ago",
+    "yourReward": "Your reward",
+    "claimReward": "Claim reward",
+    "claimCode": "Your claim code",
+    "claimHint": "Show this code at the participating partner.",
+    "rewardError": "Reward unavailable",
+    "rewardErrorDescription": "The claim could not be loaded. Please try again."
   },
   "map": {
     "photoLocations": "Photo locations",

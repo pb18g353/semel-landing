@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ONE Sponsor Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <style>
+      :root { --ink: #101010; --paper: #f4f1e8; --acid: #e2ff00; --mint: #00e58b; --white: #fff; --red: #ff4d36; --muted: #686861; --line: 2px solid var(--ink); }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--paper); color: var(--ink); font-family: "IBM Plex Mono", monospace; letter-spacing: 0; }
+      button, input, select, textarea { font: inherit; letter-spacing: 0; }
+      button { cursor: pointer; }
+      .hidden { display: none !important; }
+      .login { width: min(440px, calc(100% - 36px)); margin: 12vh auto; padding: 28px; border: var(--line); background: var(--white); box-shadow: 8px 8px 0 var(--ink); }
+      .brand { margin: 14px 0 12px; font-family: "Archivo Black", sans-serif; font-size: 38px; line-height: .95; text-transform: uppercase; }
+      .muted { color: var(--muted); font-size: 12px; line-height: 1.6; }
+      .shell { min-height: 100vh; }
+      .topbar { min-height: 88px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px clamp(20px, 4vw, 56px); border-bottom: var(--line); background: var(--ink); color: var(--white); }
+      .topbar .brand { margin: 0; font-size: 28px; }
+      .session { display: flex; align-items: center; gap: 10px; }
+      .session span { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+      .layout { display: grid; grid-template-columns: minmax(300px, 440px) minmax(0, 1fr); min-height: calc(100vh - 88px); }
+      .composer { padding: 28px; border-right: var(--line); background: var(--white); }
+      .requests { min-width: 0; padding: 28px clamp(20px, 4vw, 56px) 60px; }
+      h1, h2, h3 { font-family: "Archivo Black", sans-serif; text-transform: uppercase; }
+      h2 { margin: 0 0 20px; font-size: 24px; }
+      h3 { margin: 8px 0; font-size: 20px; }
+      label { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+      input, select, textarea { width: 100%; min-height: 42px; padding: 10px 11px; border: 1px solid #70706b; border-radius: 0; background: var(--white); color: var(--ink); }
+      textarea { min-height: 76px; resize: vertical; }
+      input:focus, select:focus, textarea:focus { outline: 3px solid var(--acid); outline-offset: 0; }
+      .field { margin-bottom: 14px; }
+      .split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .btn { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; border: var(--line); border-radius: 0; background: var(--white); color: var(--ink); font-weight: 600; text-transform: uppercase; }
+      .btn:hover { background: var(--acid); }
+      .btn-primary { width: 100%; background: var(--acid); }
+      .btn-secondary { width: 100%; margin-bottom: 8px; }
+      .btn-danger:hover { background: var(--red); color: var(--white); }
+      .icon-btn { width: 42px; padding: 0; }
+      .quote { margin: 18px 0; padding: 18px; border: var(--line); background: var(--ink); color: var(--white); }
+      .quote-price { margin: 5px 0; color: var(--acid); font-family: "Archivo Black", sans-serif; font-size: 36px; }
+      .quote-meta { margin: 0; color: #c8c8c2; font-size: 11px; line-height: 1.6; }
+      .notice { margin: 0 0 20px; padding: 11px 12px; border-left: 5px solid var(--red); background: var(--white); font-size: 12px; }
+      .notice.ok { border-color: var(--mint); }
+      .list { display: grid; gap: 14px; }
+      .booking { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; padding: 20px; border: var(--line); background: var(--white); box-shadow: 5px 5px 0 var(--ink); }
+      .meta { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+      .badge { display: inline-block; padding: 4px 7px; border: 1px solid var(--ink); background: #d8d8d2; font-size: 10px; font-weight: 600; text-transform: uppercase; }
+      .badge.submitted { background: var(--acid); }
+      .badge.approved { background: var(--mint); }
+      .badge.rejected, .badge.cancelled, .badge.expired { background: var(--red); color: var(--white); }
+      .booking-actions { min-width: 155px; display: flex; flex-direction: column; gap: 8px; }
+      .empty { padding: 42px 20px; border: 2px dashed var(--muted); color: var(--muted); text-align: center; }
+      svg { width: 18px; height: 18px; stroke-width: 2; }
+      @media (max-width: 850px) {
+        .layout { grid-template-columns: 1fr; }
+        .composer { border-right: 0; border-bottom: var(--line); }
+        .booking { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 540px) {
+        .topbar, .composer, .requests { padding: 20px; }
+        .session span { display: none; }
+        .split { grid-template-columns: 1fr; gap: 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <section id="loginView" class="login">
+      <div class="badge submitted">Sponsor Access</div>
+      <h1 class="brand">ONE<br />Sponsor Studio</h1>
+      <form id="loginForm">
+        <div class="field"><label for="loginEmail">E-Mail</label><input id="loginEmail" type="email" autocomplete="username" required /></div>
+        <div class="field"><label for="loginPassword">Passwort</label><input id="loginPassword" type="password" minlength="8" autocomplete="current-password" required /></div>
+        <button class="btn btn-primary" type="submit"><i data-lucide="log-in"></i>Anmelden</button>
+        <button id="signupButton" class="btn btn-secondary" type="button"><i data-lucide="user-plus"></i>Konto erstellen</button>
+      </form>
+      <p id="loginNotice" class="notice hidden"></p>
+    </section>
+
+    <div id="portalView" class="shell hidden">
+      <header class="topbar">
+        <p class="brand">ONE Sponsor Studio</p>
+        <div class="session"><span id="sessionEmail"></span><button id="logoutButton" class="btn icon-btn" title="Abmelden" aria-label="Abmelden"><i data-lucide="log-out"></i></button></div>
+      </header>
+      <main class="layout">
+        <section class="composer">
+          <h2 id="composerTitle">Kampagne planen</h2>
+          <form id="bookingForm">
+            <input id="requestId" type="hidden" />
+            <div class="field"><label for="locationKey">Location</label><select id="locationKey" required></select></div>
+            <div class="field"><label for="brandName">Marke</label><input id="brandName" maxlength="80" required /></div>
+            <div class="field"><label for="challengeText">Challenge</label><textarea id="challengeText" maxlength="240" required></textarea></div>
+            <div class="field"><label for="rewardText">Belohnung</label><input id="rewardText" maxlength="160" /></div>
+            <div class="split">
+              <div class="field"><label for="startsAt">Start</label><input id="startsAt" type="datetime-local" required /></div>
+              <div class="field"><label for="endsAt">Ende</label><input id="endsAt" type="datetime-local" required /></div>
+            </div>
+            <div class="field"><label for="participantLimit">Teilnehmerlimit</label><input id="participantLimit" type="number" min="1" inputmode="numeric" /></div>
+            <button id="quoteButton" class="btn btn-secondary" type="button"><i data-lucide="calculator"></i>Preis berechnen</button>
+            <div id="quote" class="quote hidden"></div>
+            <button class="btn btn-primary" type="submit"><i data-lucide="save"></i>Entwurf speichern</button>
+            <button id="resetButton" class="btn btn-secondary hidden" type="button"><i data-lucide="x"></i>Bearbeitung schliessen</button>
+          </form>
+        </section>
+        <section class="requests">
+          <h2>Meine Buchungen</h2>
+          <p id="notice" class="notice hidden"></p>
+          <div id="requestList" class="list"></div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module">
+      import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+      const supabaseUrl = 'https://evtqswcjkpleoianiztd.supabase.co';
+      const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFub24iLCJpYXQiOjE3NzU4MTk0NDgsImV4cCI6MjA5MTM5NTQ0OH0.TAizDW1ilvuu5XxCpjThr7lPITNHiTDzGfPreemoR30';
+      const endpoint = `${supabaseUrl}/functions/v1/sponsor-self-service`;
+      const supabase = createClient(supabaseUrl, supabaseAnonKey);
+      const loginView = document.querySelector('#loginView');
+      const portalView = document.querySelector('#portalView');
+      const requestList = document.querySelector('#requestList');
+      const notice = document.querySelector('#notice');
+      let requests = [];
+
+      lucide.createIcons();
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) await openPortal(session);
+
+      document.querySelector('#loginForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const { data, error } = await supabase.auth.signInWithPassword(credentials());
+        if (error) return showLoginNotice(error.message);
+        await openPortal(data.session);
+      });
+      document.querySelector('#signupButton').addEventListener('click', async () => {
+        const { data, error } = await supabase.auth.signUp(credentials());
+        if (error) return showLoginNotice(error.message);
+        if (!data.session) return showLoginNotice('Konto erstellt. Bitte bestätige deine E-Mail und melde dich danach an.', true);
+        await openPortal(data.session);
+      });
+      document.querySelector('#logoutButton').addEventListener('click', async () => {
+        await supabase.auth.signOut();
+        portalView.classList.add('hidden');
+        loginView.classList.remove('hidden');
+      });
+      document.querySelector('#quoteButton').addEventListener('click', previewQuote);
+      document.querySelector('#resetButton').addEventListener('click', resetForm);
+
+      document.querySelector('#bookingForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        try {
+          await callPortal({ action: 'saveDraft', requestId: value('requestId') || undefined, booking: bookingValues() });
+          showNotice('Entwurf gespeichert.', true);
+          resetForm();
+          await loadRequests();
+        } catch (error) { showNotice(error.message); }
+      });
+
+      requestList.addEventListener('click', async (event) => {
+        const button = event.target.closest('button[data-action]');
+        if (!button) return;
+        const booking = requests.find((item) => item.id === button.dataset.id);
+        if (!booking) return;
+        if (button.dataset.action === 'edit') return editDraft(booking);
+        try {
+          await callPortal({ action: button.dataset.action === 'submit' ? 'submitRequest' : 'cancelRequest', requestId: booking.id });
+          showNotice(button.dataset.action === 'submit' ? 'Buchung zur Prüfung eingereicht.' : 'Buchung storniert.', true);
+          await loadRequests();
+        } catch (error) { showNotice(error.message); }
+      });
+
+      async function openPortal(session) {
+        document.querySelector('#sessionEmail').textContent = session.user.email ?? '';
+        try {
+          await Promise.all([loadLocations(), loadRequests()]);
+          loginView.classList.add('hidden');
+          portalView.classList.remove('hidden');
+          resetForm();
+        } catch (error) {
+          await supabase.auth.signOut();
+          showLoginNotice(error.message);
+        }
+      }
+
+      async function callPortal(body) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) throw new Error('Sitzung abgelaufen. Bitte erneut anmelden.');
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { apikey: supabaseAnonKey, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error ?? 'Aktion fehlgeschlagen');
+        return payload;
+      }
+
+      async function loadLocations() {
+        const { locations } = await callPortal({ action: 'listLocations' });
+        document.querySelector('#locationKey').innerHTML = locations.map((location) =>
+          `<option value="${escapeHtml(location.key)}">${escapeHtml(location.name)}</option>`).join('');
+      }
+
+      async function loadRequests() {
+        const payload = await callPortal({ action: 'listRequests' });
+        requests = payload.requests;
+        requestList.innerHTML = requests.length ? requests.map(renderBooking).join('') : '<div class="empty">Noch keine Buchungen.</div>';
+        lucide.createIcons();
+      }
+
+      async function previewQuote() {
+        try {
+          const { quote } = await callPortal({ action: 'previewQuote', startsAt: isoValue('startsAt'), endsAt: isoValue('endsAt') });
+          document.querySelector('#quote').innerHTML = `<p class="quote-meta">${tierLabel(quote.timingTier)} · ${quote.durationMinutes} Minuten</p><p class="quote-price">CHF ${Number(quote.totalPriceChf).toFixed(2)}</p><p class="quote-meta">Basis CHF ${Number(quote.basePriceChf).toFixed(2)} · Faktor ${quote.timingMultiplier}</p>`;
+          document.querySelector('#quote').classList.remove('hidden');
+        } catch (error) { showNotice(error.message); }
+      }
+
+      function renderBooking(booking) {
+        const quote = booking.quoted_price_chf ? ` · CHF ${Number(booking.quoted_price_chf).toFixed(2)}` : '';
+        return `<article class="booking"><div><span class="badge ${booking.status}">${statusLabel(booking.status)}</span><h3>${escapeHtml(booking.brand_name)}</h3><p>${escapeHtml(booking.challenge_text)}</p><p class="meta">${escapeHtml(booking.location_key)} · ${formatDate(booking.starts_at)} bis ${formatDate(booking.ends_at)}${quote}<br>${booking.review_note ? `Notiz: ${escapeHtml(booking.review_note)}` : ''}</p></div><div class="booking-actions">${booking.status === 'draft' ? `<button class="btn" data-action="edit" data-id="${booking.id}"><i data-lucide="pencil"></i>Bearbeiten</button><button class="btn" data-action="submit" data-id="${booking.id}"><i data-lucide="send"></i>Einreichen</button>` : ''}${['draft', 'submitted'].includes(booking.status) ? `<button class="btn btn-danger" data-action="cancel" data-id="${booking.id}"><i data-lucide="x"></i>Stornieren</button>` : ''}</div></article>`;
+      }
+
+      function editDraft(booking) {
+        ['locationKey', 'brandName', 'challengeText', 'rewardText', 'participantLimit'].forEach((key) => {
+          document.querySelector(`#${key}`).value = booking[toSnakeCase(key)] ?? '';
+        });
+        document.querySelector('#startsAt').value = localInputValue(new Date(booking.starts_at));
+        document.querySelector('#endsAt').value = localInputValue(new Date(booking.ends_at));
+        document.querySelector('#requestId').value = booking.id;
+        document.querySelector('#composerTitle').textContent = 'Entwurf bearbeiten';
+        document.querySelector('#resetButton').classList.remove('hidden');
+        document.querySelector('.composer').scrollIntoView({ behavior: 'smooth' });
+      }
+
+      function resetForm() {
+        document.querySelector('#bookingForm').reset();
+        document.querySelector('#requestId').value = '';
+        document.querySelector('#composerTitle').textContent = 'Kampagne planen';
+        document.querySelector('#resetButton').classList.add('hidden');
+        document.querySelector('#quote').classList.add('hidden');
+        const start = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+        start.setMinutes(Math.ceil(start.getMinutes() / 5) * 5, 0, 0);
+        document.querySelector('#startsAt').value = localInputValue(start);
+        document.querySelector('#endsAt').value = localInputValue(new Date(start.getTime() + 10 * 60 * 1000));
+      }
+
+      function bookingValues() { return { locationKey: value('locationKey'), brandName: value('brandName'), challengeText: value('challengeText'), rewardText: value('rewardText'), startsAt: isoValue('startsAt'), endsAt: isoValue('endsAt'), participantLimit: value('participantLimit') }; }
+      function credentials() { return { email: value('loginEmail'), password: value('loginPassword') }; }
+      function value(id) { return document.querySelector(`#${id}`).value; }
+      function isoValue(id) { const date = new Date(value(id)); if (Number.isNaN(date.getTime())) throw new Error('Bitte Start und Ende festlegen.'); return date.toISOString(); }
+      function localInputValue(date) { return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
+      function formatDate(value) { return new Intl.DateTimeFormat('de-CH', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value)); }
+      function toSnakeCase(value) { return value.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`); }
+      function statusLabel(status) { return ({ draft: 'Entwurf', submitted: 'In Prüfung', approved: 'Geplant', rejected: 'Abgelehnt', cancelled: 'Storniert', expired: 'Abgelaufen' })[status] ?? status; }
+      function tierLabel(tier) { return ({ advance_60d: '60+ Tage im Voraus · 20% günstiger', advance_30d: '30+ Tage im Voraus · 10% günstiger', standard_7d: '7+ Tage im Voraus', short_notice_24h: 'Kurzfristig · 25% Aufschlag', urgent_under_24h: 'Express · 50% Aufschlag' })[tier] ?? tier; }
+      function escapeHtml(value) { const span = document.createElement('span'); span.textContent = String(value ?? ''); return span.innerHTML; }
+      function showLoginNotice(message, ok = false) { const element = document.querySelector('#loginNotice'); element.textContent = message; element.classList.toggle('ok', ok); element.classList.toggle('hidden', !message); }
+      function showNotice(message, ok = false) { notice.textContent = message; notice.classList.toggle('ok', ok); notice.classList.remove('hidden'); }
+    </script>
+  </body>
+</html>

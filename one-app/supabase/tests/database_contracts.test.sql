@@ -1,6 +1,6 @@
 begin;
 
-select plan(26);
+select plan(46);
 
 select ok(
   to_regprocedure('public.advance_queue_internal(text)') is not null
@@ -231,6 +231,157 @@ select ok(
     and pg_get_functiondef(to_regprocedure('public.process_queue_timeouts()'))
       like '%status in (''waiting'', ''notified'', ''active'')%',
   'expired events close their active slots and live queue entries'
+);
+
+select ok(
+  to_regclass('public.sponsor_campaigns') is not null
+    and exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public'
+        and table_name = 'photos'
+        and column_name = 'sponsor_campaign_id'
+    ),
+  'sponsor campaigns are linked to photos'
+);
+
+select ok(
+  not has_function_privilege('anon', 'public.get_active_sponsor_campaign(text)', 'execute')
+    and has_function_privilege('authenticated', 'public.get_active_sponsor_campaign(text)', 'execute'),
+  'only authenticated users can read active sponsor campaigns'
+);
+
+select ok(
+  pg_get_functiondef(to_regprocedure(
+    'public.finish_slot(uuid,text,text,text,double precision,double precision)'
+  )) like '%joined_campaign_id is not null%',
+  'slot completion assigns active sponsor campaigns atomically'
+);
+
+select ok(
+  to_regclass('public.sponsor_reward_redemptions') is not null
+    and exists (
+      select 1 from pg_constraint
+      where conrelid = 'public.sponsor_reward_redemptions'::regclass
+        and contype = 'u'
+        and pg_get_constraintdef(oid) like '%campaign_id, user_id%'
+    ),
+  'sponsor rewards allow one claim per campaign and user'
+);
+
+select ok(
+  (select relrowsecurity from pg_class where oid = 'public.sponsor_reward_redemptions'::regclass)
+    and has_table_privilege('authenticated', 'public.sponsor_reward_redemptions', 'select')
+    and not has_table_privilege('authenticated', 'public.sponsor_reward_redemptions', 'insert'),
+  'sponsor rewards use RLS without direct client inserts'
+);
+
+select ok(
+  not has_function_privilege('anon', 'public.redeem_sponsor_reward(uuid)', 'execute')
+    and has_function_privilege('authenticated', 'public.redeem_sponsor_reward(uuid)', 'execute'),
+  'only authenticated users can claim sponsor rewards'
+);
+
+select ok(
+  exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'sponsor_campaigns'
+      and column_name = 'partner_user_id'
+  ),
+  'sponsor campaigns support assigned partner accounts'
+);
+
+select ok(
+  not has_function_privilege('anon', 'public.get_partner_campaign_dashboard()', 'execute')
+    and has_function_privilege('authenticated', 'public.get_partner_campaign_dashboard()', 'execute'),
+  'partner metrics require authentication'
+);
+
+select ok(
+  not has_function_privilege('anon', 'public.confirm_sponsor_reward_claim(text)', 'execute')
+    and has_function_privilege('authenticated', 'public.confirm_sponsor_reward_claim(text)', 'execute'),
+  'partner reward confirmation requires authentication'
+);
+
+select ok(
+  not has_table_privilege('authenticated', 'public.sponsor_campaigns', 'update')
+    and not has_table_privilege('authenticated', 'public.sponsor_reward_redemptions', 'update'),
+  'partner clients cannot bypass sponsor RPC validation'
+);
+
+select ok(
+  exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'queue' and column_name = 'sponsor_campaign_id'
+  )
+    and pg_get_functiondef(to_regprocedure('public.join_queue(text)')) like '%active_campaign_id%',
+  'queue joins freeze the active sponsor campaign'
+);
+
+select ok(
+  exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'queue' and column_name = 'exit_reason'
+  )
+    and pg_get_functiondef(to_regprocedure('public.leave_queue(text)')) like '%user_left%'
+    and pg_get_functiondef(to_regprocedure('public.process_queue_timeouts()')) like '%slot_timeout%',
+  'queue exits record sponsor conversion reasons'
+);
+
+select ok(
+  pg_get_functiondef(to_regprocedure(
+    'public.finish_slot(uuid,text,text,text,double precision,double precision)'
+  )) like '%joined_campaign_id%',
+  'finished photos retain the campaign joined in the queue'
+);
+
+select ok(
+  to_regclass('public.sponsor_operators') is not null
+    and (select relrowsecurity from pg_class where oid = 'public.sponsor_operators'::regclass)
+    and not has_table_privilege('authenticated', 'public.sponsor_operators', 'select')
+    and not has_table_privilege('authenticated', 'public.sponsor_operators', 'insert'),
+  'sponsor operator identities are private and server-managed'
+);
+
+select ok(
+  exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.sponsor_campaigns'::regclass
+      and conname = 'sponsor_campaigns_no_published_overlap'
+      and contype = 'x'
+  ),
+  'published sponsor campaigns cannot overlap in one location'
+);
+
+select ok(
+  to_regclass('public.sponsor_booking_requests') is not null
+    and (select relrowsecurity from pg_class where oid = 'public.sponsor_booking_requests'::regclass)
+    and not has_table_privilege('authenticated', 'public.sponsor_booking_requests', 'select')
+    and not has_table_privilege('authenticated', 'public.sponsor_booking_requests', 'insert'),
+  'sponsor booking requests are private and server-managed'
+);
+
+select ok(
+  not has_function_privilege('authenticated', 'public.calculate_sponsor_campaign_quote(timestamptz,timestamptz,timestamptz)', 'execute')
+    and not has_function_privilege('authenticated', 'public.submit_sponsor_booking_request(uuid,uuid)', 'execute'),
+  'sponsor quote calculation and submission are server-owned'
+);
+
+select is(
+  public.calculate_sponsor_campaign_quote(now() + interval '61 days', now() + interval '61 days 10 minutes')->>'pricingVersion',
+  'pilot-chf-v1',
+  'sponsor quotes have an explicit pricing version'
+);
+
+select ok(
+  (public.calculate_sponsor_campaign_quote(now() + interval '61 days', now() + interval '61 days 10 minutes')->>'totalPriceChf')::numeric
+    < (public.calculate_sponsor_campaign_quote(now() + interval '12 hours', now() + interval '12 hours 10 minutes')->>'totalPriceChf')::numeric,
+  'advance booking costs less than an urgent booking of equal duration'
+);
+
+select ok(
+  not has_function_privilege('authenticated', 'public.review_sponsor_booking_request(uuid,uuid,text,text)', 'execute'),
+  'sponsor booking review is restricted to the server'
 );
 
 select * from finish();

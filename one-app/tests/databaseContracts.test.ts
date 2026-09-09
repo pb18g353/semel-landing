@@ -51,20 +51,45 @@ describe('remote database contracts', () => {
         independentQueues: boolean;
         independentSlots: boolean;
         photosInCorrectFeeds: boolean;
+        sponsorCampaignAssigned: boolean;
+        rewardClaimIdempotent: boolean;
+        rewardClaimBoundToOwner: boolean;
+        partnerDashboardScoped: boolean;
+        sponsorQueueConversionTracked: boolean;
+        partnerConfirmationIdempotent: boolean;
+        partnerConfirmationProtected: boolean;
+        sponsorAdminRejectsNonOperator: boolean;
+        sponsorAdminAllowsOperator: boolean;
+        sponsorSelfServiceQuoteFrozen: boolean;
+        sponsorSelfServiceOwnerScoped: boolean;
+        sponsorSelfServiceApprovalScheduled: boolean;
         testedLocations: string[];
       };
       error?: string;
+      detail?: string;
     };
 
-    expect(response.ok, payload.error).toBe(true);
+    expect(response.ok, [payload.error, payload.detail].filter(Boolean).join(': ')).toBe(true);
     expect(payload.checks).toBeTruthy();
-    expect(Object.keys(payload.checks!)).toHaveLength(25);
+    expect(Object.keys(payload.checks!)).toHaveLength(45);
     expect(Object.entries(payload.checks!).filter(([, passed]) => !passed)).toEqual([]);
     expect(payload.e2e).toEqual({
       simultaneousActivation: true,
       independentQueues: true,
       independentSlots: true,
       photosInCorrectFeeds: true,
+      sponsorCampaignAssigned: true,
+      rewardClaimIdempotent: true,
+      rewardClaimBoundToOwner: true,
+      partnerDashboardScoped: true,
+      sponsorQueueConversionTracked: true,
+      partnerConfirmationIdempotent: true,
+      partnerConfirmationProtected: true,
+      sponsorAdminRejectsNonOperator: true,
+      sponsorAdminAllowsOperator: true,
+      sponsorSelfServiceQuoteFrozen: true,
+      sponsorSelfServiceOwnerScoped: true,
+      sponsorSelfServiceApprovalScheduled: true,
       testedLocations: ['bern', 'gurtenfestival'],
     });
   }, 20_000);

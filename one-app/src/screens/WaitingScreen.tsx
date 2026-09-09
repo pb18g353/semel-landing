@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Camera, Clock3, UsersRound, X } from 'lucide-react-native';
 import ActionButton from '../components/ActionButton';
 import EmptyState from '../components/EmptyState';
+import SponsorCampaignBanner from '../components/SponsorCampaignBanner';
 import { supabase } from '../lib/supabase';
 import {
   ensureAuth,
@@ -18,6 +19,8 @@ import {
   withJwtClockSkewRetry,
 } from '../lib/queue';
 import { Queue, Slot } from '../types';
+import { SponsorCampaign } from '../types';
+import { getActiveSponsorCampaign } from '../lib/sponsors';
 import { colors, radii, spacing, type } from '../theme';
 import CameraScreen from './CameraScreen';
 import { useRegion } from '../regions';
@@ -32,6 +35,7 @@ export default function WaitingScreen() {
   const [isMyTurn, setIsMyTurn] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
   const [timer, setTimer] = useState(0);
+  const [sponsorCampaign, setSponsorCampaign] = useState<SponsorCampaign | null>(null);
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -138,6 +142,7 @@ export default function WaitingScreen() {
 
     const len = await getQueueLength(region);
     setQueueLength(len);
+    setSponsorCampaign(await getActiveSponsorCampaign(region));
 
     // Bin ich dran? (notified oder kein aktiver Slot und ich bin #1)
     if (entry?.status === 'notified') {
@@ -186,6 +191,7 @@ export default function WaitingScreen() {
       <CameraScreen
         userId={userId}
         slot={activeSlot}
+        sponsorCampaign={sponsorCampaign}
         onDone={handleCameraDone}
       />
     );
@@ -205,6 +211,11 @@ export default function WaitingScreen() {
 
   return (
     <View style={styles.container}>
+      {sponsorCampaign && (
+        <View style={styles.sponsorBanner}>
+          <SponsorCampaignBanner campaign={sponsorCampaign} compact />
+        </View>
+      )}
       {isMyTurn ? (
         <View style={styles.turnContent}>
           <Animated.View style={[styles.turnBox, { transform: [{ scale: pulseAnim }] }]}>
@@ -256,6 +267,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.xl,
+  },
+  sponsorBanner: {
+    position: 'absolute',
+    top: spacing.xl,
+    left: spacing.xl,
+    right: spacing.xl,
+    borderWidth: 2,
+    borderColor: colors.sponsor,
   },
   waitingContent: { width: '100%', maxWidth: 360 },
   positionPanel: {
