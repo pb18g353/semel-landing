@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ONE APP Sponsor Pitch</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      :root { --black: #080808; --white: #fff; --paper: #f4f1e8; --acid: #e2ff00; --mint: #00e58b; --red: #ff4d36; --gray: #a6a6a0; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: #303030; color: var(--black); font-family: "IBM Plex Mono", monospace; letter-spacing: 0; }
+      .slide { position: relative; width: 1600px; height: 900px; overflow: hidden; margin: 0 auto 32px; padding: 70px 80px; background: var(--paper); page-break-after: always; }
+      .dark { background: var(--black); color: var(--white); }
+      .acid { background: var(--acid); }
+      h1, h2, h3, p { margin-top: 0; }
+      h1, h2, h3, .display { font-family: "Archivo Black", sans-serif; text-transform: uppercase; }
+      h1 { max-width: 850px; margin-bottom: 28px; font-size: 92px; line-height: .93; }
+      h2 { max-width: 1200px; margin-bottom: 40px; font-size: 62px; line-height: .98; }
+      h3 { margin-bottom: 12px; font-size: 27px; line-height: 1; }
+      p { font-size: 25px; line-height: 1.4; }
+      .eyebrow { margin-bottom: 26px; font-size: 18px; font-weight: 600; text-transform: uppercase; }
+      .acid-text { color: var(--acid); }
+      .muted { color: var(--gray); }
+      .slide-no { position: absolute; right: 70px; bottom: 42px; font-size: 18px; font-weight: 600; }
+      .rule { width: 100%; height: 3px; margin: 26px 0; background: currentColor; }
+      .tag { display: inline-block; padding: 8px 12px; border: 2px solid currentColor; background: var(--acid); color: var(--black); font-size: 16px; font-weight: 600; text-transform: uppercase; }
+      .hero-grid { display: grid; grid-template-columns: 1fr 420px; gap: 90px; height: 100%; align-items: center; }
+      .phone { position: relative; width: 350px; height: 760px; overflow: hidden; border: 5px solid var(--white); background: var(--black); box-shadow: 18px 18px 0 var(--acid); }
+      .phone img { width: 100%; height: 100%; object-fit: cover; }
+      .statement { margin-top: 40px; max-width: 800px; font-size: 31px; line-height: 1.35; }
+      .big-equation { margin: 70px 0 55px; font-size: 89px; line-height: 1; }
+      .columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+      .panel { min-height: 260px; padding: 28px; border: 3px solid var(--black); background: var(--white); }
+      .panel.dark-panel { border-color: var(--white); background: var(--black); color: var(--white); }
+      .panel p { margin-bottom: 0; font-size: 20px; }
+      .number { margin-bottom: 24px; color: var(--red); font-family: "Archivo Black", sans-serif; font-size: 58px; line-height: 1; }
+      .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-top: 80px; }
+      .step { position: relative; min-height: 280px; padding: 28px 22px; border: 3px solid var(--white); }
+      .step:nth-child(2), .step:nth-child(4) { background: var(--acid); color: var(--black); }
+      .step strong { display: block; margin-bottom: 34px; font-family: "Archivo Black", sans-serif; font-size: 48px; }
+      .step p { font-size: 18px; }
+      .screens { display: flex; gap: 42px; align-items: flex-end; justify-content: center; }
+      .screens .phone { width: 270px; height: 585px; box-shadow: 12px 12px 0 var(--acid); }
+      .journey-copy { display: grid; grid-template-columns: 520px 1fr; gap: 80px; align-items: center; }
+      .journey-list { display: grid; gap: 22px; }
+      .journey-item { display: grid; grid-template-columns: 60px 1fr; gap: 20px; align-items: start; }
+      .journey-item span { display: grid; place-items: center; width: 52px; height: 52px; background: var(--acid); color: var(--black); font-family: "Archivo Black", sans-serif; font-size: 24px; }
+      .journey-item p { margin: 0; font-size: 20px; }
+      .browser { overflow: hidden; border: 4px solid var(--black); background: var(--white); box-shadow: 16px 16px 0 var(--black); }
+      .browser-bar { height: 38px; display: flex; gap: 9px; align-items: center; padding: 0 14px; border-bottom: 3px solid var(--black); background: var(--acid); }
+      .dot { width: 11px; height: 11px; border: 2px solid var(--black); border-radius: 50%; }
+      .browser img { display: block; width: 100%; height: 520px; object-fit: cover; object-position: top; }
+      .caption { margin-top: 22px; font-size: 16px; }
+      .funnel { display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; gap: 12px; margin-top: 80px; }
+      .funnel-box { min-height: 225px; padding: 26px 20px; border: 3px solid var(--black); background: var(--white); }
+      .funnel-box:nth-child(2) { background: var(--acid); }
+      .funnel-box:nth-child(3) { background: var(--mint); }
+      .funnel-box:nth-child(4) { background: var(--black); color: var(--white); }
+      .funnel-box:nth-child(5) { background: var(--red); color: var(--white); }
+      .funnel-box p { margin: 45px 0 0; font-size: 18px; }
+      .pricing { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 58px; }
+      .price-tier { min-height: 290px; padding: 28px 20px; border: 3px solid var(--black); background: var(--white); }
+      .price-tier.featured { background: var(--acid); }
+      .price-tier.urgent { background: var(--red); color: var(--white); }
+      .price-tier .factor { margin: 48px 0 12px; font-family: "Archivo Black", sans-serif; font-size: 55px; }
+      .price-tier p { font-size: 17px; }
+      .price-footer { display: flex; justify-content: space-between; margin-top: 40px; font-size: 17px; }
+      .proof-grid { display: grid; grid-template-columns: 1fr 680px; gap: 55px; align-items: center; }
+      .proof-list { display: grid; gap: 16px; }
+      .proof { padding: 18px 20px; border-left: 10px solid var(--acid); background: #181818; font-size: 20px; }
+      .admin-shot { width: 680px; height: 520px; object-fit: cover; object-position: top; border: 4px solid var(--white); box-shadow: 14px 14px 0 var(--acid); }
+      .pilot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; margin-top: 50px; }
+      .pilot-block { min-height: 410px; padding: 34px; border: 3px solid var(--black); background: var(--white); }
+      .pilot-block:first-child { background: var(--black); color: var(--white); }
+      .metric { display: flex; align-items: baseline; gap: 16px; margin: 20px 0; }
+      .metric strong { color: var(--acid); font-family: "Archivo Black", sans-serif; font-size: 64px; }
+      .metric span { font-size: 21px; }
+      .cta { display: grid; grid-template-columns: 1fr 500px; height: 100%; align-items: center; gap: 70px; }
+      .contact { padding: 40px; border: 4px solid var(--white); box-shadow: 15px 15px 0 var(--acid); }
+      .contact p { margin-bottom: 12px; font-size: 20px; }
+      .footer-note { position: absolute; left: 80px; bottom: 38px; font-size: 14px; }
+      @page { size: 13.333in 7.5in; margin: 0; }
+      @media print {
+        html, body { background: none; }
+        .slide { width: 13.333in; height: 7.5in; margin: 0; padding: .583in .667in; break-after: page; }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="slide dark">
+      <div class="hero-grid">
+        <div>
+          <p class="eyebrow acid-text">Sponsor Pitch · Pilot 2026</p>
+          <h1>ONE<br />APP</h1>
+          <div class="rule"></div>
+          <p class="statement">Eine Region. Ein Moment.<br /><strong>Eine Marke, die ihn möglich macht.</strong></p>
+        </div>
+        <div class="phone"><img src="assets/app-current.png" alt="ONE APP mit gesponsertem Moment" /></div>
+      </div>
+      <span class="slide-no">01 / 10</span>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow">Das Problem</p>
+      <h2>Lokale Werbung verliert Aufmerksamkeit.</h2>
+      <p class="display big-equation">Sichtbarkeit ≠ Handlung</p>
+      <div class="columns">
+        <div class="panel"><div class="number">01</div><h3>Übersehen</h3><p>Klassische Anzeigen konkurrieren mit jedem anderen Inhalt.</p></div>
+        <div class="panel"><div class="number">02</div><h3>Unklar</h3><p>Eine Impression beweist noch keine echte Beteiligung.</p></div>
+        <div class="panel"><div class="number">03</div><h3>Entkoppelt</h3><p>Lokale Marken brauchen Wirkung am konkreten Ort und Zeitpunkt.</p></div>
+      </div>
+      <span class="slide-no">02 / 10</span>
+    </section>
+
+    <section class="slide dark">
+      <p class="eyebrow acid-text">Die Idee</p>
+      <h2>Aus Werbung wird ein gemeinsamer Live-Moment.</h2>
+      <div class="flow">
+        <div class="step"><strong>01</strong><h3>Öffnen</h3><p>Eine Marke startet ein exklusives Zeitfenster.</p></div>
+        <div class="step"><strong>02</strong><h3>Beitreten</h3><p>Menschen entscheiden sich freiwillig zur Teilnahme.</p></div>
+        <div class="step"><strong>03</strong><h3>Erleben</h3><p>Die Queue gibt jeder Person ihren Moment.</p></div>
+        <div class="step"><strong>04</strong><h3>Gestalten</h3><p>Die Challenge erzeugt echten lokalen Content.</p></div>
+        <div class="step"><strong>05</strong><h3>Einlösen</h3><p>Eine begrenzte Belohnung schliesst den Kreis.</p></div>
+      </div>
+      <span class="slide-no">03 / 10</span>
+    </section>
+
+    <section class="slide dark">
+      <div class="journey-copy">
+        <div class="screens">
+          <div class="phone"><img src="assets/app-current.png" alt="Gesponserter Moment" /></div>
+          <div class="phone"><img src="assets/app-queue.png" alt="Regionale Warteschlange" /></div>
+        </div>
+        <div>
+          <p class="eyebrow acid-text">Nutzererlebnis</p>
+          <h2>Einfach genug für einen Moment.</h2>
+          <div class="journey-list">
+            <div class="journey-item"><span>1</span><p><strong>Entdecken</strong><br />Klar gekennzeichnet in Region oder Event.</p></div>
+            <div class="journey-item"><span>2</span><p><strong>Mitmachen</strong><br />Ein Fingertipp führt in die lokale Queue.</p></div>
+            <div class="journey-item"><span>3</span><p><strong>Gestalten</strong><br />Push, Kamera und Upload in einem geführten Flow.</p></div>
+            <div class="journey-item"><span>4</span><p><strong>Belohnung</strong><br />Einmaliger Code mit lokaler Einlösung.</p></div>
+          </div>
+        </div>
+      </div>
+      <span class="slide-no">04 / 10</span>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow">Sponsor Self-Service</p>
+      <h2>Planen. Preis sehen. Einreichen.</h2>
+      <div class="browser">
+        <div class="browser-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <img src="assets/sponsor-studio.png" alt="ONE Sponsor Studio" />
+      </div>
+      <p class="caption">Produktansicht mit Beispieldaten · Kampagnen können Monate im Voraus oder kurzfristig geplant werden.</p>
+      <span class="slide-no">05 / 10</span>
+    </section>
+
+    <section class="slide acid">
+      <p class="eyebrow">Messbare Wirkung</p>
+      <h2>Vom Interesse bis zur lokalen Einlösung.</h2>
+      <div class="funnel">
+        <div class="funnel-box"><h3>Beitritt</h3><p>Wer entscheidet sich aktiv für den Moment?</p></div>
+        <div class="funnel-box"><h3>Queue</h3><p>Wartezeit, Abbruch und Benachrichtigung.</p></div>
+        <div class="funnel-box"><h3>Beitrag</h3><p>Abschlussrate und veröffentlichte Inhalte.</p></div>
+        <div class="funnel-box"><h3>Claim</h3><p>Ausgestellte, eindeutige Belohnungscodes.</p></div>
+        <div class="funnel-box"><h3>Einlösung</h3><p>Vom Partner bestätigte lokale Conversion.</p></div>
+      </div>
+      <p class="footer-note">Keine hochgerechneten Reichweiten. Der Pilot misst reale Handlungen.</p>
+      <span class="slide-no">06 / 10</span>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow">Pilot-Preismodell</p>
+      <h2>Planbarkeit wird belohnt. Kurzfristigkeit bleibt möglich.</h2>
+      <div class="pricing">
+        <div class="price-tier featured"><h3>60+ Tage</h3><div class="factor">0.80×</div><p>20 % Vorausbuchungsrabatt</p></div>
+        <div class="price-tier"><h3>30+ Tage</h3><div class="factor">0.90×</div><p>10 % Vorausbuchungsrabatt</p></div>
+        <div class="price-tier"><h3>7+ Tage</h3><div class="factor">1.00×</div><p>Standardtarif</p></div>
+        <div class="price-tier"><h3>24h–7 Tage</h3><div class="factor">1.25×</div><p>Kurzfristaufschlag</p></div>
+        <div class="price-tier urgent"><h3>&lt; 24h</h3><div class="factor">1.50×</div><p>Expressbuchung</p></div>
+      </div>
+      <div class="price-footer"><span>CHF 12 / Minute · Minimum CHF 60</span><span>5–60 Minuten · serverseitig berechnet</span></div>
+      <span class="slide-no">07 / 10</span>
+    </section>
+
+    <section class="slide dark">
+      <div class="proof-grid">
+        <div>
+          <p class="eyebrow acid-text">Der Pilot ist bereit</p>
+          <h2>Gebaut. Abgesichert. Messbar.</h2>
+          <div class="proof-list">
+            <div class="proof">Regionale und Event-basierte Live-Queues</div>
+            <div class="proof">Push, Kamera, Upload und gemeinsamer Feed</div>
+            <div class="proof">Belohnungscodes und Partnerbestätigung</div>
+            <div class="proof">Self-Service, Preislogik und Betreiberfreigabe</div>
+            <div class="proof">45 produktive Datenbankverträge</div>
+          </div>
+        </div>
+        <img class="admin-shot" src="assets/operator-backoffice.png" alt="Betreiber-Backoffice" />
+      </div>
+      <span class="slide-no">08 / 10</span>
+    </section>
+
+    <section class="slide">
+      <p class="eyebrow">Unser Pilotangebot</p>
+      <h2>Klein starten. Echte Wirkung lernen.</h2>
+      <div class="pilot-grid">
+        <div class="pilot-block">
+          <h3>Gesucht</h3>
+          <div class="metric"><strong>1</strong><span>Veranstalter oder Location-Partner</span></div>
+          <div class="metric"><strong>2–5</strong><span>lokale Marken</span></div>
+          <div class="metric"><strong>1</strong><span>klarer Zeitraum und Ort</span></div>
+        </div>
+        <div class="pilot-block">
+          <h3>ONE APP übernimmt</h3>
+          <p>Technische Einrichtung und Monitoring</p>
+          <div class="rule"></div>
+          <p>Übersetzung der Markenidee in eine einfache Challenge</p>
+          <div class="rule"></div>
+          <p>Klare Kennzeichnung, Limits und kompakte Auswertung</p>
+        </div>
+      </div>
+      <span class="slide-no">09 / 10</span>
+    </section>
+
+    <section class="slide dark">
+      <div class="cta">
+        <div>
+          <p class="eyebrow acid-text">Nächster Schritt</p>
+          <h1>Beweisen wir einen lokalen Moment.</h1>
+          <p class="statement">Ein Ort. Ein Zeitfenster. Eine einfache Aufgabe. Messbare Ergebnisse.</p>
+        </div>
+        <div class="contact">
+          <span class="tag">Pilotpartner gesucht</span>
+          <h3 style="margin-top: 34px">Philippe Boillat</h3>
+          <p>philippe.boillat@unibe.ch</p>
+          <div class="rule"></div>
+          <p class="muted">Region · Ziel · Challenge · Belohnung · Erfolgsmessung</p>
+        </div>
+      </div>
+      <span class="slide-no">10 / 10</span>
+    </section>
+  </body>
+</html>
