@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import {
   acceptOneShot, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotGallery,
-  getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getOneShotState,
+  getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getTimedOneShotState, getOneShotLatestPhoto,
   joinOneShot, leaveOneShot, listOneShotPosition, oneShotErrorMessage,
   OneShotListing, OneShotPhoto, OneShotState, OneShotUploadError, publishOneShot,
   remainingSeconds, sendOneShotOtp, signInOneShotBusiness, signOutOneShot,
@@ -35,12 +35,28 @@ function PhotoImage({ path, large = false }: { path: string; large?: boolean }) 
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let alive = true;
+    let sequence = 0;
+    let expiry: ReturnType<typeof setTimeout> | undefined;
+    setUrl(null);
+    setError(null);
     const load = async () => {
+      const current = ++sequence;
       try {
-        const signedUrl = await getOneShotPhotoUrl(path);
-        if (alive) { setUrl(signedUrl); setError(null); }
+        const image = await getOneShotPhotoUrl(path);
+        if (alive && current === sequence) {
+          clearTimeout(expiry);
+          setUrl(image.signedUrl);
+          setError(null);
+          expiry = setTimeout(() => {
+            setUrl(null);
+            setError('Photo link expired. Retry to refresh it.');
+          }, image.validForMs);
+        }
       } catch (failure) {
-        if (alive) { setUrl(null); setError(oneShotErrorMessage(failure)); }
+        if (alive && current === sequence) {
+          clearTimeout(expiry);
+          setUrl(null); setError(oneShotErrorMessage(failure));
+        }
       }
     };
     void load();
@@ -48,7 +64,7 @@ function PhotoImage({ path, large = false }: { path: string; large?: boolean }) 
     const listener = AppState.addEventListener('change', (state) => {
       if (state === 'active') void load();
     });
-    return () => { alive = false; clearInterval(interval); listener.remove(); };
+    return () => { alive = false; clearTimeout(expiry); clearInterval(interval); listener.remove(); };
   }, [path, retry]);
   return (
     <View>
@@ -67,6 +83,8 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
   const [sort, setSort] = useState<'votes' | 'views'>('votes');
   const [state, setState] = useState<OneShotState | null>(null);
   const [photos, setPhotos] = useState<OneShotPhoto[]>([]);
+  const [latestPhoto, setLatestPhoto] = useState<OneShotPhoto | null>(null);
+  const [latestError, setLatestError] = useState<string | null>(null);
   const [listings, setListings] = useState<OneShotListing[]>([]);
   const [detail, setDetail] = useState<OneShotPhoto | null>(null);
   const [loading, setLoading] = useState(true);
@@ -86,37 +104,68 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
   const [password, setPassword] = useState('');
   const request = useRef(0);
   const inFlight = useRef<number | null>(null);
+  const stateInFlight = useRef<number | null>(null);
+  const latestInFlight = useRef<number | null>(null);
 
   const refresh = useCallback(async () => {
-    if (inFlight.current === request.current) return;
-    const current = ++request.current;
-    inFlight.current = current;
-    const stateResult = getOneShotState();
-    const contentResult = tab === 'Top 100' ? getOneShotGallery(sort)
-      : tab === 'My photos' && userId ? getOneShotHistory()
-        : tab === 'Market' ? getOneShotMarket() : Promise.resolve(null);
-    const [status, content] = await Promise.allSettled([stateResult, contentResult]);
-    if (inFlight.current === current) inFlight.current = null;
+    const current = request.current;
+    const work: Promise<void>[] = [];
+    // Each feed has its own in-flight guard: a slow gallery must not hold up
+    // subsequent queue clock updates or discovery of a new publication.
+    if (stateInFlight.current !== current) {
+      stateInFlight.current = current;
+      work.push(getTimedOneShotState().then((result) => {
+        if (current !== request.current) return;
+        setState(result.state);
+        setOffset(result.offset);
+        setNow(result.receivedAt);
+        setStateError(null);
+      }, (failure) => {
+        if (current !== request.current) return;
+        setState(null);
+        setStateError(oneShotErrorMessage(failure));
+      }).finally(() => {
+        if (stateInFlight.current === current) stateInFlight.current = null;
+      }));
+    }
+    if (latestInFlight.current !== current) {
+      latestInFlight.current = current;
+      work.push(getOneShotLatestPhoto().then((photo) => {
+        if (current !== request.current) return;
+        setLatestPhoto(photo);
+        setLatestError(null);
+        setDetail((previous) => previous && previous.id === photo?.id ? photo : previous);
+      }, (failure) => {
+        if (current !== request.current) return;
+        setLatestPhoto(null);
+        setLatestError(oneShotErrorMessage(failure));
+      }).finally(() => {
+        if (latestInFlight.current === current) latestInFlight.current = null;
+      }));
+    }
+    if (inFlight.current !== current) {
+      inFlight.current = current;
+      const contentResult = tab === 'Top 100' ? getOneShotGallery(sort)
+        : tab === 'My photos' && userId ? getOneShotHistory()
+          : tab === 'Market' ? getOneShotMarket() : Promise.resolve(null);
+      work.push(contentResult.then((content) => {
+        if (current !== request.current) return;
+        setContentError(null);
+        if (tab === 'Market') setListings((content ?? []) as OneShotListing[]);
+        if (tab === 'Top 100' || tab === 'My photos') {
+          const nextPhotos = (content ?? []) as OneShotPhoto[];
+          setPhotos(nextPhotos);
+          setDetail((previous) => previous ? nextPhotos.find((photo) => photo.id === previous.id) ?? previous : null);
+        }
+      }, (failure) => {
+        if (current !== request.current) return;
+        setContentError(oneShotErrorMessage(failure));
+      }).finally(() => {
+        if (inFlight.current === current) inFlight.current = null;
+      }));
+    }
+    await Promise.allSettled(work);
     if (current !== request.current) return;
-    if (status.status === 'fulfilled') {
-      setState(status.value);
-      setOffset(Date.parse(status.value.server_now) - Date.now());
-      setStateError(null);
-    } else {
-      setState(null);
-      setStateError(oneShotErrorMessage(status.reason));
-    }
-    if (content.status === 'fulfilled') {
-      setContentError(null);
-      if (tab === 'Market') setListings((content.value ?? []) as OneShotListing[]);
-      if (tab === 'Top 100' || tab === 'My photos') {
-        const nextPhotos = (content.value ?? []) as OneShotPhoto[];
-        setPhotos(nextPhotos);
-        setDetail((previous) => previous ? nextPhotos.find((photo) => photo.id === previous.id) ?? null : null);
-      }
-    } else {
-      setContentError(oneShotErrorMessage(content.reason));
-    }
     setLoading(false);
   }, [tab, sort, userId]);
   const latestRefresh = useRef(refresh);
@@ -124,6 +173,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
 
   useEffect(() => {
     setPhotos([]);
+    setLatestPhoto(null);
     setListings([]);
     setDetail(null);
     setLoading(true);
@@ -164,6 +214,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
     finally {
       busyRef.current = false;
       setBusy(false);
+      request.current++;
       await latestRefresh.current();
     }
   }
@@ -230,14 +281,25 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
       ))}</View>
       <ScrollView contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void refresh()} tintColor={colors.accent} />}>
-        {(stateError || contentError) && <View style={styles.card}>
-          <Text style={styles.warning}>{stateError && `Account/queue unavailable: ${stateError}\n`}{contentError}</Text>
+        {(stateError || contentError || latestError) && <View style={styles.card}>
+          <Text style={styles.warning}>{stateError && `Account/queue unavailable: ${stateError}\n`}{contentError}{latestError && `\nLatest photo unavailable: ${latestError}`}</Text>
           <Text style={styles.muted}>Public browsing does not require an eligible account.</Text>
           <Button title="Retry connection" onPress={() => void refresh()} />
         </View>}
         {error && <Text accessibilityRole="alert" style={styles.warning}>{error}</Text>}
         {notice && <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text>}
         {busy && <ActivityIndicator accessibilityLabel="Working" color={colors.accent} />}
+
+        {(tab === 'Queue' || tab === 'Top 100') && <View style={styles.card}>
+          <Text style={styles.title}>Global latest photo</Text>
+          <Text style={styles.muted}>The newest worldwide publication, independent of Top 100 scores.</Text>
+          {latestPhoto && !isExpired(latestPhoto) ? <>
+            <PhotoImage path={latestPhoto.storage_path} />
+            <Text style={styles.text}>{latestPhoto.votes} votes · {latestPhoto.views} views</Text>
+            <Text style={styles.muted}>Gallery until {new Date(latestPhoto.visible_until).toLocaleString()}</Text>
+            <Button title="Open latest photo details" disabled={busy} onPress={() => openPhoto(latestPhoto)} />
+          </> : <Text style={styles.muted}>{latestError ? 'Could not load the latest photo.' : 'No current public photo.'}</Text>}
+        </View>}
 
         {tab === 'Queue' && <>
           <View style={styles.card}>

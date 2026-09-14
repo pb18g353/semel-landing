@@ -8,7 +8,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "admin": "npx --yes http-server admin -p 5500 -c-1",
-    "test": "vitest run tests/auth.test.ts tests/purchases.test.ts tests/queue.test.ts tests/photoRules.test.ts tests/sponsors.test.ts tests/oneShot.test.ts tests/supabaseConfiguration.test.ts",
+    "test": "vitest run tests/auth.test.ts tests/purchases.test.ts tests/queue.test.ts tests/photoRules.test.ts tests/sponsors.test.ts tests/oneShot.test.ts tests/oneShotImage.test.ts tests/supabaseConfiguration.test.ts",
     "test:watch": "vitest",
     "test:db": "vitest run tests/databaseContracts.test.ts",
     "test:db:local": "npx --yes supabase@latest test db --local supabase/tests/database_contracts.test.sql supabase/tests/one_shot.test.sql",

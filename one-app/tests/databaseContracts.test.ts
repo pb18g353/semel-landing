@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 if (existsSync('.env')) process.loadEnvFile('.env');
 
 describe('global database/mobile contracts', () => {
-  const migration = readFileSync('supabase/migrations/20260914000000_global_one_shot.sql', 'utf8');
+  const migration = readFileSync('supabase/migrations/20260914000000_global_one_shot.sql', 'utf8')
+    + readFileSync('supabase/migrations/20260914010000_one_shot_discovery_and_signing.sql', 'utf8');
   const service = readFileSync('src/lib/oneShot.ts', 'utf8');
 
   it('implements every global mobile RPC in the additive migration', () => {

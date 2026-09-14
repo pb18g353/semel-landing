@@ -110,6 +110,15 @@ export async function signOutOneShot(): Promise<void> {
 }
 
 export const getOneShotState = () => rpc<OneShotState>('one_shot_state');
+export const getOneShotLatestPhoto = () => rpc<OneShotPhoto | null>('one_shot_latest_photo');
+export async function getTimedOneShotState() {
+  const started = Date.now();
+  const state = await getOneShotState();
+  const receivedAt = Date.now();
+  const offset = Date.parse(state.server_now) - (started + receivedAt) / 2;
+  if (!Number.isFinite(offset)) throw new Error('Invalid server time. Refresh to try again.');
+  return { state, offset, receivedAt };
+}
 export const leaveOneShot = () => rpc<void>('leave_one_shot');
 export const acceptOneShot = () => rpc<void>('accept_one_shot');
 export const getOneShotHistory = () => rpc<OneShotPhoto[]>('one_shot_my_photos');
@@ -200,9 +209,17 @@ export async function uploadAndPublishOneShot(
   }
 }
 
-export async function getOneShotPhotoUrl(path: string): Promise<string> {
-  const { data, error } = await withNetworkDeadline(supabase.storage.from('one-shot-photos').createSignedUrl(path, 60));
+export async function getOneShotPhotoUrl(path: string): Promise<{ signedUrl: string; validForMs: number }> {
+  const session = await restoreOneShotSession();
+  const started = Date.now();
+  const { data, error } = await withNetworkDeadline(supabase.functions.invoke('one-shot-image', {
+    body: { path },
+    headers: { Authorization: session ? ['Bearer', session.access_token].join(' ') : '' },
+  }));
   if (error) throw error;
-  if (!data?.signedUrl) throw new Error('Photo is no longer available. Refresh to try again.');
-  return data.signedUrl;
+  const validForMs = Math.min(60_000, Number(data?.validForMs)) - (Date.now() - started);
+  if (!data?.signedUrl || !Number.isFinite(validForMs) || validForMs <= 0) {
+    throw new Error('Photo is no longer available. Refresh to try again.');
+  }
+  return { signedUrl: data.signedUrl, validForMs };
 }

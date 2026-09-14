@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(), getSession: vi.fn(), signInWithOtp: vi.fn(), verifyOtp: vi.fn(),
   signInWithPassword: vi.fn(), signOut: vi.fn(), signInAnonymously: vi.fn(),
   from: vi.fn(), upload: vi.fn(), createSignedUrl: vi.fn(), remove: vi.fn(),
-  manipulateAsync: vi.fn(), registerForPushNotifications: vi.fn(),
+  manipulateAsync: vi.fn(), registerForPushNotifications: vi.fn(), invoke: vi.fn(),
 }));
 
 vi.mock('../src/lib/supabase', () => ({
@@ -17,6 +17,7 @@ vi.mock('../src/lib/supabase', () => ({
       signOut: mocks.signOut, signInAnonymously: mocks.signInAnonymously,
     },
     storage: { from: mocks.from },
+    functions: { invoke: mocks.invoke },
   },
 }));
 vi.mock('expo-image-manipulator', () => ({
@@ -28,7 +29,7 @@ vi.mock('../src/lib/notifications', () => ({
 
 import {
   acceptOneShot, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotGallery,
-  getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getOneShotState,
+  getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getOneShotState, getOneShotLatestPhoto, getTimedOneShotState,
   joinOneShot, leaveOneShot, listOneShotPosition, OneShotEntry, publishOneShot,
   remainingSeconds, restoreOneShotSession, sendOneShotOtp, signInOneShotBusiness,
   signOutOneShot, uploadAndPublishOneShot, verifyOneShotOtp,
@@ -203,13 +204,66 @@ describe('global one-shot mobile service', () => {
     ]);
   });
 
-  it('uses short-lived signed URLs from the private bucket only', async () => {
-    mocks.createSignedUrl.mockResolvedValue({ data: { signedUrl: 'https://example.com/signed' }, error: null });
-    expect(await getOneShotPhotoUrl('user/entry.jpg')).toBe('https://example.com/signed');
-    expect(mocks.from).toHaveBeenCalledWith('one-shot-photos');
-    expect(mocks.createSignedUrl).toHaveBeenCalledWith('user/entry.jpg', 60);
-    mocks.createSignedUrl.mockResolvedValue({ data: null, error: new Error('Expired photo') });
+  it('requests server-controlled image links without client storage signing or expiry input', async () => {
+    mocks.invoke.mockResolvedValue({ data: { signedUrl: 'https://example.com/signed', validForMs: 50_000 }, error: null });
+    expect(await getOneShotPhotoUrl('user/entry.jpg')).toMatchObject({ signedUrl: 'https://example.com/signed' });
+    expect(mocks.invoke).toHaveBeenCalledWith('one-shot-image', { body: { path: 'user/entry.jpg' }, headers: { Authorization: '' } });
+    expect(mocks.createSignedUrl).not.toHaveBeenCalled();
+    mocks.invoke.mockResolvedValue({ data: null, error: new Error('Expired photo') });
     await expect(getOneShotPhotoUrl('user/entry.jpg')).rejects.toThrow('Expired photo');
+  });
+
+  it('forwards the current session for server-verified own history', async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: { access_token: 'test-session' } }, error: null });
+    mocks.invoke.mockResolvedValue({ data: { signedUrl: 'https://example.com/signed', validForMs: 50_000 }, error: null });
+    await getOneShotPhotoUrl('user/entry.jpg');
+    expect(mocks.invoke.mock.calls[0][1].headers.Authorization).toBe(['Bearer', 'test-session'].join(' '));
+  });
+
+  it('rejects expired links in transit and times out stalled image requests', async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.invoke.mockImplementationOnce(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        return { data: { signedUrl: 'https://example.com/signed', validForMs: 1000 }, error: null };
+      });
+      const expired = expect(getOneShotPhotoUrl('user/entry.jpg')).rejects.toThrow('no longer available');
+      await vi.advanceTimersByTimeAsync(2000);
+      await expired;
+      mocks.invoke.mockReturnValue(new Promise(() => {}));
+      const stalled = expect(getOneShotPhotoUrl('user/entry.jpg')).rejects.toThrow('Connection timed out');
+      await vi.advanceTimersByTimeAsync(15_000);
+      await stalled;
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('fetches global latest independently of ranked gallery and personal eligibility', async () => {
+    const newest = { id: 'new-zero-score', votes: 0, views: 0, is_own: false };
+    mocks.rpc.mockResolvedValueOnce({ data: newest, error: null });
+    expect(await getOneShotLatestPhoto()).toEqual(newest);
+    expect(mocks.rpc).toHaveBeenCalledWith('one_shot_latest_photo');
+    expect(mocks.getSession).not.toHaveBeenCalled();
+  });
+
+  it('timestamps state at arrival with request midpoint, not after a slow gallery', async () => {
+    vi.useFakeTimers();
+    const start = Date.parse('2026-01-01T00:00:00Z');
+    vi.setSystemTime(start);
+    try {
+      mocks.rpc.mockImplementation(async (name) => {
+        await new Promise((resolve) => setTimeout(resolve, name === 'one_shot_state' ? 200 : 8000));
+        return { data: name === 'one_shot_state' ? { server_now: new Date(start + 5100).toISOString() } : [], error: null };
+      });
+      const state = getTimedOneShotState();
+      const gallery = getOneShotGallery('votes');
+      await vi.advanceTimersByTimeAsync(200);
+      expect(await state).toMatchObject({ offset: 5000, receivedAt: start + 200 });
+      await vi.advanceTimersByTimeAsync(7800);
+      await gallery;
+      expect(remainingSeconds(new Date(start + 65_000).toISOString(), Date.now(), (await state).offset)).toBe(52);
+      mocks.rpc.mockResolvedValue({ data: { server_now: 'invalid' }, error: null });
+      await expect(getTimedOneShotState()).rejects.toThrow('Invalid server time');
+    } finally { vi.useRealTimers(); }
   });
 
   it('compresses JPEG, uploads once without upsert, and publishes only its entry id', async () => {

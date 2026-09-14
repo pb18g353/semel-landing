@@ -6,6 +6,9 @@ select ok(
   'all global one-shot database contracts hold'
 );
 select ok(not has_function_privilege('anon', 'public.join_one_shot()', 'execute'), 'anonymous role cannot join');
+select ok(not has_function_privilege('anon', 'public.resolve_one_shot_image(text,uuid)', 'execute'), 'anonymous clients cannot call privileged image resolver');
+select ok(not has_function_privilege('authenticated', 'public.resolve_one_shot_image(text,uuid)', 'execute'), 'authenticated clients cannot forge image owner identity');
+select ok(has_function_privilege('service_role', 'public.resolve_one_shot_image(text,uuid)', 'execute'), 'only server can resolve image authorization');
 select ok(not has_function_privilege('authenticated', 'public.fulfill_one_shot_trade(uuid)', 'execute'), 'clients cannot fulfill a trade');
 select ok(not has_function_privilege('service_role', 'one_shot_private.swap_positions(uuid)', 'execute'), 'service callers cannot bypass the payment gate');
 select ok(not has_table_privilege('authenticated', 'public.one_shot_accounts', 'update'), 'clients cannot reset consumed/sold flags');
@@ -129,6 +132,14 @@ select set_config('storage.allow_delete_query', 'true', true);
 with changed as (delete from storage.objects where bucket_id = 'one-shot-photos' returning id)
 select is(count(*), 0::bigint, 'client cannot delete an uploaded object') from changed;
 reset role;
+select ok(public.resolve_one_shot_image(
+  (select name from storage.objects where bucket_id = 'one-shot-photos'),
+  '10000000-0000-0000-0000-000000000003') is not null, 'server can sign own active uploaded draft');
+select is(public.resolve_one_shot_image(
+  (select name from storage.objects where bucket_id = 'one-shot-photos')), null::jsonb, 'anonymous draft signing is denied');
+select is(public.resolve_one_shot_image(
+  (select name from storage.objects where bucket_id = 'one-shot-photos'),
+  '10000000-0000-0000-0000-000000000001'), null::jsonb, 'foreign owner draft signing is denied');
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
 set local role authenticated;
 select is((select count(*) from storage.objects where bucket_id = 'one-shot-photos'), 0::bigint, 'other users cannot read unpublished drafts');
@@ -138,6 +149,15 @@ set local role authenticated;
 select lives_ok($sql$select public.publish_one_shot((public.one_shot_state()->'entry'->>'id')::uuid)$sql$, 'active uploaded photo publishes');
 reset role;
 select is((select count(*) from public.one_shot_photos), 1::bigint, 'exactly one photo was published');
+select ok(public.resolve_one_shot_image((select storage_path from public.one_shot_photos)) is not null, 'published photo can be resolved for anonymous signing');
+select ok((select (r->>'expires_at')::timestamptz <= (r->>'server_now')::timestamptz + interval '60 seconds'
+  from (select public.resolve_one_shot_image(storage_path) r from public.one_shot_photos) permissions), 'public signing never authorizes more than sixty seconds');
+set local role anon;
+select is((select count(*) from storage.objects where bucket_id = 'one-shot-photos'), 0::bigint, 'anonymous direct Storage SELECT and signing are denied even for public photos');
+reset role;
+set local role authenticated;
+select is((select count(*) from storage.objects where bucket_id = 'one-shot-photos'), 0::bigint, 'even owner cannot directly sign a published original');
+reset role;
 select ok((select visible_until = created_at + interval '24 hours' from public.one_shot_photos), 'gallery/voting lifetime is exactly 24 hours');
 select is((select status from public.one_shot_entries where user_id = '10000000-0000-0000-0000-000000000002'), 'offered', 'publication immediately advances queue instead of blocking 24 hours');
 select lives_ok(format('select public.publish_one_shot(%L)', (select entry_id from public.one_shot_photos)), 'lost publication response can be retried idempotently');
@@ -158,8 +178,20 @@ reset role;
 select is((select views from public.one_shot_photos), 1::bigint, 'one account contributes only one view');
 select is((select votes from public.one_shot_photos), 1::bigint, 'one account contributes only one vote');
 select ok(not (public.one_shot_gallery()::text like '%1555000%'), 'gallery never exposes a phone');
+update public.one_shot_photos set visible_until = clock_timestamp() + interval '8 seconds';
+select is((public.resolve_one_shot_image((select storage_path from public.one_shot_photos))->>'expires_at')::timestamptz,
+  (select visible_until from public.one_shot_photos), 'near-expiry anonymous signing is capped to the remaining public window');
 update public.one_shot_photos set visible_until = clock_timestamp() - interval '1 second';
 select is(jsonb_array_length(public.one_shot_gallery()), 0, 'expired photos disappear from public gallery');
+select is(public.one_shot_latest_photo(), null::jsonb, 'expired photo disappears from global latest');
+select is(public.resolve_one_shot_image((select storage_path from public.one_shot_photos)), null::jsonb, 'expired public photo cannot get a signed URL');
+select is(public.resolve_one_shot_image((select storage_path from public.one_shot_photos),
+  '10000000-0000-0000-0000-000000000001'), null::jsonb, 'foreign retained history cannot get a signed URL');
+select ok(public.resolve_one_shot_image((select storage_path from public.one_shot_photos),
+  '10000000-0000-0000-0000-000000000003') is not null, 'verified owner can sign retained history');
+select is(public.resolve_one_shot_image('../anything.jpg'), null::jsonb, 'arbitrary paths fail closed');
+select is(public.resolve_one_shot_image('10000000-0000-0000-0000-000000000003/ffffffff-ffff-ffff-ffff-ffffffffffff.jpg',
+  '10000000-0000-0000-0000-000000000003'), null::jsonb, 'missing objects cannot be signed');
 select throws_ok(format('select public.engage_one_shot_photo(%L, ''vote'')', (select id from public.one_shot_photos)), 'P0001', null, 'expired photo cannot be voted on');
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
 set local role authenticated;
@@ -234,6 +266,39 @@ select throws_ok(format('select public.engage_one_shot_photo(%L, ''vote'')', (
 select lives_ok(format('select public.engage_one_shot_photo(%L, ''vote'')', (
   select photo_id from public.one_shot_engagements where user_id = auth.uid() and action = 'vote' limit 1
 )), 'idempotent retry still works after reaching the quota');
+
+-- Publish through the real user flow after >100 popular photos exist.
+insert into public.one_shot_business_approvals(user_id, operator_note)
+  values ('10000000-0000-0000-0000-000000000004', 'pgTAP latest discovery fixture');
+update public.one_shot_entries set offered_until = clock_timestamp() - interval '1 second' where status = 'offered';
+select public.process_queue_timeouts();
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', true);
+set local role authenticated;
+select public.accept_one_shot();
+insert into storage.objects(bucket_id, name)
+  values ('one-shot-photos', auth.uid()::text || '/' || (public.one_shot_state()->'entry'->>'id') || '.jpg');
+select public.publish_one_shot((public.one_shot_state()->'entry'->>'id')::uuid);
+reset role;
+select set_config('request.jwt.claim.sub', '', true);
+set local role anon;
+select is((public.one_shot_latest_photo()->>'votes')::int, 0, 'anonymous global latest discovers actual user publication with zero votes');
+select is((public.one_shot_latest_photo()->>'views')::int, 0, 'anonymous global latest discovers actual user publication with zero views');
+select is(public.one_shot_latest_photo()->>'is_own', 'false', 'discovery is global, not personal history');
+select is(jsonb_array_length(public.one_shot_gallery('votes')), 100, 'ranked Top 100 remains separate');
+select ok(not exists(select 1 from jsonb_array_elements(public.one_shot_gallery('votes')) photo
+  where photo->>'id' = public.one_shot_latest_photo()->>'id'), 'zero-score latest is discoverable despite exclusion from popular Top 100');
+select is((select count(*) from storage.objects where bucket_id = 'one-shot-photos'), 0::bigint, 'anonymous cannot directly sign any published original');
+reset role;
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006', true);
+set local role authenticated;
+select lives_ok($sql$select public.engage_one_shot_photo((public.one_shot_latest_photo()->>'id')::uuid, 'view')$sql$, 'latest detail can record a verified view');
+select lives_ok($sql$select public.engage_one_shot_photo((public.one_shot_latest_photo()->>'id')::uuid, 'vote')$sql$, 'latest detail can accept a verified vote');
+reset role;
+update public.one_shot_photos set created_at = clock_timestamp() + interval '1 hour'
+  where id = (public.one_shot_latest_photo()->>'id')::uuid;
+select is(public.resolve_one_shot_image((select storage_path from public.one_shot_photos where created_at > clock_timestamp())),
+  null::jsonb, 'future-dated publication is not authorized');
+select ok((public.one_shot_latest_photo()->>'created_at')::timestamptz <= clock_timestamp(), 'future-dated photo is not global latest');
 
 select * from finish();
 rollback;
