@@ -1,131 +1,64 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { useTranslation } from 'react-i18next';
-import { Camera, Images, ListOrdered, MapPinned, ShoppingBag, UserRound } from 'lucide-react-native';
-import './src/i18n';
-import { supabase } from './src/lib/supabase';
-import AccountScreen from './src/screens/AccountScreen';
-import CurrentScreen from './src/screens/CurrentScreen';
-import WaitingScreen from './src/screens/WaitingScreen';
-import DatabaseScreen from './src/screens/DatabaseScreen';
-import MapScreen from './src/screens/MapScreen';
-import ShopScreen from './src/screens/ShopScreen';
-import { colors, type } from './src/theme';
-import { RegionProvider, RegionSelector } from './src/regions';
-
-const Tab = createBottomTabNavigator();
+import { supabase, supabaseConfigurationError } from './src/lib/supabase';
+import { oneShotErrorMessage, restoreOneShotSession } from './src/lib/oneShot';
+import OneShotScreen from './src/screens/OneShotScreen';
+import { colors } from './src/theme';
 
 export default function App() {
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
-  const { t } = useTranslation();
-
-  useEffect(() => {
-    async function init() {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        setUserId(session.user.id);
-      } else {
-        const { data, error } = await supabase.auth.signInAnonymously();
-        if (error) console.error('Guest sign-in error:', error);
-        setUserId(data.user?.id ?? null);
-      }
+  const [error, setError] = useState<string | null>(null);
+  const initialize = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      if (supabaseConfigurationError) throw new Error(supabaseConfigurationError);
+      const session = await restoreOneShotSession();
+      setUserId(session?.user.id ?? null);
+    } catch (failure) {
+      setError(oneShotErrorMessage(failure));
+    } finally {
       setLoading(false);
     }
+  }, []);
 
+  useEffect(() => {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUserId(session?.user.id ?? null);
     });
-
-    void init();
+    void initialize();
     return () => listener.subscription.unsubscribe();
-  }, []);
-
-  if (loading || !userId) {
-    return (
-      <View style={styles.loader}>
-        <ActivityIndicator size="large" color={colors.accent} />
-      </View>
-    );
-  }
+  }, [initialize]);
 
   return (
-    <RegionProvider>
-      <NavigationContainer>
-        <StatusBar style="light" />
-        <Tab.Navigator
-          key={userId}
-          screenOptions={{
-            sceneStyle: { backgroundColor: colors.background },
-            tabBarActiveTintColor: colors.accent,
-            tabBarInactiveTintColor: colors.textSubtle,
-            tabBarLabelStyle: styles.tabLabel,
-            tabBarStyle: styles.tabBar,
-            headerStyle: styles.header,
-            headerTitleStyle: styles.headerTitle,
-            headerTintColor: colors.text,
-            headerRight: () => <RegionSelector />,
-          }}
-        >
-        <Tab.Screen
-          name={t('tabs.current')}
-          component={CurrentScreen}
-          options={{ tabBarIcon: ({ color, size }) => <Camera color={color} size={size} /> }}
-        />
-        <Tab.Screen
-          name={t('tabs.queue')}
-          component={WaitingScreen}
-          options={{ tabBarIcon: ({ color, size }) => <ListOrdered color={color} size={size} /> }}
-        />
-        <Tab.Screen
-          name={t('tabs.database')}
-          component={DatabaseScreen}
-          options={{ tabBarIcon: ({ color, size }) => <Images color={color} size={size} /> }}
-        />
-        <Tab.Screen
-          name={t('tabs.map')}
-          component={MapScreen}
-          options={{ tabBarIcon: ({ color, size }) => <MapPinned color={color} size={size} /> }}
-        />
-        <Tab.Screen
-          name={t('tabs.shop')}
-          component={ShopScreen}
-          options={{ tabBarIcon: ({ color, size }) => <ShoppingBag color={color} size={size} /> }}
-        />
-        <Tab.Screen
-          name={t('tabs.account')}
-          component={AccountScreen}
-          options={{ tabBarIcon: ({ color, size }) => <UserRound color={color} size={size} /> }}
-        />
-        </Tab.Navigator>
-      </NavigationContainer>
-    </RegionProvider>
+    <SafeAreaProvider>
+      <StatusBar style="light" />
+      {loading || error ? (
+        <View style={styles.loader}>
+          <Text style={styles.title}>ONE SHOT · WORLDWIDE</Text>
+          {loading ? <ActivityIndicator color={colors.accent} accessibilityLabel="Loading account" /> : (
+            <>
+              <Text style={styles.text}>{error}</Text>
+              <Pressable accessibilityRole="button" style={styles.button} onPress={() => void initialize()}>
+                <Text>Retry startup</Text>
+              </Pressable>
+              {!supabaseConfigurationError && <Pressable accessibilityRole="button" style={styles.button} onPress={() => setError(null)}>
+                <Text>Browse without signing in</Text>
+              </Pressable>}
+            </>
+          )}
+        </View>
+      ) : <OneShotScreen key={userId ?? 'public'} userId={userId} />}
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  loader: {
-    flex: 1,
-    backgroundColor: colors.background,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  tabBar: {
-    height: 70,
-    paddingTop: 8,
-    paddingBottom: 10,
-    backgroundColor: colors.background,
-    borderTopColor: colors.border,
-    borderTopWidth: 2,
-  },
-  tabLabel: { fontSize: 10, fontWeight: '900' },
-  header: {
-    backgroundColor: colors.background,
-    borderBottomWidth: 2,
-    borderBottomColor: colors.border,
-  },
-  headerTitle: { color: colors.text, fontSize: type.label, fontWeight: '900' },
+  loader: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', padding: 24, gap: 20 },
+  title: { color: colors.accent, fontSize: 24, fontWeight: '900' },
+  text: { color: colors.text },
+  button: { backgroundColor: colors.accent, padding: 16, borderRadius: 6 },
 });

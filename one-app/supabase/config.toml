@@ -14,3 +14,7 @@ verify_jwt = false
 
 [functions.sponsor-self-service]
 verify_jwt = false
+
+[functions.one-shot-image]
+# Public discovery is anonymous; the handler verifies any user JWT via Auth.
+verify_jwt = false
