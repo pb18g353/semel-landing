@@ -125,8 +125,11 @@ begin
     ) then
     raise exception 'Listing or existing waiting positions changed; settlement must not proceed';
   end if;
-  update public.one_shot_entries set ticket = case when id = seller.id then buyer.ticket else seller.ticket end
-    where id in (seller.id, buyer.id);
+    insert into public.one_shot_accounts(user_id)
+      values (seller.user_id), (buyer.user_id)
+      on conflict do nothing;
+    update public.one_shot_entries set ticket = case when id = seller.id then buyer.ticket else seller.ticket end
+      where id in (seller.id, buyer.id);
   update public.one_shot_accounts set sold_at = clock_timestamp() where user_id = seller.user_id;
   update public.one_shot_accounts set bought_at = coalesce(bought_at, clock_timestamp()) where user_id = buyer.user_id;
   update public.one_shot_listings set status = 'sold', closed_at = clock_timestamp() where id = listing.id;

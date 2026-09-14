@@ -87,15 +87,19 @@ function e164(phone: string): string {
   return value;
 }
 
+export function normalizeOneShotPhone(phone: string): string {
+  return e164(phone);
+}
+
 export async function sendOneShotOtp(phone: string): Promise<void> {
-  const { error } = await withNetworkDeadline(supabase.auth.signInWithOtp({ phone: e164(phone) }));
+  const { error } = await withNetworkDeadline(supabase.auth.signInWithOtp({ phone: normalizeOneShotPhone(phone) }));
   if (error) throw error;
 }
 
 export async function verifyOneShotOtp(phone: string, token: string): Promise<void> {
   if (!/^\d{6,10}$/.test(token.trim())) throw new Error('Enter the SMS verification code.');
   const { error } = await withNetworkDeadline(supabase.auth.verifyOtp({
-    phone: e164(phone), token: token.trim(), type: 'sms',
+    phone: normalizeOneShotPhone(phone), token: token.trim(), type: 'sms',
   }));
   if (error) throw error;
 }

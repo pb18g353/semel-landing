@@ -8,7 +8,7 @@ import * as ImagePicker from 'expo-image-picker';
 import {
   acceptOneShot, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotGallery,
   getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getTimedOneShotState, getOneShotLatestPhoto, getOneShotPhoto,
-  joinOneShot, leaveOneShot, listOneShotPosition, oneShotErrorMessage,
+  joinOneShot, leaveOneShot, listOneShotPosition, normalizeOneShotPhone, oneShotErrorMessage,
   OneShotListing, OneShotPhoto, OneShotState, OneShotUploadError, publishOneShot,
   remainingSeconds, sendOneShotOtp, signInOneShotBusiness, signOutOneShot,
   uploadAndPublishOneShot, verifyOneShotOtp,
@@ -71,7 +71,7 @@ function PhotoImage({ path, large = false }: { path: string; large?: boolean }) 
       {url ? <Image source={{ uri: url }} accessibilityLabel="One-shot photograph"
         style={[styles.photo, large && styles.largePhoto]} resizeMode="contain"
         onError={() => { setUrl(null); setError('Photo link expired or unavailable. Retry to refresh it.'); }} />
-        : error ? <Text style={styles.muted}>{error}</Text>
+        : error ? <Text accessibilityRole="alert" style={styles.muted}>{error}</Text>
           : <ActivityIndicator color={colors.accent} />}
       {error && <Button title="Retry photo" onPress={() => setRetry((value) => value + 1)} />}
     </View>
@@ -111,7 +111,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
   const latestInFlight = useRef<number | null>(null);
 
   const refresh = useCallback(async () => {
-    const current = request.current;
+    const current = ++request.current;
     const work: Promise<void>[] = [];
     // Each feed has its own in-flight guard: a slow gallery must not hold up
     // subsequent queue clock updates or discovery of a new publication.
@@ -232,7 +232,6 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
     try { await work(); }
     catch (failure) { setError(oneShotErrorMessage(failure)); }
     finally {
-      request.current++;
       await latestRefresh.current();
       busyRef.current = false;
       setBusy(false);
@@ -271,7 +270,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
     setDetailError(null);
     // Only a deliberate detail opening can count a view, never list rendering.
     if (account?.eligible && !isExpired(photo)) {
-      void act(async () => { await engageOneShotPhoto(photo.id, 'view'); });
+      void engageOneShotPhoto(photo.id, 'view').finally(() => { void refresh(); });
     } else void refresh();
   }
 
@@ -405,7 +404,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           <Text style={styles.warning}>Payments and buying are DISABLED. These are provisional expressions of interest only: no price, charge, purchase, or queue transfer.</Text>
           <Text style={styles.muted}>Future purchases will swap exactly two existing waiting positions. Buyers may buy repeatedly to improve their one waiting spot, but after the first successful buy they can never sell. Approved companies may buy and publish, but can never list or sell. Selling changes your position, not your right to take your photo.</Text>
           <Button title="Buy / pay — disabled" disabled onPress={() => {}} />
-          <Button title="List my waiting position (interest only)" disabled={busy || !account?.eligible || account.sold || account.bought || account.kind === 'business' || entry?.status !== 'waiting' || listings.some((listing) => listing.is_own)}
+          <Button title="List my waiting position (interest only)" disabled={busy || !account?.eligible || account.sold || (account.kind !== 'business' && account.bought) || account.kind === 'business' || entry?.status !== 'waiting' || listings.some((listing) => listing.is_own)}
             onPress={() => void act(async () => {
               await listOneShotPosition(); setNotice('Interest listed. No payment or transfer has occurred.');
             })} />
@@ -433,7 +432,8 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
               onChangeText={(value) => { setPhone(value); setSentPhone(null); setCode(''); }}
               keyboardType="phone-pad" autoComplete="tel" editable={!busy} />
             <Button title={sentPhone ? 'Resend SMS code' : 'Send SMS code'} disabled={busy} onPress={() => void act(async () => {
-              await sendOneShotOtp(phone); setSentPhone(phone.trim()); setNotice('SMS sent. Enter the verification code.');
+              const normalizedPhone = normalizeOneShotPhone(phone);
+              await sendOneShotOtp(normalizedPhone); setSentPhone(normalizedPhone); setNotice('SMS sent. Enter the verification code.');
             })} />
             {sentPhone && <>
               <TextInput accessibilityLabel="SMS verification code" placeholder="SMS code" placeholderTextColor={colors.textSubtle}

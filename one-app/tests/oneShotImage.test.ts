@@ -8,9 +8,13 @@ const json = (value: unknown, status = 200) => new Response(JSON.stringify(value
 const request = (input: unknown = { path }, authorization?: string) => new Request('https://edge.example.invalid', {
   method: 'POST', headers: authorization ? { Authorization: authorization } : {}, body: JSON.stringify(input),
 });
-const signed = (expires: number) => json({
-  signedURL: `/object/sign/one-shot-photos/${path}?token=header.${btoa(JSON.stringify({ exp: expires / 1000 }))}.signature`,
-});
+const signed = (expires: number) => {
+  const payload = btoa(JSON.stringify({ exp: expires / 1000 }))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  return json({
+    signedURL: `/object/sign/one-shot-photos/${path}?token=header.${payload}.signature`,
+  });
+};
 const permission = (remaining = 60_000) => json({
   path, server_now: new Date(now).toISOString(), expires_at: new Date(now + remaining).toISOString(),
 });

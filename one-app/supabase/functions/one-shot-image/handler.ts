@@ -61,7 +61,9 @@ export function createImageHandler(config: Config, requestFetch: typeof fetch = 
       if (signedUrl.pathname !== `/storage/v1${expectedPath}`) throw new Error('Unexpected signing response');
       const token = signedUrl.searchParams.get('token')?.split('.')[1];
       if (!token) throw new Error('Missing signature');
-      const expiration = JSON.parse(atob(token.replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000;
+      const payload = token.replace(/-/g, '+').replace(/_/g, '/');
+      const paddedPayload = payload + '='.repeat((4 - (payload.length % 4)) % 4);
+      const expiration = JSON.parse(atob(paddedPayload)).exp * 1000;
       // Do not release a token minted too late or with a longer lifetime by Storage.
       const validForMs = Math.min(expiration, cutoff) - serverNow - (Date.now() - started);
       if (!Number.isFinite(expiration) || expiration > cutoff || validForMs <= 0) {
