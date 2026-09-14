@@ -1,9 +1,15 @@
 # ONE App - Projektfortschritt
 
-## Aktueller Stand: globaler One-Shot-Pivot – 14.09.2026
+## Aktueller Stand: globaler One-Shot-Pivot + bestätigte Handelsregeln – 14.09.2026
 
-**Im Repository implementiert und lokal getestet, NICHT produktiv migriert oder als neue APK ausgeliefert.**
+**Im Repository implementiert und lokal getestet, NICHT gemerged, NICHT produktiv migriert, NICHT als neue APK ausgeliefert.**
 Die regionalen Sponsor-/RevenueCat-Angaben weiter unten sind historische Arbeitsstaende, keine Beschreibung des jetzt aktiven Mobile-Flows.
+
+### Branch- und PR-Kontext (verifiziert)
+
+- Ausgangsbasis war **nicht `master`**, sondern `origin/copilot/ueberblick-verschaffen` mit Head `92efcdaa830b97504ffb6235be318c4dc1adab8b` (zu `master` `2ded13cf9c2b028d4345c320ed74c524dc536812`).
+- Diese Änderungen sind Folgearbeit auf dem One-Shot-Stand und inhaltlich von der offenen Draft-PR **#1** („Replace regional sponsor flow with a global one-shot queue“) abhängig.
+- Kein Merge und kein Deployment wurden in diesem Arbeitsschritt durchgeführt.
 
 ### Regeln und Umsetzung
 
@@ -20,10 +26,12 @@ Die regionalen Sponsor-/RevenueCat-Angaben weiter unten sind historische Arbeits
 ### Positionshandel: sicher vorbereitet, Bezahlung gesperrt
 
 - Wartende, berechtigte Accounts koennen ein unverbindliches Inserat erstellen und zurueckziehen. Es gibt noch keinen Preis, keine Waehrung, keine Gebuehr, keine Belastung und keinen oeffentlichen Kauf-/Tausch-Endpunkt. Der Kaufbutton ist sichtbar deaktiviert.
-- Ein spaeterer Kauf tauscht **zwei bereits existierende wartende Positionen**; der Verkaeufer verliert nicht seinen Shot. Private Nutzer und Firmen duerfen wiederholt kaufen; **nur ein erfolgreich abgeschlossener Verkauf pro Account**. Inserieren oder Stornieren alleine verbraucht diese Verkaufserlaubnis nicht.
-- `fulfill_one_shot_trade` ist nur fuer `service_role` freigegeben und durch `one_shot_payment_gate` gesperrt. Die Datenbank-Constraint verbietet in dieser Version sogar `enabled = true`; ein Env-Schalter reicht nicht. Die interne Tauschfunktion ist weder fuer Apps noch fuer `service_role` direkt erreichbar.
-- Die interne Grundlage sperrt beide existierenden Eintraege, prueft Inserat, Eigentum, unveraenderte Tickets und die einmalige Verkaufserlaubnis; sie tauscht atomar, verwirft ueberholte Inserate und ist gegen doppelte Fulfillment-Aufrufe idempotent. Es werden keine zusaetzlichen Shots oder bezahlten Erfolge simuliert.
-- Zahlungsanbieter, verbindliche Kaufzustimmung/Autorisierung, Preise/Waehrung, Gebuehren, Settlement/Refunds und weitergehende Fraud-/Mehrkontenpraevention bleiben ausdruecklich offen. Eine zukuenftige, separat gepruefte Migration und eine echte Provider-Verifikation sind Voraussetzung fuer Aktivierung.
+- Die bestätigten Regeln vom 14.09.2026 sind in `One APP/POSITIONSHANDEL.md` dokumentiert (inkl. Platz-10/Platz-500-Beispiel, Zustandsuebergaengen, Sicherheitsgrenzen und Statusmatrix).
+- Ein spaeterer Kauf tauscht **genau zwei bereits existierende wartende Positionen**; der Käufer muss hinter dem Verkäufer stehen und verbessert nur den einen eigenen wartenden Platz. Der Verkaeufer verliert nicht seinen Shot.
+- Private Nutzer duerfen insgesamt nur **einen erfolgreichen Verkauf**. Nach dem ersten erfolgreichen Kauf ist ein späterer Verkauf dauerhaft gesperrt (Kauf→Verkauf verboten, Verkauf→Kauf erlaubt). Erfolgreicher Kauf invalidiert bestehende offene Inserate des Käufers.
+- Freigegebene Firmen duerfen kaufen/veroeffentlichen, aber **nie** inserieren oder verkaufen. Unzulaessige offene Inserate werden serverseitig invalidiert.
+- `fulfill_one_shot_trade` ist weiter nur fuer `service_role` freigegeben und durch `one_shot_payment_gate` fail-closed gesperrt. Die Datenbank-Constraint verbietet in dieser Version sogar `enabled = true`; ein Env-Schalter reicht nicht.
+- Zahlungsanbieter, verbindliche Kaufzustimmung/Autorisierung, Preise, Provisionshoehe, Mindestpreis, Settlement/Refunds und weitergehende Fraud-/Mehrkontenpraevention bleiben ausdruecklich offen.
 
 ### Datenbank, Bestand und Betrieb vor einem Rollout
 
@@ -45,12 +53,12 @@ Die regionalen Sponsor-/RevenueCat-Angaben weiter unten sind historische Arbeits
 
 ### Tatsaechlich durchgefuehrte Validierung
 
-- `npm test`: **90 Tests bestanden**, einschliesslich SMS-/Firmenlogin, unveraendertem Legacy-Serviceverhalten, Deadlines, verlustfreien Publikations-Retries, deaktivierten Kaeufen und Startup-Konfiguration. Neu: unabhaengige Latest-Abfrage, Statuszeitmessung bei acht Sekunden Galerie-Latenz, Bildlink-Netzwerk-/Ablauffehler und native Edge-Handler-Tests mit gemocktem Auth/DB/Storage fuer Autorisierung, fremde/ungueltige Eingaben, Fristbegrenzung und Fail-closed-Verhalten. Die Details-Regression fuehrt die Queue-Screen-Handler mit gemockten React-Hooks aus: A bleibt offen, B wird Latest, Stimmen/Aufrufe von A werden autoritativ aktualisiert; Fehler sperren Stimmen und Unverfuegbarkeit schliesst das Detail. Kein nativer UI-Renderer wurde dabei verwendet.
-- `npm run test:db`: **3 SQL-/Mobile-Vertragstests bestanden, 1 Remote-Test bewusst uebersprungen**. Remote-Pruefung ist ausschliesslich mit `ONE_APP_RUN_REMOTE_CONTRACTS=1` opt-in und lesend; es wurde keine produktive Datenbank angesprochen.
+- `npm test`: **90 Tests bestanden**.
+- `npm run test:db`: **3 SQL-/Mobile-Vertragstests bestanden, 1 Remote-Test bewusst uebersprungen** (`ONE_APP_RUN_REMOTE_CONTRACTS=1`).
+- Gezielte Regression: `npx vitest run tests/oneShot.test.ts tests/databaseContracts.test.ts` -> **40 bestanden, 1 uebersprungen**.
 - `npx tsc --noEmit` und `git diff --check`: bestanden.
-- Saemtliche **29 Repository-Migrationen** wurden auf einer **frischen, isolierten lokalen Supabase-Postgres-17-Instanz mit den originalen Auth-/Storage-Schemas** ausgefuehrt. Anschliessend **182 pgTAP-Assertions bestanden**: 46 fortgefuehrte Legacy-/Archivvertraege und 136 One-Shot-Verhaltenspruefungen. Darunter echte RLS-Uploads mit `RETURNING`, kein Ueberschreiben/Loeschen, gesperrter direkter Storage-Lese-/Signierzugriff, Resolver-Autorisierung fuer oeffentliche Fotos/eigene Historie/Entwuerfe, Fristablauf, Zukunftsdaten, Einmaligkeit, Rollen, deduplizierte Zaehler, Tausch und deaktiviertes Fulfillment. Eine echte Benutzerpublikation nach mehr als 100 populaeren Fotos wird anonym als Latest gefunden, obwohl sie nicht in Top 100 erscheint; ihre Details erlauben verifizierte Aufrufe und Stimmen. Auch nach einer neueren Veroeffentlichung liefert die Abfrage nach Foto-ID die gespeicherten Zaehler und `has_voted`; abgelaufene fremde Details und Zukunftsdaten werden abgewiesen, eigene Historie bleibt lesbar.
-- Beim ersten Implementierungslauf scheiterte `npm run test:db:local` am fehlenden lokalen Stack und `supabase start` an Docker-internem DNS. Fuer diese Nachpruefung wurde direkt derselbe vorhandene `pg_prove`-Runner im gemeinsamen Container-Netzwerk gegen einen neu erzeugten lokalen Testcontainer verwendet; originale Auth-/Storage-Migrationen kamen aus den bereits vorhandenen Images. Lokale Bootstrap-Huerden (Migrationsrolle und Cron-Preload) wurden nur in dieser isolierten Instanz behoben. Keine neuen Testwerkzeuge oder Paketabhaengigkeiten wurden hinzugefuegt. Lokale Testcontainer und Diagnoseprotokolle wurden danach entfernt.
-- Nicht abgenommen: produktive Migration/Edge-Deployment, echter durchgaengiger Edge/Auth/Storage-HTTP-Test, native UI-/Kamera-/Galerie-Berechtigungen, echte SMS und Push-Zustellung sowie ein neuer APK-/Store-Build. Edge-Handler-Tests laufen in Vitest, nicht im deployten Deno-Gateway. Die lokale Push-Vault-Warnung ist erwartet; diese Tests senden keine echten Push-Nachrichten. Abschliessende Review-/CodeQL-Runde durch den koordinierenden Agenten bleibt ausstehend.
+- `npm run test:db:local` in dieser Session **nicht ausführbar** (lokale Supabase-DB nicht erreichbar: `ECONNREFUSED 127.0.0.1:54322`), daher keine neue pgTAP-Assertionszahl aus dieser Umsetzung.
+- Nicht abgenommen: produktive Migration/Edge-Deployment, echter durchgaengiger Edge/Auth/Storage-HTTP-Test, native UI-/Kamera-/Galerie-Berechtigungen, echte SMS- und Push-Zustellung, Store-/Provider-/Betreiberfreigaben vor Echtgeldstart.
 
 ---
 

@@ -6,7 +6,8 @@ if (existsSync('.env')) process.loadEnvFile('.env');
 describe('global database/mobile contracts', () => {
   const migration = readFileSync('supabase/migrations/20260914000000_global_one_shot.sql', 'utf8')
     + readFileSync('supabase/migrations/20260914010000_one_shot_discovery_and_signing.sql', 'utf8')
-    + readFileSync('supabase/migrations/20260914020000_one_shot_photo_details.sql', 'utf8');
+    + readFileSync('supabase/migrations/20260914020000_one_shot_photo_details.sql', 'utf8')
+    + readFileSync('supabase/migrations/20260914120000_one_shot_trade_guardrails.sql', 'utf8');
   const service = readFileSync('src/lib/oneShot.ts', 'utf8');
 
   it('implements every global mobile RPC in the additive migration', () => {
@@ -21,6 +22,9 @@ describe('global database/mobile contracts', () => {
     expect(migration).toContain("published_at + interval '24 hours'");
     expect(migration).toContain('check (enabled = false)');
     expect(migration).toContain('revoke all on all functions in schema one_shot_private');
+    expect(migration).toContain('buyer.ticket <= seller.ticket');
+    expect(migration).toContain('Approved companies can buy and publish but cannot sell');
+    expect(migration).toContain('Accounts with a successful buy cannot sell later');
   });
 
   it('keeps private phone claims and legacy source separate from public gallery data', () => {

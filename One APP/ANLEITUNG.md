@@ -7,6 +7,13 @@
 
 ---
 
+## Wichtiger Hinweis zum aktuellen One-Shot-Stand
+
+- Die verbindlichen Regeln fuer den Positionshandel (Stand 14.09.2026) stehen in `POSITIONSHANDEL.md`.
+- Der aktuelle Projektstatus inkl. Branch-/PR-Kontext und Teststand steht in `FORTSCHRITT.md`.
+
+---
+
 ## Übersicht der Phasen
 
 | Phase | Inhalt | Dauer (ca.) |

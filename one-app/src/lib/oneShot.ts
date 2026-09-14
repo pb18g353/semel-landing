@@ -9,6 +9,7 @@ export type OneShotAccount = {
   eligible: boolean;
   consumed: boolean;
   sold: boolean;
+  bought: boolean;
 };
 
 export type OneShotEntry = {

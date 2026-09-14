@@ -91,9 +91,12 @@ select is((select count(*) from public.one_shot_entries where status = 'waiting'
 select is((select count(*) from public.one_shot_entries), 4::bigint, 'swap does not insert new queue records');
 select ok((select sold_at is not null from public.one_shot_accounts where user_id = '10000000-0000-0000-0000-000000000002'), 'seller lifetime sale is consumed');
 select ok((select sold_at is null from public.one_shot_accounts where user_id = '10000000-0000-0000-0000-000000000003'), 'buying does not consume a sale');
+select ok((select bought_at is not null from public.one_shot_accounts where user_id = '10000000-0000-0000-0000-000000000003'), 'successful buying is persisted');
 select ok(not exists(select 1 from public.one_shot_listings where status = 'open'), 'both changed positions invalidate outstanding listings');
 set local role authenticated;
 select is(public.one_shot_state()->'entry'->>'position', '1', 'buyer holds the seller original position');
+select is(public.one_shot_state()->'account'->>'bought', 'true', 'buyer state exposes the persistent buy lock');
+select throws_ok('select public.list_one_shot_position()', '42501', null, 'a successful buyer cannot sell later');
 reset role;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000002', true);
 set local role authenticated;
@@ -219,6 +222,7 @@ insert into public.one_shot_business_approvals(user_id, operator_note)
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', true);
 set local role authenticated;
 select is(public.one_shot_state()->'account'->>'kind', 'business', 'only server-approved confirmed email gets company role');
+select throws_ok('select public.list_one_shot_position()', '42501', null, 'approved business accounts cannot list or sell');
 select lives_ok('select public.join_one_shot()', 'approved business joins normally');
 select lives_ok('select public.accept_one_shot()', 'approved business accepts normally');
 reset role;
@@ -329,6 +333,60 @@ select is(public.resolve_one_shot_image((select storage_path from public.one_sho
 select ok((public.one_shot_latest_photo()->>'created_at')::timestamptz <= clock_timestamp(), 'future-dated photo is not global latest');
 select is(public.one_shot_photo((select id from public.one_shot_photos where created_at > clock_timestamp())),
   null::jsonb, 'future-dated photo details are unavailable');
+
+insert into auth.users(id, phone, phone_confirmed_at, email, email_confirmed_at, is_anonymous, raw_user_meta_data) values
+  ('10000000-0000-0000-0000-000000000008', '15550000008', now(), null, null, false, '{}'),
+  ('10000000-0000-0000-0000-000000000009', '15550000009', now(), null, null, false, '{}'),
+  ('10000000-0000-0000-0000-000000000010', '15550000010', now(), null, null, false, '{}');
+insert into public.one_shot_accounts(user_id) values
+  ('10000000-0000-0000-0000-000000000008'),
+  ('10000000-0000-0000-0000-000000000009'),
+  ('10000000-0000-0000-0000-000000000010')
+on conflict do nothing;
+insert into public.one_shot_entries(id, user_id, ticket, status, created_at)
+overriding system value values
+  ('30000000-0000-0000-0000-000000000008', '10000000-0000-0000-0000-000000000008', 9002, 'waiting', clock_timestamp()),
+  ('30000000-0000-0000-0000-000000000009', '10000000-0000-0000-0000-000000000009', 9003, 'waiting', clock_timestamp()),
+  ('30000000-0000-0000-0000-000000000010', '10000000-0000-0000-0000-000000000010', 9001, 'waiting', clock_timestamp());
+insert into public.one_shot_listings(id, seller_id, entry_id, status, created_at) values
+  ('40000000-0000-0000-0000-000000000008', '10000000-0000-0000-0000-000000000008', '30000000-0000-0000-0000-000000000008', 'open', clock_timestamp());
+insert into public.one_shot_trade_authorizations(
+  id, listing_id, buyer_id, buyer_entry_id, seller_ticket, buyer_ticket, provider_reference, verified_at
+) values (
+  '50000000-0000-0000-0000-000000000008', '40000000-0000-0000-0000-000000000008',
+  '10000000-0000-0000-0000-000000000009', '30000000-0000-0000-0000-000000000009',
+  9002, 9003, 'local-sale-before-buy-fixture', clock_timestamp()
+);
+select lives_ok('select one_shot_private.swap_positions(''50000000-0000-0000-0000-000000000008'')', 'selling before buying remains allowed');
+insert into public.one_shot_listings(id, seller_id, entry_id, status, created_at) values
+  ('40000000-0000-0000-0000-000000000010', '10000000-0000-0000-0000-000000000010', '30000000-0000-0000-0000-000000000010', 'open', clock_timestamp());
+insert into public.one_shot_trade_authorizations(
+  id, listing_id, buyer_id, buyer_entry_id, seller_ticket, buyer_ticket, provider_reference, verified_at
+) values (
+  '50000000-0000-0000-0000-000000000010', '40000000-0000-0000-0000-000000000010',
+  '10000000-0000-0000-0000-000000000008', '30000000-0000-0000-0000-000000000008',
+  9001, 9003, 'local-buy-after-sale-fixture', clock_timestamp()
+);
+select lives_ok('select one_shot_private.swap_positions(''50000000-0000-0000-0000-000000000010'')', 'buying after a prior sale remains allowed');
+select ok((select sold_at is not null and bought_at is not null from public.one_shot_accounts where user_id = '10000000-0000-0000-0000-000000000008'),
+  'sale followed by buy marks both persistent limits');
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000009', true);
+set local role authenticated;
+select throws_ok('select public.list_one_shot_position()', '42501', null, 'buying first permanently blocks later selling');
+reset role;
+update auth.users set email = 'buyer9@example.invalid', email_confirmed_at = now()
+  where id = '10000000-0000-0000-0000-000000000009';
+insert into public.one_shot_business_approvals(user_id, operator_note)
+  values ('10000000-0000-0000-0000-000000000009', 'role-toggle fixture');
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000009', true);
+set local role authenticated;
+select throws_ok('select public.list_one_shot_position()', '42501', null, 'business status cannot bypass no-sell rules');
+reset role;
+delete from public.one_shot_business_approvals where user_id = '10000000-0000-0000-0000-000000000009';
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000009', true);
+set local role authenticated;
+select throws_ok('select public.list_one_shot_position()', '42501', null, 'removing company approval still cannot reset buy-based sell lock');
+reset role;
 
 select * from finish();
 rollback;

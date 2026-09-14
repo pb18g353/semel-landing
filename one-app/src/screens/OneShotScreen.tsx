@@ -403,9 +403,9 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
         {tab === 'Market' && <>
           <Text style={styles.title}>Queue interest listings</Text>
           <Text style={styles.warning}>Payments and buying are DISABLED. These are provisional expressions of interest only: no price, charge, purchase, or queue transfer.</Text>
-          <Text style={styles.muted}>Future purchases will swap two existing waiting positions, never grant an extra shot. Private users and companies may buy repeatedly; each account may sell only once. Selling changes your position, not your right to take your photo.</Text>
+          <Text style={styles.muted}>Future purchases will swap exactly two existing waiting positions. Buyers may buy repeatedly to improve their one waiting spot, but after the first successful buy they can never sell. Approved companies may buy and publish, but can never list or sell. Selling changes your position, not your right to take your photo.</Text>
           <Button title="Buy / pay — disabled" disabled onPress={() => {}} />
-          <Button title="List my waiting position (interest only)" disabled={busy || !account?.eligible || account.sold || entry?.status !== 'waiting' || listings.some((listing) => listing.is_own)}
+          <Button title="List my waiting position (interest only)" disabled={busy || !account?.eligible || account.sold || account.bought || account.kind === 'business' || entry?.status !== 'waiting' || listings.some((listing) => listing.is_own)}
             onPress={() => void act(async () => {
               await listOneShotPosition(); setNotice('Interest listed. No payment or transfer has occurred.');
             })} />
@@ -422,7 +422,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           <View style={styles.card}>
             <Text style={styles.title}>{account?.kind === 'business' ? 'Approved company' : account?.eligible ? 'Verified private account' : 'Public browsing / unapproved account'}</Text>
             <Text style={styles.muted}>{userId ? 'Signed in. Participation rights come only from the server.' : 'No sign-in is needed to browse public photos and listings.'}</Text>
-            {account && <Text style={styles.text}>Eligible: {account.eligible ? 'yes' : 'no'} · Shot consumed: {account.consumed ? 'yes' : 'no'} · Sold: {account.sold ? 'yes' : 'no'}</Text>}
+            {account && <Text style={styles.text}>Eligible: {account.eligible ? 'yes' : 'no'} · Shot consumed: {account.consumed ? 'yes' : 'no'} · Bought: {account.bought ? 'yes' : 'no'} · Sold: {account.sold ? 'yes' : 'no'}</Text>}
             {userId && <Button title="Sign out to public browsing" disabled={busy} onPress={() => void act(signOutOneShot)} />}
           </View>
           <View style={styles.card}>

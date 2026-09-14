@@ -87,10 +87,10 @@ describe('global one-shot mobile service', () => {
   });
 
   it('selling a position does not consume the photo right or block business repeat joins', () => {
-    expect(canJoinOneShot({ user_id: 'u', kind: 'private', eligible: true, consumed: false, sold: true })).toBe(true);
-    expect(canJoinOneShot({ user_id: 'u', kind: 'private', eligible: true, consumed: true, sold: false })).toBe(false);
-    expect(canJoinOneShot({ user_id: 'u', kind: 'business', eligible: true, consumed: true, sold: true })).toBe(true);
-    expect(canJoinOneShot({ user_id: 'u', kind: 'business', eligible: false, consumed: false, sold: false })).toBe(false);
+    expect(canJoinOneShot({ user_id: 'u', kind: 'private', eligible: true, consumed: false, sold: true, bought: false })).toBe(true);
+    expect(canJoinOneShot({ user_id: 'u', kind: 'private', eligible: true, consumed: true, sold: false, bought: true })).toBe(false);
+    expect(canJoinOneShot({ user_id: 'u', kind: 'business', eligible: true, consumed: true, sold: true, bought: true })).toBe(true);
+    expect(canJoinOneShot({ user_id: 'u', kind: 'business', eligible: false, consumed: false, sold: false, bought: false })).toBe(false);
     expect(canJoinOneShot(null)).toBe(false);
   });
 
@@ -267,7 +267,7 @@ describe('global one-shot mobile service', () => {
     mocks.rpc.mockImplementation(async (name: string, params?: { p_photo_id: string; p_action?: string }) => {
       if (name === 'one_shot_state') return { data: {
         server_now: new Date().toISOString(), entry: null, waiting_count: 0,
-        account: { user_id: 'viewer', kind: 'private', eligible: true, consumed: false, sold: false },
+        account: { user_id: 'viewer', kind: 'private', eligible: true, consumed: false, sold: false, bought: false },
       }, error: null };
       if (name === 'one_shot_latest_photo') return { data: { ...latest }, error: null };
       if (name === 'one_shot_photo') {
@@ -468,6 +468,8 @@ describe('global one-shot mobile service', () => {
     expect(app).not.toMatch(/RegionProvider|RegionSelector|ShopScreen|CurrentScreen|signInAnonymously|RevenueCat/);
     const screen = readFileSync(new URL('../src/screens/OneShotScreen.tsx', import.meta.url), 'utf8');
     expect(screen).toContain('Buy / pay — disabled');
+    expect(screen).toContain('after the first successful buy they can never sell');
+    expect(screen).toContain('companies may buy and publish, but can never list or sell');
     expect(screen).not.toMatch(/purchasePackage|purchaseProduct|swap_queue|buy_one_shot/);
   });
 });
