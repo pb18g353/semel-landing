@@ -111,6 +111,8 @@ export async function signOutOneShot(): Promise<void> {
 
 export const getOneShotState = () => rpc<OneShotState>('one_shot_state');
 export const getOneShotLatestPhoto = () => rpc<OneShotPhoto | null>('one_shot_latest_photo');
+export const getOneShotPhoto = (photoId: string) =>
+  rpc<OneShotPhoto | null>('one_shot_photo', { p_photo_id: photoId });
 export async function getTimedOneShotState() {
   const started = Date.now();
   const state = await getOneShotState();

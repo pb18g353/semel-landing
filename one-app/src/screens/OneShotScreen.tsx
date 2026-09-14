@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import {
   acceptOneShot, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotGallery,
-  getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getTimedOneShotState, getOneShotLatestPhoto,
+  getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getTimedOneShotState, getOneShotLatestPhoto, getOneShotPhoto,
   joinOneShot, leaveOneShot, listOneShotPosition, oneShotErrorMessage,
   OneShotListing, OneShotPhoto, OneShotState, OneShotUploadError, publishOneShot,
   remainingSeconds, sendOneShotOtp, signInOneShotBusiness, signOutOneShot,
@@ -87,6 +87,9 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
   const [latestError, setLatestError] = useState<string | null>(null);
   const [listings, setListings] = useState<OneShotListing[]>([]);
   const [detail, setDetail] = useState<OneShotPhoto | null>(null);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const detailSelection = useRef<{ id: string } | null>(null);
+  const detailInFlight = useRef<{ generation: number; selection: { id: string } } | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -134,13 +137,29 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
         if (current !== request.current) return;
         setLatestPhoto(photo);
         setLatestError(null);
-        setDetail((previous) => previous && previous.id === photo?.id ? photo : previous);
       }, (failure) => {
         if (current !== request.current) return;
         setLatestPhoto(null);
         setLatestError(oneShotErrorMessage(failure));
       }).finally(() => {
         if (latestInFlight.current === current) latestInFlight.current = null;
+      }));
+    }
+    const selection = detailSelection.current;
+    if (selection && (detailInFlight.current?.generation !== current
+      || detailInFlight.current.selection !== selection)) {
+      const flight = { generation: current, selection };
+      detailInFlight.current = flight;
+      work.push(getOneShotPhoto(selection.id).then((photo) => {
+        if (current !== request.current || detailSelection.current !== selection) return;
+        setDetail(photo);
+        setDetailError(null);
+        if (!photo) detailSelection.current = null;
+      }, (failure) => {
+        if (current !== request.current || detailSelection.current !== selection) return;
+        setDetailError(oneShotErrorMessage(failure));
+      }).finally(() => {
+        if (detailInFlight.current === flight) detailInFlight.current = null;
       }));
     }
     if (inFlight.current !== current) {
@@ -155,7 +174,6 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
         if (tab === 'Top 100' || tab === 'My photos') {
           const nextPhotos = (content ?? []) as OneShotPhoto[];
           setPhotos(nextPhotos);
-          setDetail((previous) => previous ? nextPhotos.find((photo) => photo.id === previous.id) ?? previous : null);
         }
       }, (failure) => {
         if (current !== request.current) return;
@@ -175,7 +193,9 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
     setPhotos([]);
     setLatestPhoto(null);
     setListings([]);
+    detailSelection.current = null;
     setDetail(null);
+    setDetailError(null);
     setLoading(true);
     void refresh();
     const interval = setInterval(() => void refresh(), 5_000);
@@ -212,10 +232,10 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
     try { await work(); }
     catch (failure) { setError(oneShotErrorMessage(failure)); }
     finally {
-      busyRef.current = false;
-      setBusy(false);
       request.current++;
       await latestRefresh.current();
+      busyRef.current = false;
+      setBusy(false);
     }
   }
 
@@ -246,11 +266,19 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
   }
 
   function openPhoto(photo: OneShotPhoto) {
+    detailSelection.current = { id: photo.id };
     setDetail(photo);
+    setDetailError(null);
     // Only a deliberate detail opening can count a view, never list rendering.
     if (account?.eligible && !isExpired(photo)) {
       void act(async () => { await engageOneShotPhoto(photo.id, 'view'); });
-    }
+    } else void refresh();
+  }
+
+  function closePhoto() {
+    detailSelection.current = null;
+    setDetail(null);
+    setDetailError(null);
   }
 
   function photoList() {
@@ -428,9 +456,9 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           </View>
         </>}
       </ScrollView>
-      <Modal visible={!!detail} animationType="slide" onRequestClose={() => setDetail(null)}>
+      <Modal visible={!!detail} animationType="slide" onRequestClose={closePhoto}>
         <SafeAreaView style={styles.container}><ScrollView contentContainerStyle={styles.content}>
-          <Button title="Close photo" onPress={() => setDetail(null)} />
+          <Button title="Close photo" onPress={closePhoto} />
           {detail && <>
             <Text style={styles.title}>Photo details</Text>
             {!isExpired(detail) || detail.is_own ? <PhotoImage path={detail.storage_path} large />
@@ -439,9 +467,13 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
             <Text style={styles.muted}>Published {new Date(detail.created_at).toLocaleString()}</Text>
             <Text style={styles.muted}>{isExpired(detail) ? 'Expired · voting closed' : `Voting closes ${new Date(detail.visible_until).toLocaleString()}`}</Text>
             {error && <Text accessibilityRole="alert" style={styles.warning}>{error}</Text>}
+            {detailError && <>
+              <Text accessibilityRole="alert" style={styles.warning}>{detailError}</Text>
+              <Button title="Retry photo details" onPress={() => void refresh()} />
+            </>}
             {!account?.eligible && <Text style={styles.muted}>Verify your phone or use an approved company account to record a view or vote.</Text>}
             <Button title={detail.is_own ? 'Cannot vote for your own photo' : detail.has_voted ? 'Already voted' : 'Vote once'}
-              disabled={busy || !account?.eligible || detail.is_own || detail.has_voted || isExpired(detail)}
+              disabled={busy || !!detailError || !account?.eligible || detail.is_own || detail.has_voted || isExpired(detail)}
               onPress={() => void act(async () => { await engageOneShotPhoto(detail.id, 'vote'); })} />
           </>}
         </ScrollView></SafeAreaView>

@@ -184,6 +184,9 @@ select is((public.resolve_one_shot_image((select storage_path from public.one_sh
 update public.one_shot_photos set visible_until = clock_timestamp() - interval '1 second';
 select is(jsonb_array_length(public.one_shot_gallery()), 0, 'expired photos disappear from public gallery');
 select is(public.one_shot_latest_photo(), null::jsonb, 'expired photo disappears from global latest');
+select is(public.one_shot_photo((select id from public.one_shot_photos)), null::jsonb,
+  'expired foreign photo details are unavailable');
+select is(public.one_shot_photo(gen_random_uuid()), null::jsonb, 'unknown photo details are unavailable');
 select is(public.resolve_one_shot_image((select storage_path from public.one_shot_photos)), null::jsonb, 'expired public photo cannot get a signed URL');
 select is(public.resolve_one_shot_image((select storage_path from public.one_shot_photos),
   '10000000-0000-0000-0000-000000000001'), null::jsonb, 'foreign retained history cannot get a signed URL');
@@ -196,6 +199,8 @@ select throws_ok(format('select public.engage_one_shot_photo(%L, ''vote'')', (se
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
 set local role authenticated;
 select is(jsonb_array_length(public.one_shot_my_photos()), 1, 'expired own history and counters remain accessible');
+select is(public.one_shot_photo((public.one_shot_my_photos()->0->>'id')::uuid),
+  public.one_shot_my_photos()->0, 'expired own details retain authoritative history and counters');
 reset role;
 select is((select count(*) from storage.objects where bucket_id = 'one-shot-photos'), 1::bigint, 'expiry does not delete stored photos');
 
@@ -287,18 +292,43 @@ select is(public.one_shot_latest_photo()->>'is_own', 'false', 'discovery is glob
 select is(jsonb_array_length(public.one_shot_gallery('votes')), 100, 'ranked Top 100 remains separate');
 select ok(not exists(select 1 from jsonb_array_elements(public.one_shot_gallery('votes')) photo
   where photo->>'id' = public.one_shot_latest_photo()->>'id'), 'zero-score latest is discoverable despite exclusion from popular Top 100');
+select is(public.one_shot_photo((public.one_shot_latest_photo()->>'id')::uuid),
+  public.one_shot_latest_photo(), 'anonymous details match visible latest without exposing private fields');
 select is((select count(*) from storage.objects where bucket_id = 'one-shot-photos'), 0::bigint, 'anonymous cannot directly sign any published original');
 reset role;
+select set_config('test.open_photo_id', public.one_shot_latest_photo()->>'id', true);
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006', true);
 set local role authenticated;
 select lives_ok($sql$select public.engage_one_shot_photo((public.one_shot_latest_photo()->>'id')::uuid, 'view')$sql$, 'latest detail can record a verified view');
-select lives_ok($sql$select public.engage_one_shot_photo((public.one_shot_latest_photo()->>'id')::uuid, 'vote')$sql$, 'latest detail can accept a verified vote');
+reset role;
+with entry as (
+  insert into public.one_shot_entries(user_id, status)
+    values ('10000000-0000-0000-0000-000000000004', 'completed') returning id, user_id
+)
+insert into public.one_shot_photos(entry_id, user_id, storage_path, created_at, visible_until)
+  select id, user_id, user_id::text || '/' || id::text || '.jpg',
+    clock_timestamp(), clock_timestamp() + interval '24 hours' from entry;
+set local role authenticated;
+select isnt(public.one_shot_latest_photo()->>'id', current_setting('test.open_photo_id'),
+  'current publication advances to B while A remains open');
+select lives_ok($sql$select public.engage_one_shot_photo(current_setting('test.open_photo_id')::uuid, 'vote')$sql$,
+  'previously opened A can accept a verified vote after B becomes latest');
+select is(public.one_shot_photo(current_setting('test.open_photo_id')::uuid)->>'has_voted', 'true',
+  'A detail refresh reports the committed vote independently of latest B');
+select is((public.one_shot_photo(current_setting('test.open_photo_id')::uuid)->>'votes')::int, 1,
+  'A detail refresh returns the authoritative vote count');
+select is((public.one_shot_photo(current_setting('test.open_photo_id')::uuid)->>'views')::int, 1,
+  'A detail refresh returns the authoritative view count');
+select ok(not exists(select 1 from jsonb_array_elements(public.one_shot_gallery('votes')) photo
+  where photo->>'id' = current_setting('test.open_photo_id')), 'A details refresh even outside ranked Top 100');
 reset role;
 update public.one_shot_photos set created_at = clock_timestamp() + interval '1 hour'
   where id = (public.one_shot_latest_photo()->>'id')::uuid;
 select is(public.resolve_one_shot_image((select storage_path from public.one_shot_photos where created_at > clock_timestamp())),
   null::jsonb, 'future-dated publication is not authorized');
 select ok((public.one_shot_latest_photo()->>'created_at')::timestamptz <= clock_timestamp(), 'future-dated photo is not global latest');
+select is(public.one_shot_photo((select id from public.one_shot_photos where created_at > clock_timestamp())),
+  null::jsonb, 'future-dated photo details are unavailable');
 
 select * from finish();
 rollback;

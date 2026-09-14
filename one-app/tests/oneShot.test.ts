@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
+import React from 'react';
 
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(), getSession: vi.fn(), signInWithOtp: vi.fn(), verifyOtp: vi.fn(),
@@ -8,6 +9,11 @@ const mocks = vi.hoisted(() => ({
   manipulateAsync: vi.fn(), registerForPushNotifications: vi.fn(), invoke: vi.fn(),
 }));
 
+vi.mock('react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react')>();
+  const hooks = { useState: vi.fn(), useRef: vi.fn(), useCallback: vi.fn(), useEffect: vi.fn() };
+  return { ...actual, ...hooks, default: { ...actual, ...hooks } };
+});
 vi.mock('../src/lib/supabase', () => ({
   supabase: {
     rpc: mocks.rpc,
@@ -26,11 +32,20 @@ vi.mock('expo-image-manipulator', () => ({
 vi.mock('../src/lib/notifications', () => ({
   registerForPushNotifications: mocks.registerForPushNotifications,
 }));
+vi.mock('react-native', () => ({
+  ActivityIndicator: 'ActivityIndicator', Image: 'Image', Modal: 'Modal', Pressable: 'Pressable',
+  RefreshControl: 'RefreshControl', ScrollView: 'ScrollView', Text: 'Text', TextInput: 'TextInput',
+  View: 'View', StyleSheet: { create: (styles: unknown) => styles },
+  AppState: { addEventListener: () => ({ remove: () => {} }) },
+}));
+vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));
+vi.mock('expo-image-picker', () => ({}));
+import OneShotScreen from '../src/screens/OneShotScreen';
 
 import {
   acceptOneShot, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotGallery,
-  getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getOneShotState, getOneShotLatestPhoto, getTimedOneShotState,
-  joinOneShot, leaveOneShot, listOneShotPosition, OneShotEntry, publishOneShot,
+  getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getOneShotState, getOneShotLatestPhoto, getTimedOneShotState, getOneShotPhoto,
+  joinOneShot, leaveOneShot, listOneShotPosition, OneShotEntry, OneShotPhoto, publishOneShot,
   remainingSeconds, restoreOneShotSession, sendOneShotOtp, signInOneShotBusiness,
   signOutOneShot, uploadAndPublishOneShot, verifyOneShotOtp,
 } from '../src/lib/oneShot';
@@ -191,6 +206,116 @@ describe('global one-shot mobile service', () => {
     ]);
     mocks.rpc.mockResolvedValue({ data: null, error: new Error('Cannot vote for own photo') });
     await expect(engageOneShotPhoto('photo-1', 'vote')).rejects.toThrow('Cannot vote for own photo');
+  });
+
+  it('reads authoritative details by ID and preserves unavailable/error responses', async () => {
+    expect(await getOneShotPhoto('photo-a')).toBeNull();
+    expect(mocks.rpc).toHaveBeenLastCalledWith('one_shot_photo', { p_photo_id: 'photo-a' });
+    mocks.rpc.mockResolvedValue({ data: null, error: new Error('Offline') });
+    await expect(getOneShotPhoto('photo-a')).rejects.toThrow('Offline');
+  });
+
+  it('refreshes open Queue photo A after latest advances to B, including votes, errors and expiry', async () => {
+    vi.useFakeTimers();
+    // Drive the screen's hooks and event handlers without requiring a native renderer.
+    const slots: unknown[] = [];
+    let cursor = 0;
+    let mounting = true;
+    const effects: React.EffectCallback[] = [];
+    const cleanups: (() => void)[] = [];
+    vi.mocked(React.useState).mockImplementation((initial?: unknown): [unknown, React.Dispatch<unknown>] => {
+      const index = cursor++;
+      if (mounting) slots[index] = initial;
+      return [slots[index], (value: unknown) => {
+        slots[index] = typeof value === 'function' ? value(slots[index]) : value;
+      }];
+    });
+    vi.mocked(React.useRef).mockImplementation((initial: unknown) => {
+      const index = cursor++;
+      if (mounting) slots[index] = { current: initial };
+      return slots[index] as React.RefObject<unknown>;
+    });
+    vi.mocked(React.useCallback).mockImplementation((callback) => callback);
+    vi.mocked(React.useEffect).mockImplementation((effect) => {
+      if (mounting) effects.push(effect);
+    });
+    const render = () => { cursor = 0; return OneShotScreen({ userId: 'viewer' }); };
+    type Node = { props?: { title?: string; disabled?: boolean; onPress?: () => void; children?: unknown } };
+    const nodes = (tree: unknown): Node[] => {
+      if (Array.isArray(tree)) return tree.flatMap(nodes);
+      if (!tree || typeof tree !== 'object') return [];
+      const node = tree as Node;
+      return [node, ...nodes(node.props?.children)];
+    };
+    const button = (title: string) => {
+      const node = nodes(render()).find((node) => node.props?.title === title);
+      expect(node, `button ${title}`).toBeDefined();
+      return node!.props!;
+    };
+    const text = (tree: unknown): string => Array.isArray(tree) ? tree.map(text).join('')
+      : tree && typeof tree === 'object' ? text((tree as Node).props?.children)
+        : typeof tree === 'string' || typeof tree === 'number' ? String(tree) : '';
+    const a: OneShotPhoto = {
+      id: 'photo-a', storage_path: 'a.jpg', created_at: new Date().toISOString(),
+      visible_until: new Date(Date.now() + 86_400_000).toISOString(),
+      votes: 0, views: 0, is_own: false, has_voted: false,
+    };
+    const b = { ...a, id: 'photo-b', storage_path: 'b.jpg' };
+    let latest = a;
+    let available = true;
+    let offline = false;
+    mocks.rpc.mockImplementation(async (name: string, params?: { p_photo_id: string; p_action?: string }) => {
+      if (name === 'one_shot_state') return { data: {
+        server_now: new Date().toISOString(), entry: null, waiting_count: 0,
+        account: { user_id: 'viewer', kind: 'private', eligible: true, consumed: false, sold: false },
+      }, error: null };
+      if (name === 'one_shot_latest_photo') return { data: { ...latest }, error: null };
+      if (name === 'one_shot_photo') {
+        expect(params?.p_photo_id).toBe('photo-a');
+        return { data: available ? { ...a } : null, error: offline ? new Error('Offline details') : null };
+      }
+      if (name === 'engage_one_shot_photo') {
+        expect(params?.p_photo_id).toBe('photo-a');
+        if (params?.p_action === 'vote') { a.votes = 7; a.has_voted = true; }
+        else a.views = 12;
+        return { data: null, error: null };
+      }
+      throw new Error(`Unexpected RPC ${name}`);
+    });
+    try {
+      render();
+      mounting = false;
+      for (const effect of effects) {
+        const cleanup = effect();
+        if (cleanup) cleanups.push(cleanup);
+      }
+      await vi.advanceTimersByTimeAsync(0);
+      button('Open latest photo details').onPress!();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(text(render())).toContain('0 votes · 12 views');
+      latest = b;
+      await vi.advanceTimersByTimeAsync(5_000);
+      button('Vote once').onPress!();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(button('Already voted').disabled).toBe(true);
+      expect(text(render())).toContain('7 votes · 12 views');
+      expect(mocks.rpc.mock.calls.some(([name]) => name === 'one_shot_gallery')).toBe(false);
+      offline = true;
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(text(render())).toContain('Offline details');
+      expect(button('Already voted').disabled).toBe(true);
+      offline = false;
+      button('Retry photo details').onPress!();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(text(render())).not.toContain('Offline details');
+      available = false;
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(text(render())).not.toContain('Photo details');
+    } finally {
+      cleanups.forEach((cleanup) => cleanup());
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    }
   });
 
   it('retrieves private history and lists interest without any buyer/payment/swap call', async () => {
