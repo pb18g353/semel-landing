@@ -1,0 +1,188 @@
+import * as ImageManipulator from 'expo-image-manipulator';
+import { decode } from 'base64-arraybuffer';
+import { supabase } from './supabase';
+import { registerForPushNotifications } from './notifications';
+
+export type OneShotAccount = {
+  user_id: string;
+  kind: 'private' | 'business';
+  eligible: boolean;
+  consumed: boolean;
+  sold: boolean;
+};
+
+export type OneShotEntry = {
+  id: string;
+  status: 'waiting' | 'offered' | 'active';
+  position: number | null;
+  offered_until: string | null;
+  deadline: string | null;
+};
+
+export type OneShotState = {
+  server_now: string;
+  account: OneShotAccount | null;
+  entry: OneShotEntry | null;
+  waiting_count: number;
+};
+
+export type OneShotPhoto = {
+  id: string;
+  storage_path: string;
+  created_at: string;
+  visible_until: string;
+  votes: number;
+  views: number;
+  is_own: boolean;
+  has_voted: boolean;
+};
+
+export type OneShotListing = {
+  id: string;
+  position: number;
+  is_own: boolean;
+  created_at: string;
+};
+
+async function rpc<T>(name: string, params?: Record<string, unknown>): Promise<T> {
+  const { data, error } = params
+    ? await supabase.rpc(name, params)
+    : await supabase.rpc(name);
+  if (error) throw error;
+  return data as T;
+}
+
+export async function restoreOneShotSession() {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  return data.session;
+}
+
+function e164(phone: string): string {
+  const value = phone.trim();
+  if (!/^\+[1-9]\d{7,14}$/.test(value)) {
+    throw new Error('Enter your phone in international E.164 format, for example +491701234567.');
+  }
+  return value;
+}
+
+export async function sendOneShotOtp(phone: string): Promise<void> {
+  const { error } = await supabase.auth.signInWithOtp({ phone: e164(phone) });
+  if (error) throw error;
+}
+
+export async function verifyOneShotOtp(phone: string, token: string): Promise<void> {
+  if (!/^\d{6,10}$/.test(token.trim())) throw new Error('Enter the SMS verification code.');
+  const { error } = await supabase.auth.verifyOtp({
+    phone: e164(phone), token: token.trim(), type: 'sms',
+  });
+  if (error) throw error;
+}
+
+export async function signInOneShotBusiness(email: string, password: string): Promise<void> {
+  const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+  if (error) throw error;
+}
+
+export async function signOutOneShot(): Promise<void> {
+  const { error } = await supabase.auth.signOut({ scope: 'local' });
+  if (error) throw error;
+}
+
+export const getOneShotState = () => rpc<OneShotState>('one_shot_state');
+export const leaveOneShot = () => rpc<void>('leave_one_shot');
+export const acceptOneShot = () => rpc<void>('accept_one_shot');
+export const getOneShotHistory = () => rpc<OneShotPhoto[]>('one_shot_my_photos');
+export const getOneShotMarket = () => rpc<OneShotListing[]>('one_shot_market');
+export const listOneShotPosition = () => rpc<string>('list_one_shot_position');
+export const cancelOneShotListing = () => rpc<void>('cancel_one_shot_listing');
+
+export async function joinOneShot(): Promise<{ notificationWarning: string | null }> {
+  // State initializes the verified account before push-token registration.
+  await getOneShotState();
+  let notificationWarning: string | null = null;
+  try {
+    if (!await registerForPushNotifications()) throw new Error('Push unavailable');
+  } catch {
+    notificationWarning = 'Push notifications are unavailable. Keep checking the queue: missing the five-minute offer consumes your shot.';
+  }
+  await rpc<void>('join_one_shot');
+  return { notificationWarning };
+}
+
+export function getOneShotGallery(sort: 'votes' | 'views') {
+  if (sort !== 'votes' && sort !== 'views') throw new Error('Unsupported gallery sort');
+  return rpc<OneShotPhoto[]>('one_shot_gallery', { p_sort: sort });
+}
+
+export function engageOneShotPhoto(photoId: string, action: 'view' | 'vote') {
+  if (action !== 'view' && action !== 'vote') throw new Error('Unsupported photo action');
+  return rpc<void>('engage_one_shot_photo', { p_photo_id: photoId, p_action: action });
+}
+
+export function remainingSeconds(until: string | null, now = Date.now(), serverOffset = 0): number {
+  if (!until) return 0;
+  const deadline = Date.parse(until);
+  if (!Number.isFinite(deadline) || !Number.isFinite(now) || !Number.isFinite(serverOffset)) return 0;
+  return Math.max(0, Math.ceil((deadline - now - serverOffset) / 1000));
+}
+
+export function publishOneShot(entryId: string): Promise<string> {
+  return rpc<string>('publish_one_shot', { p_entry_id: entryId });
+}
+
+export class OneShotUploadError extends Error {
+  constructor(message: string, public readonly stage: 'prepare' | 'upload' | 'publish') {
+    super(message);
+    this.name = 'OneShotUploadError';
+  }
+}
+
+export function oneShotErrorMessage(error: unknown): string {
+  return typeof error === 'object' && error !== null && 'message' in error
+    ? String(error.message)
+    : 'Something went wrong. Please retry.';
+}
+
+export async function uploadAndPublishOneShot(
+  uri: string, userId: string, entry: OneShotEntry, serverOffset = 0,
+): Promise<string> {
+  const assertActive = () => {
+    if (entry.status !== 'active' || remainingSeconds(entry.deadline, Date.now(), serverOffset) === 0) {
+      throw new OneShotUploadError('Your 60 seconds have ended. Refresh the queue to see the outcome.', 'prepare');
+    }
+  };
+  assertActive();
+  let base64: string;
+  try {
+    const image = await ImageManipulator.manipulateAsync(
+      uri, [{ resize: { width: 1080 } }],
+      { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+    );
+    if (!image.base64) throw new Error('Could not prepare this photo. Please choose another image.');
+    base64 = image.base64;
+  } catch (error) {
+    throw new OneShotUploadError(oneShotErrorMessage(error), 'prepare');
+  }
+  assertActive();
+  try {
+    const { error } = await supabase.storage.from('one-shot-photos')
+      .upload(`${userId}/${entry.id}.jpg`, decode(base64), { contentType: 'image/jpeg', upsert: false });
+    if (error) throw error;
+  } catch (error) {
+    // A lost response may hide a successful upload; never delete or overwrite it.
+    throw new OneShotUploadError(oneShotErrorMessage(error), 'upload');
+  }
+  try {
+    return await publishOneShot(entry.id);
+  } catch (error) {
+    throw new OneShotUploadError(oneShotErrorMessage(error), 'publish');
+  }
+}
+
+export async function getOneShotPhotoUrl(path: string): Promise<string> {
+  const { data, error } = await supabase.storage.from('one-shot-photos').createSignedUrl(path, 60);
+  if (error) throw error;
+  if (!data?.signedUrl) throw new Error('Photo is no longer available. Refresh to try again.');
+  return data.signedUrl;
+}

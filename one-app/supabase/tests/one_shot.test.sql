@@ -1,0 +1,226 @@
+begin;
+select no_plan();
+
+select ok(
+  (select bool_and(value::boolean) from jsonb_each_text(public.check_one_shot_database_contracts())),
+  'all global one-shot database contracts hold'
+);
+select ok(not has_function_privilege('anon', 'public.join_one_shot()', 'execute'), 'anonymous role cannot join');
+select ok(not has_function_privilege('authenticated', 'public.fulfill_one_shot_trade(uuid)', 'execute'), 'clients cannot fulfill a trade');
+select ok(not has_function_privilege('service_role', 'one_shot_private.swap_positions(uuid)', 'execute'), 'service callers cannot bypass the payment gate');
+select ok(not has_table_privilege('authenticated', 'public.one_shot_accounts', 'update'), 'clients cannot reset consumed/sold flags');
+select ok(not has_table_privilege('authenticated', 'public.one_shot_entries', 'update'), 'clients cannot edit tickets or deadlines');
+select ok(not has_table_privilege('authenticated', 'public.one_shot_photos', 'update'), 'clients cannot edit engagement counters');
+select ok(not has_table_privilege('authenticated', 'public.one_shot_business_approvals', 'insert'), 'business approval cannot be self-assigned');
+select throws_ok('update public.one_shot_payment_gate set enabled = true', '23514', null, 'this release cannot enable payments via configuration');
+
+insert into auth.users(id, phone, phone_confirmed_at, email, email_confirmed_at, is_anonymous, raw_user_meta_data) values
+  ('10000000-0000-0000-0000-000000000001', '15550000001', now(), null, null, false, '{}'),
+  ('10000000-0000-0000-0000-000000000002', '15550000002', now(), null, null, false, '{}'),
+  ('10000000-0000-0000-0000-000000000003', '15550000003', now(), null, null, false, '{}'),
+  ('10000000-0000-0000-0000-000000000004', null, null, 'business@example.invalid', now(), false, '{"kind":"business","approved":true}'),
+  ('10000000-0000-0000-0000-000000000005', null, null, null, null, true, '{}'),
+  ('10000000-0000-0000-0000-000000000006', '15550000006', null, null, null, false, '{}');
+
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000005', true);
+set local role authenticated;
+select throws_ok('select public.join_one_shot()', '42501', null, 'anonymous auth sessions cannot join');
+select throws_ok('select public.engage_one_shot_photo(gen_random_uuid(), ''vote'')', '42501', null, 'anonymous sessions cannot vote');
+reset role;
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006', true);
+set local role authenticated;
+select throws_ok('select public.join_one_shot()', '42501', null, 'an unconfirmed phone cannot join');
+reset role;
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', true);
+set local role authenticated;
+select is(public.one_shot_state()->'account'->>'eligible', 'false', 'email and user metadata do not confer company eligibility');
+select throws_ok('select public.join_one_shot()', '42501', null, 'unapproved company login cannot join');
+select throws_ok('select public.join_queue(''bern'')', '42501', null, 'old regional RPC is actually denied');
+select throws_ok('select public.redeem_purchase(''skip_top'', ''bern'')', '42501', null, 'old purchased skip is actually denied');
+reset role;
+
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
+set local role authenticated;
+select lives_ok('select public.join_one_shot()', 'verified private user joins');
+select is(public.one_shot_state()->'entry'->>'status', 'offered', 'empty global queue offers the first turn');
+select is(public.one_shot_state()->'account'->>'consumed', 'true', 'shot is consumed at notification, not only publication');
+select lives_ok('select public.join_one_shot()', 'join retries do not create extra entries');
+select throws_ok('select public.list_one_shot_position()', 'P0001', null, 'an offered turn cannot be listed');
+reset role;
+select is((select count(*) from public.one_shot_entries), 1::bigint, 'join retry retains exactly one entry');
+select ok(exists(select 1 from public.push_outbox where user_id = '10000000-0000-0000-0000-000000000001' and expires_at > clock_timestamp()), 'notification uses the existing expiring outbox');
+
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000002', true);
+set local role authenticated;
+select lives_ok('select public.join_one_shot()', 'second user joins the same queue');
+select is(public.one_shot_state()->'entry'->>'position', '1', 'first waiting position is shown');
+select lives_ok('select public.list_one_shot_position()', 'waiting position can be listed without a payment');
+select lives_ok('select public.list_one_shot_position()', 'listing is idempotent');
+reset role;
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
+set local role authenticated;
+select lives_ok('select public.join_one_shot()', 'third user joins the same queue');
+select is(public.one_shot_state()->'entry'->>'position', '2', 'second waiting position is shown');
+select lives_ok('select public.leave_one_shot()', 'waiting cancellation is permitted');
+select is(public.one_shot_state()->'account'->>'consumed', 'false', 'leaving before an offer preserves the shot');
+select lives_ok('select public.join_one_shot()', 'unoffered private user can rejoin');
+select lives_ok('select public.list_one_shot_position()', 'buyer may have a preexisting listing');
+reset role;
+select is((select count(*) from public.one_shot_listings where status = 'open'), 2::bigint, 'no duplicate open listings');
+select ok(not (public.one_shot_market()::text like '%1555000%'), 'market responses contain no phone numbers');
+
+insert into public.one_shot_trade_authorizations(
+  id, listing_id, buyer_id, buyer_entry_id, seller_ticket, buyer_ticket, provider_reference, verified_at
+)
+select '20000000-0000-0000-0000-000000000001', l.id, b.user_id, b.id, s.ticket, b.ticket, 'local-pgtap-fixture-only', now()
+from public.one_shot_listings l join public.one_shot_entries s on s.id = l.entry_id
+cross join public.one_shot_entries b
+where l.seller_id = '10000000-0000-0000-0000-000000000002' and l.status = 'open'
+  and b.user_id = '10000000-0000-0000-0000-000000000003' and b.status = 'waiting';
+set local role service_role;
+select throws_ok('select public.fulfill_one_shot_trade(''20000000-0000-0000-0000-000000000001'')', '42501', null, 'even privileged fulfillment remains disabled without payment integration');
+reset role;
+select is((select count(*) from public.one_shot_trade_authorizations where fulfilled_at is not null), 0::bigint, 'disabled fulfillment creates no successful trade');
+-- Test the isolated invariant as the migration owner, not as an application/payment caller.
+select lives_ok('select one_shot_private.swap_positions(''20000000-0000-0000-0000-000000000001'')', 'internal foundation swaps existing waiting tickets atomically');
+select lives_ok('select one_shot_private.swap_positions(''20000000-0000-0000-0000-000000000001'')', 'internal fulfillment retry is idempotent');
+select is((select count(*) from public.one_shot_entries where status = 'waiting'), 2::bigint, 'swap creates no extra waiting entry or shot');
+select is((select count(*) from public.one_shot_entries), 4::bigint, 'swap does not insert new queue records');
+select ok((select sold_at is not null from public.one_shot_accounts where user_id = '10000000-0000-0000-0000-000000000002'), 'seller lifetime sale is consumed');
+select ok((select sold_at is null from public.one_shot_accounts where user_id = '10000000-0000-0000-0000-000000000003'), 'buying does not consume a sale');
+select ok(not exists(select 1 from public.one_shot_listings where status = 'open'), 'both changed positions invalidate outstanding listings');
+set local role authenticated;
+select is(public.one_shot_state()->'entry'->>'position', '1', 'buyer holds the seller original position');
+reset role;
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000002', true);
+set local role authenticated;
+select is(public.one_shot_state()->'entry'->>'position', '2', 'seller holds the buyer original position');
+select throws_ok('select public.list_one_shot_position()', '42501', null, 'a seller cannot sell a second time');
+reset role;
+
+update public.one_shot_entries set offered_until = clock_timestamp() - interval '1 second' where status = 'offered';
+select lives_ok('select public.process_queue_timeouts()', 'cron advances without a connected client');
+select is((select status from public.one_shot_entries where user_id = '10000000-0000-0000-0000-000000000001'), 'expired', 'missed notification expires');
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
+set local role authenticated;
+select throws_ok('select public.join_one_shot()', '42501', null, 'missed notification never restores the lifetime shot');
+reset role;
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
+set local role authenticated;
+select lives_ok('select public.accept_one_shot()', 'next user accepts the offer');
+select lives_ok('select public.accept_one_shot()', 'accept retry cannot extend the timer');
+reset role;
+select ok((select deadline <= clock_timestamp() + interval '60 seconds' and deadline > clock_timestamp() + interval '55 seconds'
+  from public.one_shot_entries where status = 'active'), 'capture/upload deadline is 60 server seconds');
+select throws_ok($sql$insert into public.one_shot_entries(user_id, status, offered_until)
+  values ('10000000-0000-0000-0000-000000000001', 'offered', now() + interval '1 minute')$sql$,
+  '23505', null, 'database uniqueness forbids overlapping offered/active turns');
+set local role authenticated;
+select is(public.one_shot_can_upload('wrong/file.jpg'), false, 'upload path must match user and active entry');
+select throws_ok($sql$insert into storage.objects(bucket_id, name) values ('photos', auth.uid()::text || '/legacy.jpg')$sql$,
+  '42501', null, 'legacy bucket no longer accepts uploads');
+select lives_ok($sql$insert into storage.objects(bucket_id, name)
+  values ('one-shot-photos', auth.uid()::text || '/' || (public.one_shot_state()->'entry'->>'id') || '.jpg')$sql$,
+  'valid immutable storage insert requires the active deadline');
+select lives_ok($sql$select public.publish_one_shot((public.one_shot_state()->'entry'->>'id')::uuid)$sql$, 'active uploaded photo publishes');
+reset role;
+select is((select count(*) from public.one_shot_photos), 1::bigint, 'exactly one photo was published');
+select ok((select visible_until = created_at + interval '24 hours' from public.one_shot_photos), 'gallery/voting lifetime is exactly 24 hours');
+select is((select status from public.one_shot_entries where user_id = '10000000-0000-0000-0000-000000000002'), 'offered', 'publication immediately advances queue instead of blocking 24 hours');
+select lives_ok(format('select public.publish_one_shot(%L)', (select entry_id from public.one_shot_photos)), 'lost publication response can be retried idempotently');
+set local role authenticated;
+select throws_ok('select public.join_one_shot()', '42501', null, 'successful private publication also exhausts the shot');
+select throws_ok($sql$select public.engage_one_shot_photo((public.one_shot_gallery()->0->>'id')::uuid, 'vote')$sql$,
+  '42501', null, 'self-voting is forbidden');
+select lives_ok($sql$select public.engage_one_shot_photo((public.one_shot_gallery()->0->>'id')::uuid, 'view')$sql$, 'own view is a harmless no-op');
+reset role;
+select is((select views from public.one_shot_photos), 0::bigint, 'own views cannot inflate counters');
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
+set local role authenticated;
+select lives_ok($sql$select public.engage_one_shot_photo((public.one_shot_gallery()->0->>'id')::uuid, 'view')$sql$, 'verified viewer can register a view');
+select lives_ok($sql$select public.engage_one_shot_photo((public.one_shot_gallery()->0->>'id')::uuid, 'view')$sql$, 'repeat view is idempotent');
+select lives_ok($sql$select public.engage_one_shot_photo((public.one_shot_gallery()->0->>'id')::uuid, 'vote')$sql$, 'verified viewer can vote');
+select lives_ok($sql$select public.engage_one_shot_photo((public.one_shot_gallery()->0->>'id')::uuid, 'vote')$sql$, 'repeat vote is idempotent');
+reset role;
+select is((select views from public.one_shot_photos), 1::bigint, 'one account contributes only one view');
+select is((select votes from public.one_shot_photos), 1::bigint, 'one account contributes only one vote');
+select ok(not (public.one_shot_gallery()::text like '%1555000%'), 'gallery never exposes a phone');
+update public.one_shot_photos set visible_until = clock_timestamp() - interval '1 second';
+select is(jsonb_array_length(public.one_shot_gallery()), 0, 'expired photos disappear from public gallery');
+select throws_ok(format('select public.engage_one_shot_photo(%L, ''vote'')', (select id from public.one_shot_photos)), 'P0001', null, 'expired photo cannot be voted on');
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
+set local role authenticated;
+select is(jsonb_array_length(public.one_shot_my_photos()), 1, 'expired own history and counters remain accessible');
+reset role;
+select is((select count(*) from storage.objects where bucket_id = 'one-shot-photos'), 1::bigint, 'expiry does not delete stored photos');
+
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000002', true);
+select public.accept_one_shot();
+update public.one_shot_entries set deadline = clock_timestamp() - interval '1 second' where status = 'active';
+select is(public.one_shot_can_upload('10000000-0000-0000-0000-000000000002/' ||
+  (select id::text from public.one_shot_entries where status = 'active') || '.jpg'), false, 'server refuses uploads after sixty seconds');
+select throws_ok(format('select public.publish_one_shot(%L)', (select id from public.one_shot_entries where status = 'active')),
+  'P0001', null, 'late publication is rejected even if cron has not run');
+select public.process_queue_timeouts();
+select throws_ok('select public.join_one_shot()', '42501', null, 'missed active slot also consumes the shot');
+
+insert into public.one_shot_business_approvals(user_id, operator_note)
+  values ('10000000-0000-0000-0000-000000000004', 'pgTAP operator approval fixture');
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', true);
+set local role authenticated;
+select is(public.one_shot_state()->'account'->>'kind', 'business', 'only server-approved confirmed email gets company role');
+select lives_ok('select public.join_one_shot()', 'approved business joins normally');
+select lives_ok('select public.accept_one_shot()', 'approved business accepts normally');
+reset role;
+insert into storage.objects(bucket_id, name)
+  select 'one-shot-photos', user_id::text || '/' || id::text || '.jpg' from public.one_shot_entries where status = 'active';
+select public.publish_one_shot((public.one_shot_state()->'entry'->>'id')::uuid);
+select lives_ok('select public.join_one_shot()', 'approved business may publish repeatedly');
+update public.one_shot_entries set offered_until = clock_timestamp() - interval '1 second' where status = 'offered';
+select public.process_queue_timeouts();
+select lives_ok('select public.join_one_shot()', 'business may rejoin after a missed turn too');
+update auth.users set phone_confirmed_at = now() where id = '10000000-0000-0000-0000-000000000006';
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006', true);
+select public.join_one_shot();
+update public.one_shot_entries set offered_until = clock_timestamp() - interval '1 second' where status = 'offered';
+select public.process_queue_timeouts();
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', true);
+select public.join_one_shot();
+select is(public.one_shot_state()->'entry'->>'status', 'waiting', 'company cannot skip a private user already offered the global turn');
+delete from public.one_shot_business_approvals where user_id = '10000000-0000-0000-0000-000000000004';
+select is(public.one_shot_state()->'account'->>'eligible', 'false', 'operator can withdraw business eligibility');
+
+delete from auth.users where id = '10000000-0000-0000-0000-000000000001';
+select ok(exists(select 1 from public.one_shot_accounts where user_id = '10000000-0000-0000-0000-000000000001' and consumed_at is not null), 'auth deletion does not erase lifetime consumption');
+insert into auth.users(id, phone, phone_confirmed_at, is_anonymous)
+  values ('10000000-0000-0000-0000-000000000007', '15550000001', now(), false);
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000007', true);
+select throws_ok('select public.join_one_shot()', '42501', null, 'recreating an account with the same phone does not reset a shot');
+
+-- Exercise top-100 ordering and actual per-account server quotas on isolated fixture history.
+with entries as (
+  insert into public.one_shot_entries(user_id, status)
+    select '10000000-0000-0000-0000-000000000002', 'completed' from generate_series(1, 105)
+    returning id, user_id, ticket
+)
+insert into public.one_shot_photos(entry_id, user_id, storage_path, votes, views)
+  select id, user_id, user_id::text || '/' || id::text || '.jpg', ticket, 10000 - ticket from entries;
+select is(jsonb_array_length(public.one_shot_gallery('votes')), 100, 'gallery returns at most 100 photos');
+select is((public.one_shot_gallery('votes')->0->>'votes')::bigint,
+  (select max(votes) from public.one_shot_photos where visible_until > now()), 'vote sort returns highest votes first');
+select is((public.one_shot_gallery('views')->0->>'views')::bigint,
+  (select max(views) from public.one_shot_photos where visible_until > now()), 'view sort returns highest views first');
+select throws_ok('select public.one_shot_gallery(''invalid'')', 'P0001', null, 'invalid sort is rejected');
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
+select public.engage_one_shot_photo(id, 'vote') from public.one_shot_photos
+  where user_id = '10000000-0000-0000-0000-000000000002' order by id limit 30;
+select throws_ok(format('select public.engage_one_shot_photo(%L, ''vote'')', (
+  select id from public.one_shot_photos where user_id = '10000000-0000-0000-0000-000000000002'
+    and id not in (select photo_id from public.one_shot_engagements where user_id = auth.uid() and action = 'vote') limit 1
+)), 'P0001', null, 'server caps new votes at 30 per minute');
+select lives_ok(format('select public.engage_one_shot_photo(%L, ''vote'')', (
+  select photo_id from public.one_shot_engagements where user_id = auth.uid() and action = 'vote' limit 1
+)), 'idempotent retry still works after reaching the quota');
+
+select * from finish();
+rollback;

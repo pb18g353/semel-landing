@@ -1,0 +1,271 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+
+const mocks = vi.hoisted(() => ({
+  rpc: vi.fn(), getSession: vi.fn(), signInWithOtp: vi.fn(), verifyOtp: vi.fn(),
+  signInWithPassword: vi.fn(), signOut: vi.fn(), signInAnonymously: vi.fn(),
+  from: vi.fn(), upload: vi.fn(), createSignedUrl: vi.fn(), remove: vi.fn(),
+  manipulateAsync: vi.fn(), registerForPushNotifications: vi.fn(),
+}));
+
+vi.mock('../src/lib/supabase', () => ({
+  supabase: {
+    rpc: mocks.rpc,
+    auth: {
+      getSession: mocks.getSession, signInWithOtp: mocks.signInWithOtp,
+      verifyOtp: mocks.verifyOtp, signInWithPassword: mocks.signInWithPassword,
+      signOut: mocks.signOut, signInAnonymously: mocks.signInAnonymously,
+    },
+    storage: { from: mocks.from },
+  },
+}));
+vi.mock('expo-image-manipulator', () => ({
+  manipulateAsync: mocks.manipulateAsync, SaveFormat: { JPEG: 'jpeg' },
+}));
+vi.mock('../src/lib/notifications', () => ({
+  registerForPushNotifications: mocks.registerForPushNotifications,
+}));
+
+import {
+  acceptOneShot, cancelOneShotListing, engageOneShotPhoto, getOneShotGallery,
+  getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getOneShotState,
+  joinOneShot, leaveOneShot, listOneShotPosition, OneShotEntry, publishOneShot,
+  remainingSeconds, restoreOneShotSession, sendOneShotOtp, signInOneShotBusiness,
+  signOutOneShot, uploadAndPublishOneShot, verifyOneShotOtp,
+} from '../src/lib/oneShot';
+
+const activeEntry: OneShotEntry = {
+  id: 'entry-1', status: 'active', position: null, offered_until: null,
+  deadline: '2099-01-01T00:01:00.000Z',
+};
+
+describe('global one-shot mobile service', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.rpc.mockResolvedValue({ data: null, error: null });
+    mocks.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    mocks.signInWithOtp.mockResolvedValue({ error: null });
+    mocks.verifyOtp.mockResolvedValue({ error: null });
+    mocks.signInWithPassword.mockResolvedValue({ error: null });
+    mocks.signOut.mockResolvedValue({ error: null });
+    mocks.from.mockReturnValue({
+      upload: mocks.upload, createSignedUrl: mocks.createSignedUrl, remove: mocks.remove,
+    });
+    mocks.upload.mockResolvedValue({ error: null });
+    mocks.manipulateAsync.mockResolvedValue({ base64: 'aGVsbG8=' });
+    mocks.registerForPushNotifications.mockResolvedValue('push-token');
+  });
+
+  it('restores public browsing without ever creating an anonymous session', async () => {
+    expect(await restoreOneShotSession()).toBeNull();
+    expect(mocks.signInAnonymously).not.toHaveBeenCalled();
+    const session = { user: { id: 'verified-user' } };
+    mocks.getSession.mockResolvedValue({ data: { session }, error: null });
+    expect(await restoreOneShotSession()).toBe(session);
+  });
+
+  it('surfaces startup errors for retry rather than anonymous fallback', async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: null }, error: new Error('Offline') });
+    await expect(restoreOneShotSession()).rejects.toThrow('Offline');
+    expect(mocks.signInAnonymously).not.toHaveBeenCalled();
+  });
+
+  it('sends and verifies an E.164 SMS OTP without granting a local role', async () => {
+    await sendOneShotOtp(' +491701234567 ');
+    expect(mocks.signInWithOtp).toHaveBeenCalledWith({ phone: '+491701234567' });
+    await verifyOneShotOtp('+491701234567', ' 123456 ');
+    expect(mocks.verifyOtp).toHaveBeenCalledWith({
+      phone: '+491701234567', token: '123456', type: 'sms',
+    });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it.each(['01701234567', '+0123456789', '+49 1701234567', '+1', '+1234567890123456'])(
+    'rejects invalid E.164 phone %s', async (phone) => {
+      await expect(sendOneShotOtp(phone)).rejects.toThrow('E.164');
+      expect(mocks.signInWithOtp).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rejects invalid SMS codes and forwards provider verification failures', async () => {
+    await expect(verifyOneShotOtp('+491701234567', 'oops')).rejects.toThrow('verification code');
+    expect(mocks.verifyOtp).not.toHaveBeenCalled();
+    mocks.verifyOtp.mockResolvedValue({ error: new Error('Expired OTP') });
+    await expect(verifyOneShotOtp('+491701234567', '123456')).rejects.toThrow('Expired OTP');
+  });
+
+  it('uses only existing email sign-in, without self-approving businesses', async () => {
+    await signInOneShotBusiness(' company@example.com ', 'password');
+    expect(mocks.signInWithPassword).toHaveBeenCalledWith({
+      email: 'company@example.com', password: 'password',
+    });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it('signs out to public browsing, including no fallback on errors', async () => {
+    await signOutOneShot();
+    expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    mocks.signOut.mockResolvedValue({ error: new Error('Sign-out failed') });
+    await expect(signOutOneShot()).rejects.toThrow('Sign-out failed');
+    expect(mocks.signInAnonymously).not.toHaveBeenCalled();
+  });
+
+  it('uses server account state as-is, including unapproved email ineligibility', async () => {
+    const state = { server_now: '2026-01-01Z', account: null, entry: null, waiting_count: 12 };
+    mocks.rpc.mockResolvedValue({ data: state, error: null });
+    expect(await getOneShotState()).toBe(state);
+    expect(mocks.rpc).toHaveBeenCalledWith('one_shot_state');
+  });
+
+  it('initializes state, registers push, then joins the global queue', async () => {
+    expect(await joinOneShot()).toEqual({ notificationWarning: null });
+    expect(mocks.rpc.mock.calls).toEqual([['one_shot_state'], ['join_one_shot']]);
+    expect(mocks.rpc.mock.invocationCallOrder[0]).toBeLessThan(mocks.registerForPushNotifications.mock.invocationCallOrder[0]);
+    expect(mocks.registerForPushNotifications.mock.invocationCallOrder[0]).toBeLessThan(mocks.rpc.mock.invocationCallOrder[1]);
+  });
+
+  it.each(['unavailable', 'denied'])('warns but still joins when push is %s', async (mode) => {
+    if (mode === 'denied') mocks.registerForPushNotifications.mockRejectedValue(new Error('Denied'));
+    else mocks.registerForPushNotifications.mockResolvedValue(null);
+    const result = await joinOneShot();
+    expect(result.notificationWarning).toContain('missing the five-minute offer consumes your shot');
+    expect(mocks.rpc).toHaveBeenLastCalledWith('join_one_shot');
+  });
+
+  it('propagates join failures and uses parameterless leave/accept RPCs', async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: {}, error: null })
+      .mockResolvedValueOnce({ data: null, error: new Error('Not eligible') });
+    await expect(joinOneShot()).rejects.toThrow('Not eligible');
+    await leaveOneShot();
+    expect(mocks.rpc).toHaveBeenLastCalledWith('leave_one_shot');
+    await acceptOneShot();
+    expect(mocks.rpc).toHaveBeenLastCalledWith('accept_one_shot');
+  });
+
+  it('requests both Top 100 sorts without counting views on list retrieval', async () => {
+    mocks.rpc.mockResolvedValue({ data: [{ id: 'photo-1', votes: 3, views: 4 }], error: null });
+    expect(await getOneShotGallery('votes')).toEqual([{ id: 'photo-1', votes: 3, views: 4 }]);
+    await getOneShotGallery('views');
+    expect(mocks.rpc.mock.calls).toEqual([
+      ['one_shot_gallery', { p_sort: 'votes' }], ['one_shot_gallery', { p_sort: 'views' }],
+    ]);
+  });
+
+  it('can browse the gallery even if account eligibility lookup fails', async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: new Error('Account unavailable') })
+      .mockResolvedValueOnce({ data: [], error: null });
+    await expect(getOneShotState()).rejects.toThrow('Account unavailable');
+    expect(await getOneShotGallery('votes')).toEqual([]);
+  });
+
+  it('delegates deliberate views and idempotent votes to the server', async () => {
+    await engageOneShotPhoto('photo-1', 'view');
+    await engageOneShotPhoto('photo-1', 'vote');
+    expect(mocks.rpc.mock.calls).toEqual([
+      ['engage_one_shot_photo', { p_photo_id: 'photo-1', p_action: 'view' }],
+      ['engage_one_shot_photo', { p_photo_id: 'photo-1', p_action: 'vote' }],
+    ]);
+    mocks.rpc.mockResolvedValue({ data: null, error: new Error('Cannot vote for own photo') });
+    await expect(engageOneShotPhoto('photo-1', 'vote')).rejects.toThrow('Cannot vote for own photo');
+  });
+
+  it('retrieves private history and lists interest without any buyer/payment/swap call', async () => {
+    await getOneShotHistory();
+    await getOneShotMarket();
+    await listOneShotPosition();
+    await cancelOneShotListing();
+    expect(mocks.rpc.mock.calls).toEqual([
+      ['one_shot_my_photos'], ['one_shot_market'],
+      ['list_one_shot_position'], ['cancel_one_shot_listing'],
+    ]);
+  });
+
+  it('uses short-lived signed URLs from the private bucket only', async () => {
+    mocks.createSignedUrl.mockResolvedValue({ data: { signedUrl: 'https://example.com/signed' }, error: null });
+    expect(await getOneShotPhotoUrl('user/entry.jpg')).toBe('https://example.com/signed');
+    expect(mocks.from).toHaveBeenCalledWith('one-shot-photos');
+    expect(mocks.createSignedUrl).toHaveBeenCalledWith('user/entry.jpg', 60);
+    mocks.createSignedUrl.mockResolvedValue({ data: null, error: new Error('Expired photo') });
+    await expect(getOneShotPhotoUrl('user/entry.jpg')).rejects.toThrow('Expired photo');
+  });
+
+  it('compresses JPEG, uploads once without upsert, and publishes only its entry id', async () => {
+    mocks.rpc.mockResolvedValue({ data: 'photo-uuid', error: null });
+    expect(await uploadAndPublishOneShot('file://photo', 'user-1', activeEntry)).toBe('photo-uuid');
+    expect(mocks.manipulateAsync).toHaveBeenCalledWith('file://photo',
+      [{ resize: { width: 1080 } }], { compress: 0.8, format: 'jpeg', base64: true });
+    expect(mocks.from).toHaveBeenCalledWith('one-shot-photos');
+    expect(mocks.upload).toHaveBeenCalledWith('user-1/entry-1.jpg', expect.any(ArrayBuffer),
+      { contentType: 'image/jpeg', upsert: false });
+    expect(mocks.rpc).toHaveBeenCalledWith('publish_one_shot', { p_entry_id: 'entry-1' });
+    expect(mocks.remove).not.toHaveBeenCalled();
+  });
+
+  it('does not upload or publish if image conversion fails', async () => {
+    mocks.manipulateAsync.mockResolvedValue({ base64: null });
+    await expect(uploadAndPublishOneShot('file://photo', 'user-1', activeEntry))
+      .rejects.toMatchObject({ stage: 'prepare' });
+    expect(mocks.upload).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it('does not publish or delete after an ambiguous storage failure', async () => {
+    mocks.upload.mockResolvedValue({ error: new Error('Network response lost') });
+    await expect(uploadAndPublishOneShot('file://photo', 'user-1', activeEntry))
+      .rejects.toMatchObject({ stage: 'upload', message: 'Network response lost' });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.remove).not.toHaveBeenCalled();
+  });
+
+  it('keeps the upload on failed publication and can retry only publication', async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: new Error('Lost publication response') });
+    await expect(uploadAndPublishOneShot('file://photo', 'user-1', activeEntry))
+      .rejects.toMatchObject({ stage: 'publish' });
+    expect(mocks.remove).not.toHaveBeenCalled();
+    mocks.rpc.mockResolvedValue({ data: 'photo-uuid', error: null });
+    expect(await publishOneShot('entry-1')).toBe('photo-uuid');
+    expect(mocks.upload).toHaveBeenCalledOnce();
+    expect(mocks.rpc).toHaveBeenLastCalledWith('publish_one_shot', { p_entry_id: 'entry-1' });
+  });
+
+  it('rejects expired or not-yet-accepted entries before preparing an image', async () => {
+    await expect(uploadAndPublishOneShot('file://photo', 'user-1',
+      { ...activeEntry, deadline: '2000-01-01T00:00:00Z' })).rejects.toThrow('60 seconds have ended');
+    await expect(uploadAndPublishOneShot('file://photo', 'user-1',
+      { ...activeEntry, status: 'offered' })).rejects.toThrow('60 seconds have ended');
+    expect(mocks.manipulateAsync).not.toHaveBeenCalled();
+    expect(mocks.upload).not.toHaveBeenCalled();
+  });
+
+  it('rechecks the deadline after compression', async () => {
+    const now = vi.spyOn(Date, 'now');
+    now.mockReturnValueOnce(Date.parse('2099-01-01T00:00:59Z'))
+      .mockReturnValue(Date.parse('2099-01-01T00:01:00Z'));
+    try {
+      await expect(uploadAndPublishOneShot('file://photo', 'user-1', activeEntry))
+        .rejects.toThrow('60 seconds have ended');
+      expect(mocks.upload).not.toHaveBeenCalled();
+    } finally { now.mockRestore(); }
+  });
+
+  it('calculates countdowns from the server clock with safe expiry boundaries', () => {
+    const now = Date.parse('2026-01-01T00:00:00Z');
+    expect(remainingSeconds('2026-01-01T00:01:00Z', now)).toBe(60);
+    expect(remainingSeconds('2026-01-01T00:05:00Z', now)).toBe(300);
+    expect(remainingSeconds('2026-01-01T00:01:00Z', now, 30_000)).toBe(30);
+    expect(remainingSeconds('2026-01-01T00:01:00Z', now, 60_000)).toBe(0);
+    expect(remainingSeconds('2025-01-01T00:00:00Z', now)).toBe(0);
+    expect(remainingSeconds(null, now)).toBe(0);
+    expect(remainingSeconds('invalid', now)).toBe(0);
+    expect(remainingSeconds('2026-01-01T00:01:00Z', now, Number.NaN)).toBe(0);
+  });
+
+  it('keeps the active entry free of legacy regions, sponsors, and purchase screens', () => {
+    const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+    expect(app).toContain('OneShotScreen');
+    expect(app).not.toMatch(/RegionProvider|RegionSelector|ShopScreen|CurrentScreen|signInAnonymously|RevenueCat/);
+    const screen = readFileSync(new URL('../src/screens/OneShotScreen.tsx', import.meta.url), 'utf8');
+    expect(screen).toContain('Buy / pay — disabled');
+    expect(screen).not.toMatch(/purchasePackage|purchaseProduct|swap_queue|buy_one_shot/);
+  });
+});
