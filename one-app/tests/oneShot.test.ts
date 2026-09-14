@@ -1,0 +1,475 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import React from 'react';
+
+const mocks = vi.hoisted(() => ({
+  rpc: vi.fn(), getSession: vi.fn(), signInWithOtp: vi.fn(), verifyOtp: vi.fn(),
+  signInWithPassword: vi.fn(), signOut: vi.fn(), signInAnonymously: vi.fn(),
+  from: vi.fn(), upload: vi.fn(), createSignedUrl: vi.fn(), remove: vi.fn(),
+  manipulateAsync: vi.fn(), registerForPushNotifications: vi.fn(), invoke: vi.fn(),
+}));
+
+vi.mock('react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react')>();
+  const hooks = { useState: vi.fn(), useRef: vi.fn(), useCallback: vi.fn(), useEffect: vi.fn() };
+  return { ...actual, ...hooks, default: { ...actual, ...hooks } };
+});
+vi.mock('../src/lib/supabase', () => ({
+  supabase: {
+    rpc: mocks.rpc,
+    auth: {
+      getSession: mocks.getSession, signInWithOtp: mocks.signInWithOtp,
+      verifyOtp: mocks.verifyOtp, signInWithPassword: mocks.signInWithPassword,
+      signOut: mocks.signOut, signInAnonymously: mocks.signInAnonymously,
+    },
+    storage: { from: mocks.from },
+    functions: { invoke: mocks.invoke },
+  },
+}));
+vi.mock('expo-image-manipulator', () => ({
+  manipulateAsync: mocks.manipulateAsync, SaveFormat: { JPEG: 'jpeg' },
+}));
+vi.mock('../src/lib/notifications', () => ({
+  registerForPushNotifications: mocks.registerForPushNotifications,
+}));
+vi.mock('react-native', () => ({
+  ActivityIndicator: 'ActivityIndicator', Image: 'Image', Modal: 'Modal', Pressable: 'Pressable',
+  RefreshControl: 'RefreshControl', ScrollView: 'ScrollView', Text: 'Text', TextInput: 'TextInput',
+  View: 'View', StyleSheet: { create: (styles: unknown) => styles },
+  AppState: { addEventListener: () => ({ remove: () => {} }) },
+}));
+vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));
+vi.mock('expo-image-picker', () => ({}));
+import OneShotScreen from '../src/screens/OneShotScreen';
+
+import {
+  acceptOneShot, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotGallery,
+  getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getOneShotState, getOneShotLatestPhoto, getTimedOneShotState, getOneShotPhoto,
+  joinOneShot, leaveOneShot, listOneShotPosition, OneShotEntry, OneShotPhoto, publishOneShot,
+  remainingSeconds, restoreOneShotSession, sendOneShotOtp, signInOneShotBusiness,
+  signOutOneShot, uploadAndPublishOneShot, verifyOneShotOtp,
+} from '../src/lib/oneShot';
+
+const activeEntry: OneShotEntry = {
+  id: 'entry-1', status: 'active', position: null, offered_until: null,
+  deadline: '2099-01-01T00:01:00.000Z',
+};
+
+describe('global one-shot mobile service', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.rpc.mockResolvedValue({ data: null, error: null });
+    mocks.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    mocks.signInWithOtp.mockResolvedValue({ error: null });
+    mocks.verifyOtp.mockResolvedValue({ error: null });
+    mocks.signInWithPassword.mockResolvedValue({ error: null });
+    mocks.signOut.mockResolvedValue({ error: null });
+    mocks.from.mockReturnValue({
+      upload: mocks.upload, createSignedUrl: mocks.createSignedUrl, remove: mocks.remove,
+    });
+    mocks.upload.mockResolvedValue({ error: null });
+    mocks.manipulateAsync.mockResolvedValue({ base64: 'aGVsbG8=' });
+    mocks.registerForPushNotifications.mockResolvedValue('push-token');
+  });
+
+  it('restores public browsing without ever creating an anonymous session', async () => {
+    expect(await restoreOneShotSession()).toBeNull();
+    expect(mocks.signInAnonymously).not.toHaveBeenCalled();
+    const session = { user: { id: 'verified-user' } };
+    mocks.getSession.mockResolvedValue({ data: { session }, error: null });
+    expect(await restoreOneShotSession()).toBe(session);
+  });
+
+  it('surfaces startup errors for retry rather than anonymous fallback', async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: null }, error: new Error('Offline') });
+    await expect(restoreOneShotSession()).rejects.toThrow('Offline');
+    expect(mocks.signInAnonymously).not.toHaveBeenCalled();
+  });
+
+  it('selling a position does not consume the photo right or block business repeat joins', () => {
+    expect(canJoinOneShot({ user_id: 'u', kind: 'private', eligible: true, consumed: false, sold: true, bought: false })).toBe(true);
+    expect(canJoinOneShot({ user_id: 'u', kind: 'private', eligible: true, consumed: true, sold: false, bought: true })).toBe(false);
+    expect(canJoinOneShot({ user_id: 'u', kind: 'business', eligible: true, consumed: true, sold: true, bought: true })).toBe(true);
+    expect(canJoinOneShot({ user_id: 'u', kind: 'business', eligible: false, consumed: false, sold: false, bought: false })).toBe(false);
+    expect(canJoinOneShot(null)).toBe(false);
+  });
+
+  it('times out stalled startup and RPC requests without inventing a successful outcome', async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.getSession.mockReturnValue(new Promise(() => {}));
+      mocks.rpc.mockReturnValue(new Promise(() => {}));
+      const sessionFailure = expect(restoreOneShotSession()).rejects.toThrow('Connection timed out');
+      const rpcFailure = expect(getOneShotGallery('votes')).rejects.toThrow('server may still have received');
+      await vi.advanceTimersByTimeAsync(15_000);
+      await Promise.all([sessionFailure, rpcFailure]);
+      expect(mocks.signInAnonymously).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('sends and verifies an E.164 SMS OTP without granting a local role', async () => {
+    await sendOneShotOtp(' +491701234567 ');
+    expect(mocks.signInWithOtp).toHaveBeenCalledWith({ phone: '+491701234567' });
+    await verifyOneShotOtp('+491701234567', ' 123456 ');
+    expect(mocks.verifyOtp).toHaveBeenCalledWith({
+      phone: '+491701234567', token: '123456', type: 'sms',
+    });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it.each(['01701234567', '+0123456789', '+49 1701234567', '+1', '+1234567890123456'])(
+    'rejects invalid E.164 phone %s', async (phone) => {
+      await expect(sendOneShotOtp(phone)).rejects.toThrow('E.164');
+      expect(mocks.signInWithOtp).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rejects invalid SMS codes and forwards provider verification failures', async () => {
+    await expect(verifyOneShotOtp('+491701234567', 'oops')).rejects.toThrow('verification code');
+    expect(mocks.verifyOtp).not.toHaveBeenCalled();
+    mocks.verifyOtp.mockResolvedValue({ error: new Error('Expired OTP') });
+    await expect(verifyOneShotOtp('+491701234567', '123456')).rejects.toThrow('Expired OTP');
+  });
+
+  it('uses only existing email sign-in, without self-approving businesses', async () => {
+    await signInOneShotBusiness(' company@example.com ', 'password');
+    expect(mocks.signInWithPassword).toHaveBeenCalledWith({
+      email: 'company@example.com', password: 'password',
+    });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it('signs out to public browsing, including no fallback on errors', async () => {
+    await signOutOneShot();
+    expect(mocks.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    mocks.signOut.mockResolvedValue({ error: new Error('Sign-out failed') });
+    await expect(signOutOneShot()).rejects.toThrow('Sign-out failed');
+    expect(mocks.signInAnonymously).not.toHaveBeenCalled();
+  });
+
+  it('uses server account state as-is, including unapproved email ineligibility', async () => {
+    const state = { server_now: '2026-01-01Z', account: null, entry: null, waiting_count: 12 };
+    mocks.rpc.mockResolvedValue({ data: state, error: null });
+    expect(await getOneShotState()).toBe(state);
+    expect(mocks.rpc).toHaveBeenCalledWith('one_shot_state');
+  });
+
+  it('initializes state, registers push, then joins the global queue', async () => {
+    expect(await joinOneShot()).toEqual({ notificationWarning: null });
+    expect(mocks.rpc.mock.calls).toEqual([['one_shot_state'], ['join_one_shot']]);
+    expect(mocks.rpc.mock.invocationCallOrder[0]).toBeLessThan(mocks.registerForPushNotifications.mock.invocationCallOrder[0]);
+    expect(mocks.registerForPushNotifications.mock.invocationCallOrder[0]).toBeLessThan(mocks.rpc.mock.invocationCallOrder[1]);
+  });
+
+  it.each(['unavailable', 'denied'])('warns but still joins when push is %s', async (mode) => {
+    if (mode === 'denied') mocks.registerForPushNotifications.mockRejectedValue(new Error('Denied'));
+    else mocks.registerForPushNotifications.mockResolvedValue(null);
+    const result = await joinOneShot();
+    expect(result.notificationWarning).toContain('missing the five-minute offer consumes your shot');
+    expect(mocks.rpc).toHaveBeenLastCalledWith('join_one_shot');
+  });
+
+  it('propagates join failures and uses parameterless leave/accept RPCs', async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: {}, error: null })
+      .mockResolvedValueOnce({ data: null, error: new Error('Not eligible') });
+    await expect(joinOneShot()).rejects.toThrow('Not eligible');
+    await leaveOneShot();
+    expect(mocks.rpc).toHaveBeenLastCalledWith('leave_one_shot');
+    await acceptOneShot();
+    expect(mocks.rpc).toHaveBeenLastCalledWith('accept_one_shot');
+  });
+
+  it('requests both Top 100 sorts without counting views on list retrieval', async () => {
+    mocks.rpc.mockResolvedValue({ data: [{ id: 'photo-1', votes: 3, views: 4 }], error: null });
+    expect(await getOneShotGallery('votes')).toEqual([{ id: 'photo-1', votes: 3, views: 4 }]);
+    await getOneShotGallery('views');
+    expect(mocks.rpc.mock.calls).toEqual([
+      ['one_shot_gallery', { p_sort: 'votes' }], ['one_shot_gallery', { p_sort: 'views' }],
+    ]);
+  });
+
+  it('can browse the gallery even if account eligibility lookup fails', async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: new Error('Account unavailable') })
+      .mockResolvedValueOnce({ data: [], error: null });
+    await expect(getOneShotState()).rejects.toThrow('Account unavailable');
+    expect(await getOneShotGallery('votes')).toEqual([]);
+  });
+
+  it('delegates deliberate views and idempotent votes to the server', async () => {
+    await engageOneShotPhoto('photo-1', 'view');
+    await engageOneShotPhoto('photo-1', 'vote');
+    expect(mocks.rpc.mock.calls).toEqual([
+      ['engage_one_shot_photo', { p_photo_id: 'photo-1', p_action: 'view' }],
+      ['engage_one_shot_photo', { p_photo_id: 'photo-1', p_action: 'vote' }],
+    ]);
+    mocks.rpc.mockResolvedValue({ data: null, error: new Error('Cannot vote for own photo') });
+    await expect(engageOneShotPhoto('photo-1', 'vote')).rejects.toThrow('Cannot vote for own photo');
+  });
+
+  it('reads authoritative details by ID and preserves unavailable/error responses', async () => {
+    expect(await getOneShotPhoto('photo-a')).toBeNull();
+    expect(mocks.rpc).toHaveBeenLastCalledWith('one_shot_photo', { p_photo_id: 'photo-a' });
+    mocks.rpc.mockResolvedValue({ data: null, error: new Error('Offline') });
+    await expect(getOneShotPhoto('photo-a')).rejects.toThrow('Offline');
+  });
+
+  it('refreshes open Queue photo A after latest advances to B, including votes, errors and expiry', async () => {
+    vi.useFakeTimers();
+    // Drive the screen's hooks and event handlers without requiring a native renderer.
+    const slots: unknown[] = [];
+    let cursor = 0;
+    let mounting = true;
+    const effects: React.EffectCallback[] = [];
+    const cleanups: (() => void)[] = [];
+    vi.mocked(React.useState).mockImplementation((initial?: unknown): [unknown, React.Dispatch<unknown>] => {
+      const index = cursor++;
+      if (mounting) slots[index] = initial;
+      return [slots[index], (value: unknown) => {
+        slots[index] = typeof value === 'function' ? value(slots[index]) : value;
+      }];
+    });
+    vi.mocked(React.useRef).mockImplementation((initial: unknown) => {
+      const index = cursor++;
+      if (mounting) slots[index] = { current: initial };
+      return slots[index] as React.RefObject<unknown>;
+    });
+    vi.mocked(React.useCallback).mockImplementation((callback) => callback);
+    vi.mocked(React.useEffect).mockImplementation((effect) => {
+      if (mounting) effects.push(effect);
+    });
+    const render = () => { cursor = 0; return OneShotScreen({ userId: 'viewer' }); };
+    type Node = { props?: { title?: string; disabled?: boolean; onPress?: () => void; children?: unknown } };
+    const nodes = (tree: unknown): Node[] => {
+      if (Array.isArray(tree)) return tree.flatMap(nodes);
+      if (!tree || typeof tree !== 'object') return [];
+      const node = tree as Node;
+      return [node, ...nodes(node.props?.children)];
+    };
+    const button = (title: string) => {
+      const node = nodes(render()).find((node) => node.props?.title === title);
+      expect(node, `button ${title}`).toBeDefined();
+      return node!.props!;
+    };
+    const text = (tree: unknown): string => Array.isArray(tree) ? tree.map(text).join('')
+      : tree && typeof tree === 'object' ? text((tree as Node).props?.children)
+        : typeof tree === 'string' || typeof tree === 'number' ? String(tree) : '';
+    const a: OneShotPhoto = {
+      id: 'photo-a', storage_path: 'a.jpg', created_at: new Date().toISOString(),
+      visible_until: new Date(Date.now() + 86_400_000).toISOString(),
+      votes: 0, views: 0, is_own: false, has_voted: false,
+    };
+    const b = { ...a, id: 'photo-b', storage_path: 'b.jpg' };
+    let latest = a;
+    let available = true;
+    let offline = false;
+    mocks.rpc.mockImplementation(async (name: string, params?: { p_photo_id: string; p_action?: string }) => {
+      if (name === 'one_shot_state') return { data: {
+        server_now: new Date().toISOString(), entry: null, waiting_count: 0,
+        account: { user_id: 'viewer', kind: 'private', eligible: true, consumed: false, sold: false, bought: false },
+      }, error: null };
+      if (name === 'one_shot_latest_photo') return { data: { ...latest }, error: null };
+      if (name === 'one_shot_photo') {
+        expect(params?.p_photo_id).toBe('photo-a');
+        return { data: available ? { ...a } : null, error: offline ? new Error('Offline details') : null };
+      }
+      if (name === 'engage_one_shot_photo') {
+        expect(params?.p_photo_id).toBe('photo-a');
+        if (params?.p_action === 'vote') { a.votes = 7; a.has_voted = true; }
+        else a.views = 12;
+        return { data: null, error: null };
+      }
+      throw new Error(`Unexpected RPC ${name}`);
+    });
+    try {
+      render();
+      mounting = false;
+      for (const effect of effects) {
+        const cleanup = effect();
+        if (cleanup) cleanups.push(cleanup);
+      }
+      await vi.advanceTimersByTimeAsync(0);
+      button('Open latest photo details').onPress!();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(text(render())).toContain('0 votes · 12 views');
+      latest = b;
+      await vi.advanceTimersByTimeAsync(5_000);
+      button('Vote once').onPress!();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(button('Already voted').disabled).toBe(true);
+      expect(text(render())).toContain('7 votes · 12 views');
+      expect(mocks.rpc.mock.calls.some(([name]) => name === 'one_shot_gallery')).toBe(false);
+      offline = true;
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(text(render())).toContain('Offline details');
+      expect(button('Already voted').disabled).toBe(true);
+      offline = false;
+      button('Retry photo details').onPress!();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(text(render())).not.toContain('Offline details');
+      available = false;
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(text(render())).not.toContain('Photo details');
+    } finally {
+      cleanups.forEach((cleanup) => cleanup());
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    }
+  });
+
+  it('retrieves private history and lists interest without any buyer/payment/swap call', async () => {
+    await getOneShotHistory();
+    await getOneShotMarket();
+    await listOneShotPosition();
+    await cancelOneShotListing();
+    expect(mocks.rpc.mock.calls).toEqual([
+      ['one_shot_my_photos'], ['one_shot_market'],
+      ['list_one_shot_position'], ['cancel_one_shot_listing'],
+    ]);
+  });
+
+  it('requests server-controlled image links without client storage signing or expiry input', async () => {
+    mocks.invoke.mockResolvedValue({ data: { signedUrl: 'https://example.com/signed', validForMs: 50_000 }, error: null });
+    expect(await getOneShotPhotoUrl('user/entry.jpg')).toMatchObject({ signedUrl: 'https://example.com/signed' });
+    expect(mocks.invoke).toHaveBeenCalledWith('one-shot-image', { body: { path: 'user/entry.jpg' }, headers: { Authorization: '' } });
+    expect(mocks.createSignedUrl).not.toHaveBeenCalled();
+    mocks.invoke.mockResolvedValue({ data: null, error: new Error('Expired photo') });
+    await expect(getOneShotPhotoUrl('user/entry.jpg')).rejects.toThrow('Expired photo');
+  });
+
+  it('forwards the current session for server-verified own history', async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: { access_token: 'test-session' } }, error: null });
+    mocks.invoke.mockResolvedValue({ data: { signedUrl: 'https://example.com/signed', validForMs: 50_000 }, error: null });
+    await getOneShotPhotoUrl('user/entry.jpg');
+    expect(mocks.invoke.mock.calls[0][1].headers.Authorization).toBe(['Bearer', 'test-session'].join(' '));
+  });
+
+  it('rejects expired links in transit and times out stalled image requests', async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.invoke.mockImplementationOnce(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        return { data: { signedUrl: 'https://example.com/signed', validForMs: 1000 }, error: null };
+      });
+      const expired = expect(getOneShotPhotoUrl('user/entry.jpg')).rejects.toThrow('no longer available');
+      await vi.advanceTimersByTimeAsync(2000);
+      await expired;
+      mocks.invoke.mockReturnValue(new Promise(() => {}));
+      const stalled = expect(getOneShotPhotoUrl('user/entry.jpg')).rejects.toThrow('Connection timed out');
+      await vi.advanceTimersByTimeAsync(15_000);
+      await stalled;
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('fetches global latest independently of ranked gallery and personal eligibility', async () => {
+    const newest = { id: 'new-zero-score', votes: 0, views: 0, is_own: false };
+    mocks.rpc.mockResolvedValueOnce({ data: newest, error: null });
+    expect(await getOneShotLatestPhoto()).toEqual(newest);
+    expect(mocks.rpc).toHaveBeenCalledWith('one_shot_latest_photo');
+    expect(mocks.getSession).not.toHaveBeenCalled();
+  });
+
+  it('timestamps state at arrival with request midpoint, not after a slow gallery', async () => {
+    vi.useFakeTimers();
+    const start = Date.parse('2026-01-01T00:00:00Z');
+    vi.setSystemTime(start);
+    try {
+      mocks.rpc.mockImplementation(async (name) => {
+        await new Promise((resolve) => setTimeout(resolve, name === 'one_shot_state' ? 200 : 8000));
+        return { data: name === 'one_shot_state' ? { server_now: new Date(start + 5100).toISOString() } : [], error: null };
+      });
+      const state = getTimedOneShotState();
+      const gallery = getOneShotGallery('votes');
+      await vi.advanceTimersByTimeAsync(200);
+      expect(await state).toMatchObject({ offset: 5000, receivedAt: start + 200 });
+      await vi.advanceTimersByTimeAsync(7800);
+      await gallery;
+      expect(remainingSeconds(new Date(start + 65_000).toISOString(), Date.now(), (await state).offset)).toBe(52);
+      mocks.rpc.mockResolvedValue({ data: { server_now: 'invalid' }, error: null });
+      await expect(getTimedOneShotState()).rejects.toThrow('Invalid server time');
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('compresses JPEG, uploads once without upsert, and publishes only its entry id', async () => {
+    mocks.rpc.mockResolvedValue({ data: 'photo-uuid', error: null });
+    expect(await uploadAndPublishOneShot('file://photo', 'user-1', activeEntry)).toBe('photo-uuid');
+    expect(mocks.manipulateAsync).toHaveBeenCalledWith('file://photo',
+      [{ resize: { width: 1080 } }], { compress: 0.8, format: 'jpeg', base64: true });
+    expect(mocks.from).toHaveBeenCalledWith('one-shot-photos');
+    expect(mocks.upload).toHaveBeenCalledWith('user-1/entry-1.jpg', expect.any(ArrayBuffer),
+      { contentType: 'image/jpeg', upsert: false });
+    expect(mocks.rpc).toHaveBeenCalledWith('publish_one_shot', { p_entry_id: 'entry-1' });
+    expect(mocks.remove).not.toHaveBeenCalled();
+  });
+
+  it('does not upload or publish if image conversion fails', async () => {
+    mocks.manipulateAsync.mockResolvedValue({ base64: null });
+    await expect(uploadAndPublishOneShot('file://photo', 'user-1', activeEntry))
+      .rejects.toMatchObject({ stage: 'prepare' });
+    expect(mocks.upload).not.toHaveBeenCalled();
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it('does not publish or delete after an ambiguous storage failure', async () => {
+    mocks.upload.mockResolvedValue({ error: new Error('Network response lost') });
+    await expect(uploadAndPublishOneShot('file://photo', 'user-1', activeEntry))
+      .rejects.toMatchObject({ stage: 'upload', message: 'Network response lost' });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.remove).not.toHaveBeenCalled();
+  });
+
+  it('keeps the upload on failed publication and can retry only publication', async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: new Error('Lost publication response') });
+    await expect(uploadAndPublishOneShot('file://photo', 'user-1', activeEntry))
+      .rejects.toMatchObject({ stage: 'publish' });
+    expect(mocks.remove).not.toHaveBeenCalled();
+    mocks.rpc.mockResolvedValue({ data: 'photo-uuid', error: null });
+    expect(await publishOneShot('entry-1')).toBe('photo-uuid');
+    expect(mocks.upload).toHaveBeenCalledOnce();
+    expect(mocks.rpc).toHaveBeenLastCalledWith('publish_one_shot', { p_entry_id: 'entry-1' });
+  });
+
+  it('rejects expired or not-yet-accepted entries before preparing an image', async () => {
+    await expect(uploadAndPublishOneShot('file://photo', 'user-1',
+      { ...activeEntry, deadline: '2000-01-01T00:00:00Z' })).rejects.toThrow('60 seconds have ended');
+    await expect(uploadAndPublishOneShot('file://photo', 'user-1',
+      { ...activeEntry, status: 'offered' })).rejects.toThrow('60 seconds have ended');
+    expect(mocks.manipulateAsync).not.toHaveBeenCalled();
+    expect(mocks.upload).not.toHaveBeenCalled();
+  });
+
+  it('rechecks the deadline after compression', async () => {
+    const now = vi.spyOn(Date, 'now');
+    now.mockReturnValueOnce(Date.parse('2099-01-01T00:00:59Z'))
+      .mockReturnValue(Date.parse('2099-01-01T00:01:00Z'));
+    try {
+      await expect(uploadAndPublishOneShot('file://photo', 'user-1', activeEntry))
+        .rejects.toThrow('60 seconds have ended');
+      expect(mocks.upload).not.toHaveBeenCalled();
+    } finally { now.mockRestore(); }
+  });
+
+  it('calculates countdowns from the server clock with safe expiry boundaries', () => {
+    const now = Date.parse('2026-01-01T00:00:00Z');
+    expect(remainingSeconds('2026-01-01T00:01:00Z', now)).toBe(60);
+    expect(remainingSeconds('2026-01-01T00:05:00Z', now)).toBe(300);
+    expect(remainingSeconds('2026-01-01T00:01:00Z', now, 30_000)).toBe(30);
+    expect(remainingSeconds('2026-01-01T00:01:00Z', now, 60_000)).toBe(0);
+    expect(remainingSeconds('2025-01-01T00:00:00Z', now)).toBe(0);
+    expect(remainingSeconds(null, now)).toBe(0);
+    expect(remainingSeconds('invalid', now)).toBe(0);
+    expect(remainingSeconds('2026-01-01T00:01:00Z', now, Number.NaN)).toBe(0);
+  });
+
+  it('keeps the active entry free of legacy regions, sponsors, and purchase screens', () => {
+    const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+    expect(app).toContain('OneShotScreen');
+    expect(app).not.toMatch(/RegionProvider|RegionSelector|ShopScreen|CurrentScreen|signInAnonymously|RevenueCat/);
+    const screen = readFileSync(new URL('../src/screens/OneShotScreen.tsx', import.meta.url), 'utf8');
+    expect(screen).toContain('Buy / pay — disabled');
+    expect(screen).toContain('after the first successful buy they can never sell');
+    expect(screen).toContain('companies may buy and publish, but can never list or sell');
+    expect(screen).not.toMatch(/purchasePackage|purchaseProduct|swap_queue|buy_one_shot/);
+  });
+});

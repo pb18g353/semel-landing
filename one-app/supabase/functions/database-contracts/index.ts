@@ -588,6 +588,23 @@ Deno.serve(async (request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const body = await request.json().catch(() => ({})) as { runE2e?: boolean };
+  const globalContracts = await supabase.rpc('check_one_shot_database_contracts');
+  if (!globalContracts.error) {
+    if (body.runE2e) {
+      return new Response(JSON.stringify({
+        error: 'Legacy mutating regional E2E is disabled after the global pivot. Use local pgTAP tests.',
+      }), { status: 409, headers: jsonHeaders });
+    }
+    return new Response(JSON.stringify({ mode: 'global-one-shot', checks: globalContracts.data }), {
+      headers: jsonHeaders,
+    });
+  }
+  // Only pre-pivot databases may use the historical diagnostic implementation.
+  if (!['PGRST202', '42883'].includes(globalContracts.error.code)) {
+    return new Response(JSON.stringify({ error: 'Global database contract check failed' }), {
+      status: 500, headers: jsonHeaders,
+    });
+  }
   const { data, error } = await supabase.rpc('check_database_contracts');
 
   if (error) {

@@ -1,5 +1,71 @@
 # ONE App - Projektfortschritt
 
+## Aktueller Stand: globaler One-Shot-Pivot + bestätigte Handelsregeln – 14.09.2026
+
+**Im Repository implementiert und lokal getestet, NICHT gemerged, NICHT produktiv migriert, NICHT als neue APK ausgeliefert.**
+Die regionalen Sponsor-/RevenueCat-Angaben weiter unten sind historische Arbeitsstaende, keine Beschreibung des jetzt aktiven Mobile-Flows.
+
+### Branch- und PR-Kontext (verifiziert)
+
+- Ausgangsbasis war **nicht `master`**, sondern `origin/copilot/ueberblick-verschaffen` mit Head `92efcdaa830b97504ffb6235be318c4dc1adab8b` (zu `master` `2ded13cf9c2b028d4345c320ed74c524dc536812`).
+- Diese Änderungen sind Folgearbeit auf dem One-Shot-Stand und inhaltlich von der offenen Draft-PR **#1** („Replace regional sponsor flow with a global one-shot queue“) abhängig.
+- Kein Merge und kein Deployment wurden in diesem Arbeitsschritt durchgeführt.
+
+### Regeln und Umsetzung
+
+- `one-app/App.tsx` startet ohne neue Gastkonten in die globale Oberflaeche `src/screens/OneShotScreen.tsx`; `src/lib/oneShot.ts` kapselt deren RPCs. Regionen, Sponsoren, Karte und RevenueCat sind nicht mehr Teil des aktiven Mobile-Flows. Ihre bisherigen Dateien und alle bisherigen Migrationen bleiben erhalten.
+- Private Teilnahme erfordert eine durch Supabase Auth bestaetigte SMS-Telefonnummer. Ein privater Account hat einen lebenslangen Shot. Er wird bereits mit dem Angebot der Reihe verbraucht: **5 Minuten zum Annehmen**, dann **60 Sekunden fuer Kamera ODER Bildauswahl, Aufbereitung, Upload und Veroeffentlichung**. Verpasste Push-Nachricht, Angebotsfrist oder Aufnahmefrist geben keinen neuen Shot. Nur ein noch wartender Eintrag kann ohne Verbrauch verlassen werden.
+- Serverzeit, eine gemeinsame Transaktionssperre und Datenbank-Eindeutigkeitsregeln schuetzen gegen parallele Aktivierung, doppelte Eintraege und mehrfaches Publizieren. Erneutes Annehmen verlaengert die Frist nicht; erneutes Publizieren eines schon veroeffentlichten Eintrags liefert dasselbe Ergebnis. Der Mobile-Clock-Offset wird beim Eingang der Statusantwort anhand des Request-Mittelpunkts gemessen; langsame Galerie-/Marktantworten blockieren weder Timer-Updates noch weitere Status-/Latest-Abfragen. Veraltete Antworten nach Tab-/Accountwechsel oder abgeschlossenen Aktionen werden verworfen.
+- Firmen verwenden vorhandene, bestaetigte E-Mail-Konten und eine **ausschliesslich operatorverwaltete Freigabe**. Ein Login, `user_metadata` oder eine Telefonnummer allein machen niemanden zur Firma. Freigegebene Firmen duerfen wiederholt teilnehmen, warten aber in derselben weltweiten Queue; es gibt keinen bevorzugten Skip.
+- Die angenommene **24-Stunden-Regel gilt fuer Galerie und Voting, nicht fuer die Belegung der Queue**. Publikation oder Fristablauf gibt sofort den naechsten Turn frei. Queue und Top-100-Ansicht zeigen zusaetzlich prominent das **global neueste noch oeffentliche Foto**, separat ueber `one_shot_latest_photo` geladen und unabhaengig von Stimmen, Aufrufen oder Anmeldung. So ist eine echte neue Veroeffentlichung auch mit null Stimmen/Aufrufen bei mehr als 100 populaeren Fotos auffindbar. Top 100 bleiben separat nach Stimmen oder Aufrufen sortierbar; beide Ansichten oeffnen dieselben Details fuer Aufrufe/Voting. Aufrufe entstehen erst beim bewussten Oeffnen eines Details, nicht durch Listenrendering. Eigene Fotos zeigen ihre Zaehler und bleiben in der persoenlichen Historie sichtbar (die API liefert die neuesten 100).
+- Stimmen und Aufrufe sind je verifiziertem Account/Fotografie serverseitig dedupliziert. Keine Eigenstimmen und keine zaehlenden Eigenaufrufe. Neue Stimmen sind auf 30/Minute und 100/24 Stunden, neue Aufrufe auf 120/Minute und 1000/24 Stunden begrenzt; erneute idempotente Abfragen bleiben erlaubt. Queue-Beitritte und neue Inserate haben jeweils ein Limit von 10/Stunde.
+- Neue Bilder liegen im privaten Bucket `one-shot-photos`, JPEG bis 10 MiB, ausschliesslich unter `ACCOUNT_UUID/ENTRY_UUID.jpg`. Storage erlaubt nur fristgebundene Inserts fuer den eigenen aktiven Eintrag, keine clientseitigen Ueberschreibungen oder Loeschungen. Der aktive Eigentuemer darf den unveroeffentlichten Upload lesen, damit auch das von Storage verwendete `INSERT ... RETURNING` funktioniert. Andere Nutzer sehen keine Entwuerfe.
+- Die neue Edge Function `one-shot-image` signiert ausschliesslich existierende, von der Datenbank autorisierte Objekte. Oeffentliche Aufrufe brauchen keine Anmeldung; eigene Historie/aktive Entwuerfe benoetigen einen durch Auth `/user` verifizierten JWT. Nur diese serverseitige Funktion verwendet den Service-Role-Key. Der privilegierte Resolver ist fuer App-Rollen gesperrt. Oeffentliche Links sind serverseitig auf hoechstens 60 Sekunden und die verbleibende Sichtbarkeitsfrist begrenzt; Lookup-Latenz wird abgezogen und die tatsaechliche Storage-Tokenfrist vor Herausgabe geprueft. Eigene historische Links bleiben ebenfalls kurzlebig. Direkte Storage-SELECT-/Signierzugriffe auf veroeffentlichte Originale sind fuer alle App-Rollen gesperrt; die einzige SELECT-Ausnahme ist der eigene aktive unveroeffentlichte Upload fuer `INSERT ... RETURNING`.
+- **Ablauf ist keine Loesch- oder Datenschutzgarantie:** Galerie/Voting enden nach 24 Stunden, Datenbankhistorie und Storage bleiben bestehen. Bereits geladene/gespeicherte Bilder oder Caches lassen sich nicht zurueckrufen. Auch der Eigentuemer kann seinen aktiven Entwurf ueber die notwendige Storage-SELECT-Ausnahme selbst abrufen oder signieren. Bereits vor einer Rechteaenderung erzeugte signierte Links werden durch RLS-Entzug nicht nachtraeglich ungueltig; gegebenenfalls ist eine gesondert geplante Schluesselrotation erforderlich. Ein eigener Retention-/Loeschprozess und rechtliche Regeln sind nicht durch Galerieablauf ersetzt.
+
+### Positionshandel: sicher vorbereitet, Bezahlung gesperrt
+
+- Wartende, berechtigte Accounts koennen ein unverbindliches Inserat erstellen und zurueckziehen. Es gibt noch keinen Preis, keine Waehrung, keine Gebuehr, keine Belastung und keinen oeffentlichen Kauf-/Tausch-Endpunkt. Der Kaufbutton ist sichtbar deaktiviert.
+- Die bestätigten Regeln vom 14.09.2026 sind in `One APP/POSITIONSHANDEL.md` dokumentiert (inkl. Platz-10/Platz-500-Beispiel, Zustandsuebergaengen, Sicherheitsgrenzen und Statusmatrix).
+- Ein spaeterer Kauf tauscht **genau zwei bereits existierende wartende Positionen**; der Käufer muss hinter dem Verkäufer stehen und verbessert nur den einen eigenen wartenden Platz. Der Verkaeufer verliert nicht seinen Shot.
+- Private Nutzer duerfen insgesamt nur **einen erfolgreichen Verkauf**. Nach dem ersten erfolgreichen Kauf ist ein späterer Verkauf dauerhaft gesperrt (Kauf→Verkauf verboten, Verkauf→Kauf erlaubt). Erfolgreicher Kauf invalidiert bestehende offene Inserate des Käufers.
+- Freigegebene Firmen duerfen kaufen/veroeffentlichen, aber **nie** inserieren oder verkaufen. Unzulaessige offene Inserate werden serverseitig invalidiert.
+- `fulfill_one_shot_trade` ist weiter nur fuer `service_role` freigegeben und durch `one_shot_payment_gate` fail-closed gesperrt. Die Datenbank-Constraint verbietet in dieser Version sogar `enabled = true`; ein Env-Schalter reicht nicht.
+- Zahlungsanbieter, verbindliche Kaufzustimmung/Autorisierung, Preise, Provisionshoehe, Mindestpreis, Settlement/Refunds und weitergehende Fraud-/Mehrkontenpraevention bleiben ausdruecklich offen.
+
+### Datenbank, Bestand und Betrieb vor einem Rollout
+
+1. **Vorher gesicherter Quellstand:** `2ded13cf9c2b028d4345c320ed74c524dc536812` ist bereits auf GitHub `master` vorhanden. Keine alte Migration wurde umgeschrieben; kein produktiver Datensatz wurde geloescht. Der neue Stand umfasst die additiven Migrationen `one-app/supabase/migrations/20260914000000_global_one_shot.sql`, `20260914010000_one_shot_discovery_and_signing.sql` und `20260914020000_one_shot_photo_details.sql`.
+2. Vor einem explizit freigegebenen produktiven Rollout: Datenbank-/Storage-Sicherung und Staging-Abnahme. Nicht einfach alte RLS-Skripte erneut ausfuehren. Die Migration entzieht allen alten Queue-/Slot-/Kaufredeem-RPC-Ueberladungen App-Rechte, blockiert direkte alte Queue-/Foto-Schreibzugriffe und alte Storage-Uploads/Ueberschreibungen/Loeschungen. Historische Lese-, Partner- und Reward-Nachweisworkflows bleiben erhalten.
+3. Alte regionale Wartelisten werden **eingefroren, nicht stillschweigend zusammengefuehrt oder geloescht**. Nutzer ohne bereits angebotenen/gestarteten/veroeffentlichten historischen Turn muessen sich verifizieren und global neu einreihen. Bekannte historische Veroeffentlichungen, angebotene Turns und gestartete Slots desselben Account-IDs werden konservativ als bereits verbrauchter Shot uebernommen. Vor Umschaltung laufende regionale Turns betrieblich klaeren.
+4. Supabase Phone/SMS-Auth und einen echten SMS-Anbieter konfigurieren; internationale Nummern, OTP-Zustellung, Limits und Recovery auf echten Geraeten pruefen. Die App benoetigt `EXPO_PUBLIC_SUPABASE_URL` und den oeffentlichen Supabase-Key. Fehlende Konfiguration, Netzwerkfehler und festhaengende Requests zeigen Fehler/Wiederholung statt endloser Anmeldung; es werden dabei keine Ersatz-Gastkonten erzeugt.
+5. Firmen separat pruefen und ueber einen privilegierten Operator in `public.one_shot_business_approvals` mit `user_id` und `operator_note` freigeben. Beispiel fuer den Operator, **nicht in der App ausfuehren**:
+   ```sql
+   insert into public.one_shot_business_approvals (user_id, operator_note)
+   values ('ACCOUNT_UUID'::uuid, 'Extern gepruefte Firma; interner Freigabenachweis');
+   ```
+   Der Auth-Account muss eine bestaetigte E-Mail haben. Die App kann diese Tabelle weder beschreiben noch ihre Berechtigung selbst aendern. Entzug der Freigabe muss ebenfalls durch den Operator erfolgen.
+6. Telefonnummern werden nicht in Galerie, Queue oder Inseraten ausgegeben. Eine private HMAC-Bindung an den Account bleibt auch nach Auth-Account-Loeschung bestehen und verhindert triviales Zuruecksetzen mit derselben bestaetigten Nummer. Das beweist **nicht** „eine echte Person = ein Account“; neue Nummern, recycelte Rufnummern, bestehende Gastidentitaeten und Support-/Recovery-Faelle benoetigen eigene Regeln. Vollstaendige Fraud-Praevention und rechtliche Aufbewahrungsregeln sind nicht geloest.
+7. Der vorhandene Cron `one-app-process-queue-timeouts` laeuft weiter alle zehn Sekunden, bearbeitet jetzt aber ausschliesslich die globale Queue. Er verwendet die vorhandene Push-Outbox und `dispatch_pending_pushes`. Fuer echte Zustellung muessen die bisherigen Vault-Eintraege `one_app_project_url` / `one_app_publishable_key`, die Edge Function `push-outbox-dispatch` und ein Push-faehiger Development-/Release-Build korrekt eingerichtet sein. Expo Go oder verweigerte Berechtigung bedeutet keine Zustellgarantie; die App warnt beim Beitritt.
+8. Die aktualisierte Edge Function `database-contracts` liefert zwoelf globale, nur lesende Checks; alter mutierender regionaler Remote-E2E wird bei aktivem Pivot mit HTTP 409 abgewiesen. Historische Diagnoselogik bleibt fuer Datenbanken vor dem Pivot im Quelltext.
+9. Ein Rollback ist eine bewusst geplante Operator-Aktion: Quellstand oben, alte Funktionen/Tabellen und Bilder sind noch da. **Ein App-Code-Rollback alleine stellt entzogene DB-Rechte oder den alten Cron nicht wieder her.** Neue globale Historie/Telefonbindungen nicht loeschen oder durch einen alten Dump ueberschreiben; eine getrennt gepruefte Rueckschaltmigration ist erforderlich.
+10. **Zwingend gemeinsam ausrollen:** zweite und dritte Migration, Edge Function `one-shot-image` (`supabase functions deploy one-shot-image`, `verify_jwt = false` gemaess `supabase/config.toml`) und aktualisierter Mobile-Client. Ohne Edge-Deployment bleiben Bilder bewusst unzugaenglich; die App faellt nicht auf unsichere direkte Storage-Signierung zurueck. `SUPABASE_URL`, `SUPABASE_ANON_KEY` und `SUPABASE_SERVICE_ROLE_KEY` muessen ausschliesslich in der Supabase-Edge-Umgebung verfuegbar sein. Die Funktion verifiziert persoenliche JWTs selbst. Der neue Details-RPC aktualisiert ein geoeffnetes Foto unabhaengig von Latest/Top 100, auch nach Stimmen/Aufrufen; fremde abgelaufene oder zukuenftige Fotos bleiben unzugaenglich, eigene abgelaufene Historie bleibt lesbar. In Staging echte anonyme Galerieabfragen, eigene abgelaufene Historie, fremde Historienablehnung, direkte Storage-Signierablehnung und Ablauf nahe 24 Stunden pruefen. Keine Produktionsfreigabe oder Deployment wurde hier ausgefuehrt.
+
+### Tatsaechlich durchgefuehrte Validierung
+
+- `npm test`: **90 Tests bestanden**.
+- `npm run test:db`: **3 SQL-/Mobile-Vertragstests bestanden, 1 Remote-Test bewusst uebersprungen** (`ONE_APP_RUN_REMOTE_CONTRACTS=1`).
+- Gezielte Regression: `npx vitest run tests/oneShot.test.ts tests/databaseContracts.test.ts` -> **40 bestanden, 1 uebersprungen**.
+- `npx tsc --noEmit` und `git diff --check`: bestanden.
+- `npm run test:db:local` in dieser Session **nicht ausführbar** (lokale Supabase-DB nicht erreichbar: `ECONNREFUSED 127.0.0.1:54322`), daher keine neue pgTAP-Assertionszahl aus dieser Umsetzung.
+- Nicht abgenommen: produktive Migration/Edge-Deployment, echter durchgaengiger Edge/Auth/Storage-HTTP-Test, native UI-/Kamera-/Galerie-Berechtigungen, echte SMS- und Push-Zustellung, Store-/Provider-/Betreiberfreigaben vor Echtgeldstart.
+
+---
+
+## Historischer Projektverlauf bis 09.09.2026
+
+Die folgenden Abschnitte dokumentieren den vorherigen regionalen Sponsor-Stand und bleiben als Historie erhalten.
+
 ## Projekt-Infos
 - App: Mobile App (iOS + Android) - immer nur 1 User kann gleichzeitig Foto machen
 - Stack: Expo, Supabase, Firebase FCM, RevenueCat, PostHog
@@ -264,4 +330,4 @@
 
 ---
 
-Zuletzt aktualisiert: 09.09.2026
+Zuletzt aktualisiert: 14.09.2026

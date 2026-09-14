@@ -66,8 +66,8 @@ select ok(
 );
 
 select ok(
-  has_function_privilege('authenticated', 'public.join_queue(text)', 'execute'),
-  'authenticated users can execute join_queue'
+  not has_function_privilege('authenticated', 'public.join_queue(text)', 'execute'),
+  'legacy regional joining is disabled after the global pivot'
 );
 
 select ok(
@@ -112,19 +112,19 @@ select ok(
     select 1 from pg_policies
     where schemaname = 'storage'
       and tablename = 'objects'
-      and policyname = 'Users upload to own photo folder'
+      and policyname = 'One-shot immutable deadline-bound upload'
   ),
-  'storage inserts are restricted to the user folder'
+  'new storage inserts are deadline-bound to the active one-shot entry'
 );
 
 select ok(
-  exists (
+  not exists (
     select 1 from pg_policies
     where schemaname = 'storage'
       and tablename = 'objects'
       and policyname = 'Users update own photo files'
   ),
-  'idempotent storage updates are restricted to the user folder'
+  'legacy storage overwrites are disabled'
 );
 
 select ok(
@@ -157,8 +157,8 @@ select ok(
 );
 
 select ok(
-  has_function_privilege('authenticated', 'public.redeem_purchase(text,text)', 'execute'),
-  'authenticated users can redeem their server-confirmed credits'
+  not has_function_privilege('authenticated', 'public.redeem_purchase(text,text)', 'execute'),
+  'legacy purchase credits cannot bypass global queue fairness'
 );
 
 select ok(
@@ -227,10 +227,10 @@ select ok(
 
 select ok(
   pg_get_functiondef(to_regprocedure('public.process_queue_timeouts()'))
-    like '%if not location_record.available%'
+    like '%one_shot_private.advance%'
     and pg_get_functiondef(to_regprocedure('public.process_queue_timeouts()'))
-      like '%status in (''waiting'', ''notified'', ''active'')%',
-  'expired events close their active slots and live queue entries'
+      not like '%location_record%',
+  'cron advances only the new global queue and freezes legacy event history'
 );
 
 select ok(
@@ -324,8 +324,8 @@ select ok(
     where table_schema = 'public' and table_name = 'queue' and column_name = 'exit_reason'
   )
     and pg_get_functiondef(to_regprocedure('public.leave_queue(text)')) like '%user_left%'
-    and pg_get_functiondef(to_regprocedure('public.process_queue_timeouts()')) like '%slot_timeout%',
-  'queue exits record sponsor conversion reasons'
+    and not has_function_privilege('authenticated', 'public.leave_queue(text)', 'execute'),
+  'historical sponsor exit reasons are preserved without live regional writes'
 );
 
 select ok(
