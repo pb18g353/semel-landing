@@ -27,7 +27,7 @@ vi.mock('../src/lib/notifications', () => ({
 }));
 
 import {
-  acceptOneShot, cancelOneShotListing, engageOneShotPhoto, getOneShotGallery,
+  acceptOneShot, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotGallery,
   getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getOneShotState,
   joinOneShot, leaveOneShot, listOneShotPosition, OneShotEntry, publishOneShot,
   remainingSeconds, restoreOneShotSession, sendOneShotOtp, signInOneShotBusiness,
@@ -68,6 +68,29 @@ describe('global one-shot mobile service', () => {
     mocks.getSession.mockResolvedValue({ data: { session: null }, error: new Error('Offline') });
     await expect(restoreOneShotSession()).rejects.toThrow('Offline');
     expect(mocks.signInAnonymously).not.toHaveBeenCalled();
+  });
+
+  it('selling a position does not consume the photo right or block business repeat joins', () => {
+    expect(canJoinOneShot({ user_id: 'u', kind: 'private', eligible: true, consumed: false, sold: true })).toBe(true);
+    expect(canJoinOneShot({ user_id: 'u', kind: 'private', eligible: true, consumed: true, sold: false })).toBe(false);
+    expect(canJoinOneShot({ user_id: 'u', kind: 'business', eligible: true, consumed: true, sold: true })).toBe(true);
+    expect(canJoinOneShot({ user_id: 'u', kind: 'business', eligible: false, consumed: false, sold: false })).toBe(false);
+    expect(canJoinOneShot(null)).toBe(false);
+  });
+
+  it('times out stalled startup and RPC requests without inventing a successful outcome', async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.getSession.mockReturnValue(new Promise(() => {}));
+      mocks.rpc.mockReturnValue(new Promise(() => {}));
+      const sessionFailure = expect(restoreOneShotSession()).rejects.toThrow('Connection timed out');
+      const rpcFailure = expect(getOneShotGallery('votes')).rejects.toThrow('server may still have received');
+      await vi.advanceTimersByTimeAsync(15_000);
+      await Promise.all([sessionFailure, rpcFailure]);
+      expect(mocks.signInAnonymously).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('sends and verifies an E.164 SMS OTP without granting a local role', async () => {

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { supabase } from './src/lib/supabase';
+import { supabase, supabaseConfigurationError } from './src/lib/supabase';
 import { oneShotErrorMessage, restoreOneShotSession } from './src/lib/oneShot';
 import OneShotScreen from './src/screens/OneShotScreen';
 import { colors } from './src/theme';
@@ -15,6 +15,7 @@ export default function App() {
     setLoading(true);
     setError(null);
     try {
+      if (supabaseConfigurationError) throw new Error(supabaseConfigurationError);
       const session = await restoreOneShotSession();
       setUserId(session?.user.id ?? null);
     } catch (failure) {
@@ -44,9 +45,9 @@ export default function App() {
               <Pressable accessibilityRole="button" style={styles.button} onPress={() => void initialize()}>
                 <Text>Retry startup</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" style={styles.button} onPress={() => setError(null)}>
+              {!supabaseConfigurationError && <Pressable accessibilityRole="button" style={styles.button} onPress={() => setError(null)}>
                 <Text>Browse without signing in</Text>
-              </Pressable>
+              </Pressable>}
             </>
           )}
         </View>

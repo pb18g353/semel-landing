@@ -307,7 +307,12 @@ $$;
 create function public.one_shot_can_read_photo(p_path text)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.one_shot_photos p where p.storage_path = p_path
-    and (p.visible_until > statement_timestamp() or p.user_id = auth.uid()));
+    and (p.visible_until > statement_timestamp() or p.user_id = auth.uid()))
+    -- Storage's INSERT ... RETURNING also requires a SELECT policy for the
+    -- just-uploaded draft. Only its active owner may read it before publication.
+    or exists (select 1 from public.one_shot_entries e where e.user_id = auth.uid()
+      and e.status = 'active' and e.deadline > statement_timestamp()
+      and p_path = e.user_id::text || '/' || e.id::text || '.jpg');
 $$;
 
 insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
@@ -466,7 +471,6 @@ begin
   if listing.status <> 'open' or seller.status <> 'waiting' or buyer.id is null or buyer.status <> 'waiting'
     or buyer.user_id <> trade.buyer_id or seller.user_id = buyer.user_id
     or seller.ticket <> trade.seller_ticket or buyer.ticket <> trade.buyer_ticket
-    or seller.ticket >= buyer.ticket
     or exists (select 1 from public.one_shot_accounts where user_id = seller.user_id and sold_at is not null) then
     raise exception 'Listing or existing waiting positions changed; settlement must not proceed';
   end if;

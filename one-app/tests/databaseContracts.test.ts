@@ -1,96 +1,55 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
 
-describe('remote database contracts', () => {
-  beforeAll(() => {
-    process.loadEnvFile('.env');
+if (existsSync('.env')) process.loadEnvFile('.env');
+
+describe('global database/mobile contracts', () => {
+  const migration = readFileSync('supabase/migrations/20260914000000_global_one_shot.sql', 'utf8');
+  const service = readFileSync('src/lib/oneShot.ts', 'utf8');
+
+  it('implements every global mobile RPC in the additive migration', () => {
+    const calls = [...service.matchAll(/rpc(?:<[^>]+>)?\('([a-z_]+)'/g)].map((match) => match[1]);
+    expect(calls.length).toBeGreaterThan(10);
+    for (const name of calls) expect(migration).toContain(`function public.${name}(`);
   });
 
-  it('keeps all queue, RLS, and upload protections active', async () => {
-    const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
-    const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
-    const e2eSecret = process.env.ONE_APP_E2E_SECRET;
-    expect(supabaseUrl).toBeTruthy();
-    expect(anonKey).toBeTruthy();
-    expect(e2eSecret).toBeTruthy();
+  it('uses locked server time and blocks payments independently of the client UI', () => {
+    expect(migration).toContain('pg_advisory_xact_lock(71024, 1)');
+    expect(migration).toContain("clock_timestamp() + interval '60 seconds'");
+    expect(migration).toContain("published_at + interval '24 hours'");
+    expect(migration).toContain('check (enabled = false)');
+    expect(migration).toContain('revoke all on all functions in schema one_shot_private');
+  });
 
-    const endpoint = `${supabaseUrl}/functions/v1/database-contracts`;
-    const publicHeaders = {
-      apikey: anonKey!,
-      Authorization: `Bearer ${anonKey}`,
-      'Content-Type': 'application/json',
-    };
-    const readOnlyResponse = await fetch(endpoint, {
+  it('keeps private phone claims and legacy source separate from public gallery data', () => {
+    expect(migration).toContain('extensions.hmac(');
+    expect(migration).toContain('create table one_shot_private.phone_claims');
+    expect(migration).not.toMatch(/drop table.*(?:public\.(?:photos|queue|slots)|auth\.users)/i);
+    expect(migration).toContain("'redeem_purchase', 'advance_queue_internal'");
+    const app = readFileSync('App.tsx', 'utf8');
+    expect(app).not.toMatch(/RegionProvider|ShopScreen|signInAnonymously/);
+  });
+});
+
+// Never run the old mutating regional E2E against a production database.
+describe.skipIf(process.env.ONE_APP_RUN_REMOTE_CONTRACTS !== '1')('opt-in read-only deployed contracts', () => {
+  it('reports global protections and refuses legacy mutating diagnostics', async () => {
+    const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
+    const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+    expect(Boolean(url && key)).toBe(true);
+    const request = (body: object) => fetch(`${url}/functions/v1/database-contracts`, {
       method: 'POST',
-      headers: publicHeaders,
-      body: '{}',
+      headers: { apikey: key!, Authorization: ['Bearer', key!].join(' '), 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10_000),
     });
-    const readOnlyPayload = await readOnlyResponse.json() as { checks?: Record<string, boolean>; e2e?: unknown };
-    expect(readOnlyResponse.ok).toBe(true);
-    expect(readOnlyPayload.checks).toBeTruthy();
-    expect(readOnlyPayload.e2e).toBeUndefined();
-
-    const unauthorizedResponse = await fetch(endpoint, {
-      method: 'POST',
-      headers: publicHeaders,
-      body: JSON.stringify({ runE2e: true }),
-    });
-    expect(unauthorizedResponse.status).toBe(403);
-
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        ...publicHeaders,
-        'x-e2e-secret': e2eSecret!,
-      },
-      body: JSON.stringify({ runE2e: true }),
-    });
-    const payload = await response.json() as {
-      checks?: Record<string, boolean>;
-      e2e?: {
-        simultaneousActivation: boolean;
-        independentQueues: boolean;
-        independentSlots: boolean;
-        photosInCorrectFeeds: boolean;
-        sponsorCampaignAssigned: boolean;
-        rewardClaimIdempotent: boolean;
-        rewardClaimBoundToOwner: boolean;
-        partnerDashboardScoped: boolean;
-        sponsorQueueConversionTracked: boolean;
-        partnerConfirmationIdempotent: boolean;
-        partnerConfirmationProtected: boolean;
-        sponsorAdminRejectsNonOperator: boolean;
-        sponsorAdminAllowsOperator: boolean;
-        sponsorSelfServiceQuoteFrozen: boolean;
-        sponsorSelfServiceOwnerScoped: boolean;
-        sponsorSelfServiceApprovalScheduled: boolean;
-        testedLocations: string[];
-      };
-      error?: string;
-      detail?: string;
-    };
-
-    expect(response.ok, [payload.error, payload.detail].filter(Boolean).join(': ')).toBe(true);
-    expect(payload.checks).toBeTruthy();
-    expect(Object.keys(payload.checks!)).toHaveLength(45);
-    expect(Object.entries(payload.checks!).filter(([, passed]) => !passed)).toEqual([]);
-    expect(payload.e2e).toEqual({
-      simultaneousActivation: true,
-      independentQueues: true,
-      independentSlots: true,
-      photosInCorrectFeeds: true,
-      sponsorCampaignAssigned: true,
-      rewardClaimIdempotent: true,
-      rewardClaimBoundToOwner: true,
-      partnerDashboardScoped: true,
-      sponsorQueueConversionTracked: true,
-      partnerConfirmationIdempotent: true,
-      partnerConfirmationProtected: true,
-      sponsorAdminRejectsNonOperator: true,
-      sponsorAdminAllowsOperator: true,
-      sponsorSelfServiceQuoteFrozen: true,
-      sponsorSelfServiceOwnerScoped: true,
-      sponsorSelfServiceApprovalScheduled: true,
-      testedLocations: ['bern', 'gurtenfestival'],
-    });
-  }, 20_000);
+    const response = await request({});
+    expect(response.ok).toBe(true);
+    const result = await response.json() as { mode: string; checks: Record<string, boolean>; e2e?: unknown };
+    expect(result.mode).toBe('global-one-shot');
+    expect(Object.keys(result.checks)).toHaveLength(12);
+    expect(Object.entries(result.checks).filter(([, passed]) => !passed)).toEqual([]);
+    expect(result.e2e).toBeUndefined();
+    expect((await request({ runE2e: true })).status).toBe(409);
+  }, 25_000);
 });

@@ -44,16 +44,36 @@ export type OneShotListing = {
   created_at: string;
 };
 
+export function canJoinOneShot(account: OneShotAccount | null): boolean {
+  return !!account?.eligible && (account.kind === 'business' || !account.consumed);
+}
+
+async function withNetworkDeadline<T>(request: PromiseLike<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      request,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error(
+          'Connection timed out. The server may still have received your action; refresh or retry to check.',
+        )), 15_000);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function rpc<T>(name: string, params?: Record<string, unknown>): Promise<T> {
-  const { data, error } = params
-    ? await supabase.rpc(name, params)
-    : await supabase.rpc(name);
+  const { data, error } = await withNetworkDeadline(params
+    ? supabase.rpc(name, params)
+    : supabase.rpc(name));
   if (error) throw error;
   return data as T;
 }
 
 export async function restoreOneShotSession() {
-  const { data, error } = await supabase.auth.getSession();
+  const { data, error } = await withNetworkDeadline(supabase.auth.getSession());
   if (error) throw error;
   return data.session;
 }
@@ -67,25 +87,25 @@ function e164(phone: string): string {
 }
 
 export async function sendOneShotOtp(phone: string): Promise<void> {
-  const { error } = await supabase.auth.signInWithOtp({ phone: e164(phone) });
+  const { error } = await withNetworkDeadline(supabase.auth.signInWithOtp({ phone: e164(phone) }));
   if (error) throw error;
 }
 
 export async function verifyOneShotOtp(phone: string, token: string): Promise<void> {
   if (!/^\d{6,10}$/.test(token.trim())) throw new Error('Enter the SMS verification code.');
-  const { error } = await supabase.auth.verifyOtp({
+  const { error } = await withNetworkDeadline(supabase.auth.verifyOtp({
     phone: e164(phone), token: token.trim(), type: 'sms',
-  });
+  }));
   if (error) throw error;
 }
 
 export async function signInOneShotBusiness(email: string, password: string): Promise<void> {
-  const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+  const { error } = await withNetworkDeadline(supabase.auth.signInWithPassword({ email: email.trim(), password }));
   if (error) throw error;
 }
 
 export async function signOutOneShot(): Promise<void> {
-  const { error } = await supabase.auth.signOut({ scope: 'local' });
+  const { error } = await withNetworkDeadline(supabase.auth.signOut({ scope: 'local' }));
   if (error) throw error;
 }
 
@@ -166,8 +186,8 @@ export async function uploadAndPublishOneShot(
   }
   assertActive();
   try {
-    const { error } = await supabase.storage.from('one-shot-photos')
-      .upload(`${userId}/${entry.id}.jpg`, decode(base64), { contentType: 'image/jpeg', upsert: false });
+    const { error } = await withNetworkDeadline(supabase.storage.from('one-shot-photos')
+      .upload(`${userId}/${entry.id}.jpg`, decode(base64), { contentType: 'image/jpeg', upsert: false }));
     if (error) throw error;
   } catch (error) {
     // A lost response may hide a successful upload; never delete or overwrite it.
@@ -181,7 +201,7 @@ export async function uploadAndPublishOneShot(
 }
 
 export async function getOneShotPhotoUrl(path: string): Promise<string> {
-  const { data, error } = await supabase.storage.from('one-shot-photos').createSignedUrl(path, 60);
+  const { data, error } = await withNetworkDeadline(supabase.storage.from('one-shot-photos').createSignedUrl(path, 60));
   if (error) throw error;
   if (!data?.signedUrl) throw new Error('Photo is no longer available. Refresh to try again.');
   return data.signedUrl;

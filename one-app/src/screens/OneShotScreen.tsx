@@ -6,7 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import {
-  acceptOneShot, cancelOneShotListing, engageOneShotPhoto, getOneShotGallery,
+  acceptOneShot, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotGallery,
   getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getOneShotState,
   joinOneShot, leaveOneShot, listOneShotPosition, oneShotErrorMessage,
   OneShotListing, OneShotPhoto, OneShotState, OneShotUploadError, publishOneShot,
@@ -152,8 +152,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
   const until = entry?.status === 'offered' ? entry.offered_until : entry?.deadline ?? null;
   const seconds = remainingSeconds(until, now, offset);
   const isExpired = (photo: OneShotPhoto) => remainingSeconds(photo.visible_until, now, offset) === 0;
-  const eligibleToJoin = !!account?.eligible
-    && (account.kind === 'business' || !account.consumed);
+  const eligibleToJoin = canJoinOneShot(account ?? null);
 
   async function act(work: () => Promise<void>) {
     if (busyRef.current) return;
@@ -308,6 +307,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
         {tab === 'My photos' && <>
           <Text style={styles.title}>Your photo history</Text>
           <Text style={styles.muted}>Your own photos remain accessible here after their public 24 hours end, with their vote and view counts.</Text>
+          <Text style={styles.muted}>Expiry removes the public gallery entry; it does not delete storage or guarantee erasure of cached images or short-lived links. Historical data is retained.</Text>
           {!userId ? <Button title="Sign in to see your history" onPress={() => setTab('Account')} /> : photoList()}
         </>}
         {tab === 'Market' && <>

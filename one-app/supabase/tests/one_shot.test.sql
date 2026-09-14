@@ -120,8 +120,21 @@ select is(public.one_shot_can_upload('wrong/file.jpg'), false, 'upload path must
 select throws_ok($sql$insert into storage.objects(bucket_id, name) values ('photos', auth.uid()::text || '/legacy.jpg')$sql$,
   '42501', null, 'legacy bucket no longer accepts uploads');
 select lives_ok($sql$insert into storage.objects(bucket_id, name)
-  values ('one-shot-photos', auth.uid()::text || '/' || (public.one_shot_state()->'entry'->>'id') || '.jpg')$sql$,
+  values ('one-shot-photos', auth.uid()::text || '/' || (public.one_shot_state()->'entry'->>'id') || '.jpg') returning id$sql$,
   'valid immutable storage insert requires the active deadline');
+select is((select count(*) from storage.objects where bucket_id = 'one-shot-photos'), 1::bigint, 'active owner can read their draft for Storage INSERT RETURNING');
+with changed as (update storage.objects set metadata = '{"changed":true}' where bucket_id = 'one-shot-photos' returning id)
+select is(count(*), 0::bigint, 'client cannot overwrite an uploaded object') from changed;
+select set_config('storage.allow_delete_query', 'true', true);
+with changed as (delete from storage.objects where bucket_id = 'one-shot-photos' returning id)
+select is(count(*), 0::bigint, 'client cannot delete an uploaded object') from changed;
+reset role;
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
+set local role authenticated;
+select is((select count(*) from storage.objects where bucket_id = 'one-shot-photos'), 0::bigint, 'other users cannot read unpublished drafts');
+reset role;
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
+set local role authenticated;
 select lives_ok($sql$select public.publish_one_shot((public.one_shot_state()->'entry'->>'id')::uuid)$sql$, 'active uploaded photo publishes');
 reset role;
 select is((select count(*) from public.one_shot_photos), 1::bigint, 'exactly one photo was published');
