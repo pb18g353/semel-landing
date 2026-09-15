@@ -9,7 +9,8 @@ describe('global database/mobile contracts', () => {
     + readFileSync('supabase/migrations/20260914020000_one_shot_photo_details.sql', 'utf8')
     + readFileSync('supabase/migrations/20260914120000_one_shot_trade_guardrails.sql', 'utf8')
     + readFileSync('supabase/migrations/20260915000000_one_shot_direct_handoff.sql', 'utf8')
-    + readFileSync('supabase/migrations/20260915010000_block_legacy_storage_writes.sql', 'utf8');
+    + readFileSync('supabase/migrations/20260915010000_block_legacy_storage_writes.sql', 'utf8')
+    + readFileSync('supabase/migrations/20260915020000_one_shot_launch_and_retry.sql', 'utf8');
   const service = readFileSync('src/lib/oneShot.ts', 'utf8');
 
   it('blocks legacy storage writers even when old permissive policies remain', () => {
@@ -32,7 +33,17 @@ describe('global database/mobile contracts', () => {
     const screen = readFileSync('src/screens/OneShotScreen.tsx', 'utf8');
     expect(screen).not.toContain('acceptOneShot');
     expect(screen).not.toContain('5 minutes');
-    expect(screen).toContain('joining starts your 60 seconds immediately');
+    const live = readFileSync('src/components/LiveMoment.tsx', 'utf8');
+    expect(live).toContain('joining starts your 60 seconds immediately');
+  });
+
+  it('gates joining until launch and restores a missed private turn', () => {
+    const launch = readFileSync('supabase/migrations/20260915020000_one_shot_launch_and_retry.sql', 'utf8');
+    expect(launch).toContain("make_timestamptz(2027, 1, 1, 0, 1, 0, 'Europe/Zurich')");
+    expect(launch).toContain("raise exception 'ONE SHOT has not launched yet'");
+    expect(launch).toContain('set consumed_at = null');
+    expect(launch).toContain('not exists (select 1 from public.one_shot_photos photo');
+    expect(launch).toContain("'launch_at', launch_time");
   });
 
   it('implements every global mobile RPC in the additive migration', () => {

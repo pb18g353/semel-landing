@@ -8,6 +8,7 @@ Nur fuer das ausdruecklich freigegebene Entwicklungsprojekt `evtqswcjkpleoianizt
 - Supabase CLI angemeldet mit Verwaltungsrechten fuer das Projekt.
 - Alle Migrationen angewendet; globale One-Shot-Queue/-Historie und Bucket `one-shot-photos` leer. Die SQL-Suite verweigert andernfalls den Lauf. Alte regionale Fotos bleiben erhalten.
 - Kein gleichzeitiger manueller App-Test waehrend der Suite. Der globale Queue-Lock wird bis zum Rollback gehalten.
+- Ein verpasster privater Slot setzt den Teilnahmeanspruch frei; der Test prueft den anschliessenden erneuten Beitritt. Ein erfolgreicher Publish bleibt verbraucht.
 
 ## Ausfuehren
 
@@ -29,4 +30,4 @@ Das CA-Zertifikat ist oeffentlich, kein Secret. TLS-CA- und Hostnamenpruefung bl
 
 Die Suite erstellt pgTAP und einen Push-Dispatcher-No-op nur innerhalb ihrer Testtransaktion. Sie rollt bei Erfolg und Fehler zurueck. Testkonten, Storage-Metadaten und Funktionsaenderungen bleiben nicht bestehen; Identitaetssequenzen koennen dennoch Luecken bekommen. Die Suite verwendet keine echten SMS und laedt keine echten Bilddateien ueber HTTP hoch.
 
-Ergebnis am 15.09.2026: **157 Assertions bestanden**. Echte SMS-/Push-Zustellung, Kamera, Storage-HTTP-Upload, Bildsignierung ueber HTTP mit echten Dateien und parallele Lasttests sind separate Abnahmen.
+Ergebnis am 15.09.2026: **158 Assertions bestanden**. Echte SMS-/Push-Zustellung, Kamera, Storage-HTTP-Upload, Bildsignierung ueber HTTP mit echten Dateien und parallele Lasttests sind separate Abnahmen.

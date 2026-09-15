@@ -40,6 +40,11 @@ vi.mock('react-native', () => ({
 }));
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));
 vi.mock('expo-image-picker', () => ({}));
+vi.mock('expo-status-bar', () => ({ StatusBar: 'StatusBar' }));
+vi.mock('lucide-react-native', () => Object.fromEntries([
+  'Globe2', 'Grid2X2', 'Trophy', 'UserRound', 'ArrowUpDown', 'ArrowRight', 'ArrowUpRight',
+  'Camera', 'ChevronDown', 'Clock3', 'Eye', 'Heart', 'ImagePlus', 'LogOut', 'Users',
+].map((name) => [name, name])));
 import OneShotScreen from '../src/screens/OneShotScreen';
 
 import {
@@ -241,7 +246,7 @@ describe('global one-shot mobile service', () => {
       if (mounting) effects.push(effect);
     });
     const render = () => { cursor = 0; return OneShotScreen({ userId: 'viewer' }); };
-    type Node = { props?: { title?: string; disabled?: boolean; onPress?: () => void; children?: unknown } };
+    type Node = { props?: { title?: string; disabled?: boolean; onPress?: () => void; onOpen?: () => void; children?: unknown } };
     const nodes = (tree: unknown): Node[] => {
       if (Array.isArray(tree)) return tree.flatMap(nodes);
       if (!tree || typeof tree !== 'object') return [];
@@ -291,7 +296,9 @@ describe('global one-shot mobile service', () => {
         if (cleanup) cleanups.push(cleanup);
       }
       await vi.advanceTimersByTimeAsync(0);
-      button('Open latest photo details').onPress!();
+      const live = nodes(render()).find((node) => node.props?.onOpen);
+      expect(live).toBeDefined();
+      live!.props!.onOpen!();
       await vi.advanceTimersByTimeAsync(0);
       expect(text(render())).toContain('0 votes · 12 views');
       latest = b;

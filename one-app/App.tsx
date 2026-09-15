@@ -5,9 +5,11 @@ import { StatusBar } from 'expo-status-bar';
 import { supabase, supabaseConfigurationError } from './src/lib/supabase';
 import { oneShotErrorMessage, restoreOneShotSession } from './src/lib/oneShot';
 import OneShotScreen from './src/screens/OneShotScreen';
-import { colors } from './src/theme';
+import { oneShotColors as colors } from './src/theme';
+import { useFonts, DMSans_400Regular, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
 
 export default function App() {
+  const [fontsLoaded, fontError] = useFonts({ DMSans_400Regular, DMSans_600SemiBold, DMSans_700Bold });
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,11 +37,11 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" />
-      {loading || error ? (
+      <StatusBar style="dark" />
+      {loading || (!fontsLoaded && !fontError) || error ? (
         <View style={styles.loader}>
           <Text style={styles.title}>ONE SHOT · WORLDWIDE</Text>
-          {loading ? <ActivityIndicator color={colors.accent} accessibilityLabel="Loading account" /> : (
+          {loading || (!fontsLoaded && !fontError) ? <ActivityIndicator color={colors.accent} accessibilityLabel="Loading account" /> : (
             <>
               <Text style={styles.text}>{error}</Text>
               <Pressable accessibilityRole="button" style={styles.button} onPress={() => void initialize()}>

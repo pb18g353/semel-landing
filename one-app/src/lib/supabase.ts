@@ -13,9 +13,16 @@ export const supabaseConfigurationError = !validUrl || !supabaseAnonKey
 
 // Sicherer Token-Speicher für mobile
 const ExpoSecureStoreAdapter = {
-  getItem: (key: string) => SecureStore.getItemAsync(key),
-  setItem: (key: string, value: string) => SecureStore.setItemAsync(key, value),
-  removeItem: (key: string) => SecureStore.deleteItemAsync(key),
+  getItem: async (key: string) => await SecureStore.isAvailableAsync()
+    ? SecureStore.getItemAsync(key) : typeof window !== 'undefined' ? window.sessionStorage.getItem(key) : null,
+  setItem: async (key: string, value: string) => {
+    if (await SecureStore.isAvailableAsync()) await SecureStore.setItemAsync(key, value);
+    else if (typeof window !== 'undefined') window.sessionStorage.setItem(key, value);
+  },
+  removeItem: async (key: string) => {
+    if (await SecureStore.isAvailableAsync()) await SecureStore.deleteItemAsync(key);
+    else if (typeof window !== 'undefined') window.sessionStorage.removeItem(key);
+  },
 };
 
 export const supabase = createClient(

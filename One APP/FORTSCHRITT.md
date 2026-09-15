@@ -8,9 +8,10 @@
 
 - Benutzer bestaetigt: ausschliesslich eigene Entwicklungsumgebung; alte Daten/Bilder werden nicht fuer eine Wiederherstellung benoetigt. Code-Archiv-Tags stehen in `ARCHIV.md`. Kein Datenbackup als Voraussetzung mehr.
 - Vorpruefung: keine lebenden regionalen Queue-Eintraege oder aktiven Slots. Die fuenf One-Shot-Migrationen vom 14./15.09. wurden erfolgreich angewendet.
+- Launch-Gate: `one_shot_settings.launch_at` steht serverseitig auf **01.01.2027, 00:01 Europe/Zurich**. Vorher sind Verifizierung und Browsing moeglich, aber kein Queue-Beitritt. Der Countdown nutzt Serverzeit; die SQL-Suite setzt den Wert nur innerhalb ihrer Rollback-Transaktion auf jetzt.
 - Der echte SQL-Test fand eine alte Cloud-Policy `Authenticated users can upload photos`, die den alten Bucket weiterhin beschreibbar machte. Neue Migration `20260915010000_block_legacy_storage_writes.sql` entfernt sie und sperrt alte Bucket-Schreibzugriffe zusaetzlich restriktiv. Ebenfalls cloudseitig angewendet.
 - Edge Functions `one-shot-image` und `database-contracts` deployed. Alle zwoelf DB-Vertraege und der read-only HTTP-Vertragstest bestanden; ungueltiger anonymer Bildpfad liefert HTTP 400.
-- **157 echte pgTAP-Assertions bestanden**, inklusive direkter Uebergabe, Vorwarnungen, Rollen/RLS, Upload, Galerieablauf, Voting und Handelsregeln. Keine parallelen Last-/Race-Tests und kein echter Storage-HTTP-Upload in dieser Suite.
+- **158 echte pgTAP-Assertions bestanden**, inklusive direkter Uebergabe, Vorwarnungen, Rollen/RLS, Upload, Galerieablauf, Voting, Handelsregeln, Launch-Gate und Rejoin nach verpasstem Slot. Keine parallelen Last-/Race-Tests und kein echter Storage-HTTP-Upload in dieser Suite.
 - Testdaten zurueckgerollt: null globale Eintraege, null neue Storage-Objekte, null Fixture-Auth-Nutzer; echter Push-Dispatcher wiederhergestellt. 47 alte Fotos unveraendert erhalten. Identitaetssequenzen koennen durch Tests Luecken haben; sie sind keine sichtbaren Queue-Positionen.
 - Docker-freier Runner: `one-app/scripts/test-cloud-db.mjs`, Anleitung in `CLOUD-TESTS.md`. Eine einzige Management-API-Abfrage fuer die ganze SQL-Datei ist ungeeignet: `statement_timestamp()` bleibt dann auf dem Beginn des Aufrufs. Der Runner fuehrt geparste Einzelanweisungen in derselben TLS-geprueften PostgreSQL-Verbindung aus.
 - **Offen:** Supabase Auth meldet `external.phone=false`, `sms_provider=twilio`. Anbieterzugang/Zustellung nicht verifiziert; Telefon-Login noch deaktiviert. SMS-Anbieter konfigurieren und erst dann aktivieren. Echte SMS-, Kamera-/Storage-HTTP- und Zwei-Geraete-Push-Abnahme sowie neue APK stehen aus.
@@ -23,7 +24,7 @@
 - Fristablaeufe werden durch die bestehende Queue-Verarbeitung abgearbeitet (Cron alle zehn Sekunden oder Statusaufruf). Der Cron kann technisch einige Sekunden nach der Deadline laufen; es gibt kein zusaetzliches Annahmefenster.
 - Der aktive Nutzer erhaelt zusaetzlich eine Nachricht, dass sein Shot bereits laeuft. Push-Zustellung und App-Oeffnen starten oder verlaengern die Frist nicht.
 - Bei leerer Queue startet der erste Slot direkt beim Beitritt. Der Client weist vorher darauf hin.
-- Der lebenslange private Shot wird beim automatischen Start des eigenen Slots verbraucht, auch bei Abwesenheit oder fehlender Push-Zustellung. Eine Vorwarnung allein verbraucht ihn nicht. Noch wartende Eintraege koennen ohne Verbrauch verlassen werden.
+- Der lebenslange private Shot wird beim automatischen Start des eigenen Slots zunaechst reserviert. Eine Vorwarnung allein verbraucht ihn nicht. Wird der aktive Slot ohne Foto verpasst, wird der Anspruch wieder freigegeben; der Eintrag laeuft ab und der Nutzer muss sich hinten neu einreihen. Ein erfolgreicher Publish bleibt dauerhaft verbraucht. Firmen koennen weiterhin wiederholt teilnehmen.
 - Firmen-, Galerie-, Voting- und Handelsregeln bleiben unveraendert. Eine Vorwarnung reserviert keinen Platz.
 
 ### Technik, Rollout und Tests
@@ -32,7 +33,7 @@
 - `accept_one_shot` bleibt nur als kompatibler No-op fuer bereits aktive Slots erhalten und setzt keine Frist mehr.
 - Die Migration bricht bei bestehenden angebotenen oder aktiven One-Shot-Turns ab. Vor Rollout Beitritte betrieblich pausieren und laufende Turns klaeren. Backup, Staging, SMS-Konfiguration und gemeinsamer Backend-/Client-Rollout bleiben erforderlich.
 - Lokal bestanden: 90 App-Tests; SQL-/Mobile-Quelltext-Vertraege und der opt-in HTTP-Remote-Test werden mit `npm run test:all` geprueft. Quelltext-Vertragstests ersetzen keine SQL-Ausfuehrung.
-- Der fruehere lokale pgTAP-Blocker wurde durch den Docker-freien Cloud-Runner geloest: 157 SQL-Assertions bestanden. Echte Push-/SMS-/Geraeteablaeufe bleiben offen.
+- Der fruehere lokale pgTAP-Blocker wurde durch den Docker-freien Cloud-Runner geloest: 158 SQL-Assertions bestanden. Echte Push-/SMS-/Geraeteablaeufe bleiben offen.
 
 ---
 

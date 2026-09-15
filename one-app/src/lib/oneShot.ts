@@ -22,6 +22,7 @@ export type OneShotEntry = {
 
 export type OneShotState = {
   server_now: string;
+  launch_at: string;
   account: OneShotAccount | null;
   entry: OneShotEntry | null;
   waiting_count: number;

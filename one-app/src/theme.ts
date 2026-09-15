@@ -21,6 +21,23 @@ export const colors = {
   overlay: 'rgba(0, 0, 0, 0.92)',
 } as const;
 
+export const oneShotColors = {
+  ...colors,
+  background: '#FFFFFF',
+  surface: '#F5F6F8',
+  surfaceRaised: '#FFFFFF',
+  border: '#E6E8EC',
+  borderStrong: '#181A20',
+  text: '#181A20',
+  textMuted: '#656B76',
+  textSubtle: '#757C88',
+  accent: '#246BFD',
+  accentPressed: '#1554D4',
+  accentSoft: '#EDF3FF',
+  live: '#16836B',
+  liveSoft: '#EDF8F4',
+} as const;
+
 export const spacing = {
   xs: 4,
   sm: 8,

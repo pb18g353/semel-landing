@@ -5,6 +5,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
+import { Globe2, Grid2X2, Trophy, UserRound, ArrowUpDown } from 'lucide-react-native';
+import LiveMoment from '../components/LiveMoment';
+import { StatusBar } from 'expo-status-bar';
 import {
   cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotGallery,
   getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getTimedOneShotState, getOneShotLatestPhoto, getOneShotPhoto,
@@ -13,10 +16,12 @@ import {
   remainingSeconds, sendOneShotOtp, signInOneShotBusiness, signOutOneShot,
   uploadAndPublishOneShot, verifyOneShotOtp,
 } from '../lib/oneShot';
-import { colors } from '../theme';
+import { oneShotColors as colors } from '../theme';
 
 type Tab = 'Queue' | 'Top 100' | 'My photos' | 'Market' | 'Account';
 const tabs: Tab[] = ['Queue', 'Top 100', 'My photos', 'Market', 'Account'];
+const tabIcons = { Queue: Globe2, 'Top 100': Trophy, 'My photos': Grid2X2, Market: ArrowUpDown, Account: UserRound };
+const tabLabels = { Queue: 'Live', 'Top 100': 'Top 100', 'My photos': 'My shot', Market: 'Market', Account: 'Profile' };
 
 function Button({ title, onPress, disabled = false }: {
   title: string; onPress: () => void; disabled?: boolean;
@@ -221,6 +226,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
   const account = state?.account;
   const until = entry?.deadline ?? null;
   const seconds = remainingSeconds(until, now, offset);
+  const launchSeconds = remainingSeconds(state?.launch_at ?? null, now, offset);
   const isExpired = (photo: OneShotPhoto) => remainingSeconds(photo.visible_until, now, offset) === 0;
   const eligibleToJoin = canJoinOneShot(account ?? null);
 
@@ -298,14 +304,11 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <Text style={styles.heading}>ONE SHOT</Text>
-      <Text style={styles.subtitle}>One worldwide queue. One moment.</Text>
-      <View style={styles.tabs}>{tabs.map((name) => (
-        <Pressable key={name} accessibilityRole="tab" accessibilityState={{ selected: tab === name }}
-          onPress={() => setTab(name)} style={[styles.tab, tab === name && styles.activeTab]}>
-          <Text style={tab === name ? styles.selectedText : styles.text}>{name}</Text>
-        </Pressable>
-      ))}</View>
+      <StatusBar style="dark" />
+      <View style={styles.header}>
+        <Text style={styles.heading}>one shot<Text style={styles.brandDot}>.</Text></Text>
+        <View style={styles.worldLabel}><Globe2 size={15} color={colors.textMuted} /><Text style={styles.caption}>WORLDWIDE</Text></View>
+      </View>
       <ScrollView contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void refresh()} tintColor={colors.accent} />}>
         {(stateError || contentError || latestError) && <View style={styles.card}>
@@ -317,7 +320,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
         {notice && <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text>}
         {busy && <ActivityIndicator accessibilityLabel="Working" color={colors.accent} />}
 
-        {(tab === 'Queue' || tab === 'Top 100') && <View style={styles.card}>
+        {tab === 'Top 100' && <View style={styles.card}>
           <Text style={styles.title}>Global latest photo</Text>
           <Text style={styles.muted}>The newest worldwide publication, independent of Top 100 scores.</Text>
           {latestPhoto && !isExpired(latestPhoto) ? <>
@@ -329,46 +332,22 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
         </View>}
 
         {tab === 'Queue' && <>
-          <View style={styles.card}>
-            <Text style={styles.title}>Your global turn</Text>
-            <Text style={styles.text}>{state ? `${state.waiting_count} waiting worldwide` : 'Connecting to the queue…'}</Text>
-            <Text style={styles.muted}>Private accounts get one lifetime shot. Only server-approved companies may repeat. You can leave while waiting without using your shot. Once your turn starts automatically, your shot is consumed.</Text>
-            <Text style={styles.muted}>Be ready when you are next. Your predecessor may finish at any moment; the heads-up does not guarantee 60 seconds of preparation. You then have 60 seconds to capture OR upload and publish, with no acceptance step. A missed or delayed push does not pause your timer.</Text>
-            <Text style={styles.muted}>If the queue is empty, joining starts your 60 seconds immediately.</Text>
-            <Text style={styles.muted}>Publication immediately advances the queue. Photos stay in the gallery and accept votes for 24 hours only; that is not a 24-hour turn.</Text>
-          </View>
-          {!entry && <View style={styles.card}>
-            <Text style={styles.text}>{!account ? 'Verify your phone or sign in to an approved company account to join.'
-              : account.kind === 'private' && account.consumed ? 'Your lifetime shot has been used. You can still browse and engage with photos.'
-                  : !account.eligible ? 'This account is not eligible. Email sign-in alone does not approve a company.'
-                    : 'Ready to join the worldwide queue.'}</Text>
-            <Button title="Join worldwide queue" disabled={busy || !eligibleToJoin} onPress={() => void act(async () => {
+          <LiveMoment state={state} photo={latestPhoto && !isExpired(latestPhoto) ? latestPhoto : null}
+            image={latestPhoto ? <PhotoImage path={latestPhoto.storage_path} /> : null}
+            loading={loading} photoError={!!latestError} busy={busy} seconds={seconds}
+            visibleSeconds={remainingSeconds(latestPhoto?.visible_until ?? null, now, offset)}
+            launchSeconds={launchSeconds} launchAt={state?.launch_at ?? null}
+            onAccount={() => setTab('Account')}
+            onJoin={() => void act(async () => {
               const result = await joinOneShot();
-              setNotice(result.notificationWarning ?? 'Joined. Stay ready: your 60 seconds start automatically when your turn arrives.');
-            })} />
-            {!eligibleToJoin && <Button title="Go to account" onPress={() => setTab('Account')} />}
-          </View>}
-          {entry && <View style={styles.card}>
-            <Text style={styles.title}>{entry.status.toUpperCase()}</Text>
-            {entry.status === 'waiting' ? <>
-              <Text style={styles.text}>Position: {entry.position ?? 'updating'}</Text>
-              <Text style={styles.muted}>{entry.position === 1
-                ? 'You are next. Be ready: your 60 seconds start as soon as the current shot ends.'
-                : 'Watch your position. The next turn starts automatically on publication or expiry.'}</Text>
-              <Button title="Leave queue without consuming shot" disabled={busy} onPress={() => void act(async () => {
-                await leaveOneShot(); setNotice('You left the waiting queue.');
-              })} />
-            </> : <>
-              <Text style={styles.countdown}>{seconds}s</Text>
-              {entry.status === 'offered' ? <Text style={styles.warning}>This server still uses the old acceptance flow. The direct-handoff backend must be deployed before using this client.</Text>
-                : seconds === 0 ? <Text style={styles.warning}>The deadline has ended. Refreshing the server outcome; late actions cannot restore a shot.</Text>
-                : entry.status === 'active' ? <>
-                  <Text style={styles.text}>Capture or upload now. Preparation and upload must fit within the deadline.</Text>
-                  <Button title="Take photo and publish" disabled={busy} onPress={() => void act(() => choosePhoto(true))} />
-                  <Button title="Choose photo and publish" disabled={busy} onPress={() => void act(() => choosePhoto(false))} />
-                </> : <Text style={styles.warning}>This server still uses the old acceptance flow. The direct-handoff backend must be deployed before using this client.</Text>}
-            </>}
-          </View>}
+              setNotice(result.notificationWarning ?? 'Joined. Stay ready: your 60 seconds start automatically.');
+            })}
+            onLeave={() => void act(async () => { await leaveOneShot(); setNotice('You left the waiting queue.'); })}
+            onCamera={() => void act(() => choosePhoto(true))}
+            onUpload={() => void act(() => choosePhoto(false))}
+            onOpen={() => { if (latestPhoto) openPhoto(latestPhoto); }}
+            onVote={() => void act(async () => { if (latestPhoto) await engageOneShotPhoto(latestPhoto.id, 'vote'); })}
+          />
           {pendingEntry && <View style={styles.card}>
             <Text style={styles.muted}>Already uploaded? Retry only the publication, even after reconnecting. This never purchases, overwrites, or deletes anything.</Text>
             <Button title="Retry publication of stored photo" disabled={busy} onPress={() => void act(async () => {
@@ -455,6 +434,16 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           </View>
         </>}
       </ScrollView>
+      <View style={styles.tabs}>{tabs.map((name) => {
+        const Icon = tabIcons[name];
+        const selected = tab === name;
+        return <Pressable key={name} accessibilityRole="tab" accessibilityLabel={tabLabels[name]}
+          accessibilityState={{ selected }} onPress={() => setTab(name)}
+          style={[styles.tab, selected && styles.activeTab]}>
+          <Icon size={22} strokeWidth={selected ? 2.4 : 1.7} color={selected ? colors.accent : colors.textMuted} />
+          <Text numberOfLines={1} style={[styles.tabText, selected && styles.selectedText]}>{tabLabels[name]}</Text>
+        </Pressable>;
+      })}</View>
       <Modal visible={!!detail} animationType="slide" onRequestClose={closePhoto}>
         <SafeAreaView style={styles.container}><ScrollView contentContainerStyle={styles.content}>
           <Button title="Close photo" onPress={closePhoto} />
@@ -483,26 +472,31 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  heading: { color: colors.accent, fontSize: 32, fontWeight: '900', paddingHorizontal: 20, paddingTop: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, minHeight: 68, borderBottomWidth: 1, borderBottomColor: colors.border },
+  heading: { color: colors.text, fontSize: 30, fontFamily: 'DMSans_700Bold', letterSpacing: 0 },
+  brandDot: { color: colors.accent },
+  worldLabel: { flexDirection: 'row', gap: 6, alignItems: 'center' },
+  caption: { color: colors.textMuted, fontSize: 10, fontFamily: 'DMSans_600SemiBold', letterSpacing: 0 },
   subtitle: { color: colors.textMuted, paddingHorizontal: 20, paddingBottom: 12 },
-  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 12, paddingBottom: 10 },
-  tab: { padding: 10, borderWidth: 1, borderColor: colors.textSubtle, borderRadius: 6 },
-  activeTab: { backgroundColor: colors.accent, borderColor: colors.accent },
-  selectedText: { color: colors.background, fontWeight: '800' },
-  content: { padding: 20, gap: 16, paddingBottom: 40 },
-  card: { backgroundColor: colors.surfaceRaised, borderRadius: 8, padding: 16, gap: 12 },
+  tabs: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.background, paddingHorizontal: 8 },
+  tab: { flex: 1, minWidth: 0, minHeight: 68, justifyContent: 'center', alignItems: 'center', gap: 5, borderTopWidth: 2, borderTopColor: 'transparent' },
+  activeTab: { borderTopColor: colors.accent },
+  tabText: { color: colors.textMuted, fontSize: 10, fontFamily: 'DMSans_600SemiBold' },
+  selectedText: { color: colors.accent, fontWeight: '700' },
+  content: { padding: 20, gap: 16, paddingBottom: 28, width: '100%', maxWidth: 620, alignSelf: 'center' },
+  card: { paddingVertical: 16, gap: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
   title: { color: colors.text, fontSize: 22, fontWeight: '800' },
   label: { color: colors.accent, fontSize: 16, fontWeight: '800' },
   text: { color: colors.text, fontSize: 14, lineHeight: 21 },
   muted: { color: colors.textMuted, fontSize: 14, lineHeight: 21 },
-  warning: { color: '#FFD28A', fontSize: 14, lineHeight: 22 },
+  warning: { color: '#A43C2E', fontSize: 14, lineHeight: 22 },
   notice: { color: colors.accent, fontSize: 14, lineHeight: 22 },
   button: { backgroundColor: colors.accent, padding: 14, borderRadius: 6 },
-  buttonText: { color: colors.background, fontWeight: '800', textAlign: 'center' },
+  buttonText: { color: '#FFFFFF', fontWeight: '700', textAlign: 'center' },
   disabled: { opacity: 0.45 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   countdown: { color: colors.accent, fontSize: 48, fontWeight: '900' },
   input: { color: colors.text, borderWidth: 1, borderColor: colors.textSubtle, borderRadius: 6, padding: 14, fontSize: 16 },
-  photo: { width: '100%', height: 230, backgroundColor: colors.surface },
-  largePhoto: { height: 420 },
+  photo: { width: '100%', aspectRatio: 1, backgroundColor: colors.surface },
+  largePhoto: { aspectRatio: 0.8 },
 });

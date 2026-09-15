@@ -2,6 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select pg_advisory_xact_lock(71024, 1);
+update public.one_shot_settings set launch_at = clock_timestamp() where singleton;
 do $$
 begin
   if exists (select 1 from public.one_shot_entries)
@@ -136,7 +137,8 @@ select lives_ok('select public.process_queue_timeouts()', 'cron advances without
 select is((select status from public.one_shot_entries where user_id = '10000000-0000-0000-0000-000000000001'), 'expired', 'missed notification expires');
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
 set local role authenticated;
-select throws_ok('select public.join_one_shot()', '42501', null, 'missed notification never restores the lifetime shot');
+select is(public.one_shot_state()->'account'->>'consumed', 'false', 'missed active turn restores the private lifetime claim');
+select lives_ok('select public.join_one_shot()', 'private user may rejoin at the back after missing a turn');
 reset role;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
 set local role authenticated;
@@ -249,16 +251,19 @@ select is(public.one_shot_can_upload('10000000-0000-0000-0000-000000000002/' ||
 select throws_ok(format('select public.publish_one_shot(%L)', (select id from public.one_shot_entries where status = 'active')),
   'P0001', null, 'late publication is rejected even if cron has not run');
 select public.process_queue_timeouts();
-select throws_ok('select public.join_one_shot()', '42501', null, 'missed active slot also consumes the shot');
+select lives_ok('select public.join_one_shot()', 'missed active slot can be joined again at the back');
 
 insert into public.one_shot_business_approvals(user_id, operator_note)
   values ('10000000-0000-0000-0000-000000000004', 'pgTAP operator approval fixture');
+update public.one_shot_entries set status = 'cancelled', ended_at = clock_timestamp() where status = 'waiting';
+update public.one_shot_entries set deadline = clock_timestamp() - interval '1 second' where status = 'active';
+select public.process_queue_timeouts();
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', true);
 set local role authenticated;
 select is(public.one_shot_state()->'account'->>'kind', 'business', 'only server-approved confirmed email gets company role');
 select throws_ok('select public.list_one_shot_position()', '42501', null, 'approved business accounts cannot list or sell');
 select lives_ok('select public.join_one_shot()', 'approved business joins normally');
-select lives_ok('select public.accept_one_shot()', 'approved business is already active without acceptance');
+select is(public.one_shot_state()->'entry'->>'status', 'active', 'approved business starts automatically without acceptance');
 reset role;
 insert into storage.objects(bucket_id, name)
   select 'one-shot-photos', user_id::text || '/' || id::text || '.jpg' from public.one_shot_entries where status = 'active';
@@ -279,11 +284,11 @@ delete from public.one_shot_business_approvals where user_id = '10000000-0000-00
 select is(public.one_shot_state()->'account'->>'eligible', 'false', 'operator can withdraw business eligibility');
 
 delete from auth.users where id = '10000000-0000-0000-0000-000000000001';
-select ok(exists(select 1 from public.one_shot_accounts where user_id = '10000000-0000-0000-0000-000000000001' and consumed_at is not null), 'auth deletion does not erase lifetime consumption');
+select ok(exists(select 1 from public.one_shot_accounts where user_id = '10000000-0000-0000-0000-000000000001'), 'auth deletion does not erase account history');
 insert into auth.users(id, phone, phone_confirmed_at, is_anonymous)
   values ('10000000-0000-0000-0000-000000000007', '15550000001', now(), false);
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000007', true);
-select throws_ok('select public.join_one_shot()', '42501', null, 'recreating an account with the same phone does not reset a shot');
+select throws_ok('select public.join_one_shot()', '42501', null, 'recreating an account with the same phone remains bound to the original identity');
 
 -- Exercise top-100 ordering and actual per-account server quotas on isolated fixture history.
 with entries as (
