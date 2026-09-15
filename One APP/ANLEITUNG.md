@@ -9,6 +9,7 @@
 
 ## Wichtiger Hinweis zum aktuellen One-Shot-Stand
 
+- Seit 15.09. gilt lokal: Vorwarnung fuer den naechsten Wartenden, automatische Uebergabe bei Ende des Vorgaengers und eigene 60 Sekunden fuer Aufnahme/Upload. Kein Fuenf-Minuten-Annahmefenster; bei leerer Queue startet der Shot direkt beim Beitritt. Migration und Client sind noch nicht produktiv ausgerollt.
 - Die verbindlichen Regeln fuer den Positionshandel (Stand 14.09.2026) stehen in `POSITIONSHANDEL.md`.
 - Der aktuelle Projektstatus inkl. Branch-/PR-Kontext und Teststand steht in `FORTSCHRITT.md`.
 

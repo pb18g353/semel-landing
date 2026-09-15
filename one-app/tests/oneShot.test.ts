@@ -167,7 +167,8 @@ describe('global one-shot mobile service', () => {
     if (mode === 'denied') mocks.registerForPushNotifications.mockRejectedValue(new Error('Denied'));
     else mocks.registerForPushNotifications.mockResolvedValue(null);
     const result = await joinOneShot();
-    expect(result.notificationWarning).toContain('missing the five-minute offer consumes your shot');
+    expect(result.notificationWarning).toContain('your 60 seconds start automatically');
+    expect(result.notificationWarning).toContain('missing your turn consumes your shot');
     expect(mocks.rpc).toHaveBeenLastCalledWith('join_one_shot');
   });
 

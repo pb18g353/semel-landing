@@ -1,6 +1,33 @@
 # ONE App - Projektfortschritt
 
-## Aktueller Stand: globaler One-Shot-Pivot + bestätigte Handelsregeln – 14.09.2026
+## Aktueller Stand: direkte Uebergabe mit Vorwarnung - 15.09.2026
+
+**Lokal implementiert, noch nicht committed, produktiv migriert oder als APK ausgeliefert.** Der Cloud-Stand vom 14.09. wurde ueber PR #2 gemerged und am 15.09. bis `0eab95e` gepullt.
+
+### Verbindlicher Ablauf
+
+- Kein Fuenf-Minuten-Fenster und kein Annahmebutton mehr. Sobald der eigene Slot aktiv wird, laufen automatisch 60 Sekunden fuer Kamera ODER Bildauswahl inklusive Aufbereitung, Upload und Veroeffentlichung.
+- Der unmittelbar naechste berechtigte Wartende bekommt waehrend des aktuellen Slots eine Vorwarnung. Auch spaeteres Nachruecken durch Beitritt, Austritt oder Positionswechsel wird beruecksichtigt.
+- Es gibt **bis zu 60 Sekunden Vorwarnzeit**, keine garantierte Vorbereitungsminute. Eine fruehe Veroeffentlichung startet den naechsten Slot sofort in derselben Transaktion.
+- Fristablaeufe werden durch die bestehende Queue-Verarbeitung abgearbeitet (Cron alle zehn Sekunden oder Statusaufruf). Der Cron kann technisch einige Sekunden nach der Deadline laufen; es gibt kein zusaetzliches Annahmefenster.
+- Der aktive Nutzer erhaelt zusaetzlich eine Nachricht, dass sein Shot bereits laeuft. Push-Zustellung und App-Oeffnen starten oder verlaengern die Frist nicht.
+- Bei leerer Queue startet der erste Slot direkt beim Beitritt. Der Client weist vorher darauf hin.
+- Der lebenslange private Shot wird beim automatischen Start des eigenen Slots verbraucht, auch bei Abwesenheit oder fehlender Push-Zustellung. Eine Vorwarnung allein verbraucht ihn nicht. Noch wartende Eintraege koennen ohne Verbrauch verlassen werden.
+- Firmen-, Galerie-, Voting- und Handelsregeln bleiben unveraendert. Eine Vorwarnung reserviert keinen Platz.
+
+### Technik, Rollout und Tests
+
+- Additive Migration `one-app/supabase/migrations/20260915000000_one_shot_direct_handoff.sql`; alte Migrationen bleiben unveraendert. Vorwarnungen sind je Vorgaenger/Eintrag dedupliziert; ueberholte ungesendete Hinweise laufen ab. Bereits zugestellte oder gerade versandte Pushes lassen sich nicht zurueckrufen. Erneutes Vorruecken desselben Eintrags unter demselben Vorgaenger erzeugt keine zweite Vorwarnung.
+- `accept_one_shot` bleibt nur als kompatibler No-op fuer bereits aktive Slots erhalten und setzt keine Frist mehr.
+- Die Migration bricht bei bestehenden angebotenen oder aktiven One-Shot-Turns ab. Vor Rollout Beitritte betrieblich pausieren und laufende Turns klaeren. Backup, Staging, SMS-Konfiguration und gemeinsamer Backend-/Client-Rollout bleiben erforderlich.
+- Lokal bestanden: 90 App-Tests, vier SQL-/Mobile-Quelltext-Vertragstests und TypeScript. Ein Remote-Test bleibt opt-in und wurde nicht ausgefuehrt. Quelltext-Vertragstests ersetzen keine SQL-Ausfuehrung.
+- pgTAP deckt zusaetzlich direkte Aktivierung, Vorwarnung/Deduplizierung, Positionswechsel, Fristablauf und fruehe Veroeffentlichung ab. Der versehentlich uebersprungene Aufruf wurde wiederholt, scheiterte aber mit `ECONNREFUSED 127.0.0.1:54322`: keine laufende lokale Supabase-DB. SQL-Verhalten sowie echte Push-/SMS-/Geraeteablaeufe sind deshalb noch nicht bestaetigt.
+
+---
+
+## Historischer Cloud-Stand: globaler One-Shot-Pivot + bestätigte Handelsregeln – 14.09.2026
+
+**Die folgenden Fuenf-Minuten-/Annahmeregeln und der damalige Merge-Status wurden durch den Stand vom 15.09. oben ersetzt.**
 
 **Im Repository implementiert und lokal getestet, NICHT gemerged, NICHT produktiv migriert, NICHT als neue APK ausgeliefert.**
 Die regionalen Sponsor-/RevenueCat-Angaben weiter unten sind historische Arbeitsstaende, keine Beschreibung des jetzt aktiven Mobile-Flows.

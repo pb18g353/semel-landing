@@ -45,10 +45,10 @@ reset role;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
 set local role authenticated;
 select lives_ok('select public.join_one_shot()', 'verified private user joins');
-select is(public.one_shot_state()->'entry'->>'status', 'offered', 'empty global queue offers the first turn');
-select is(public.one_shot_state()->'account'->>'consumed', 'true', 'shot is consumed at notification, not only publication');
+select is(public.one_shot_state()->'entry'->>'status', 'active', 'empty queue starts sixty seconds immediately without acceptance');
+select is(public.one_shot_state()->'account'->>'consumed', 'true', 'automatic activation consumes the lifetime shot');
 select lives_ok('select public.join_one_shot()', 'join retries do not create extra entries');
-select throws_ok('select public.list_one_shot_position()', 'P0001', null, 'an offered turn cannot be listed');
+select throws_ok('select public.list_one_shot_position()', 'P0001', null, 'an active turn cannot be listed');
 reset role;
 select is((select count(*) from public.one_shot_entries), 1::bigint, 'join retry retains exactly one entry');
 select ok(exists(select 1 from public.push_outbox where user_id = '10000000-0000-0000-0000-000000000001' and expires_at > clock_timestamp()), 'notification uses the existing expiring outbox');
@@ -60,13 +60,22 @@ select is(public.one_shot_state()->'entry'->>'position', '1', 'first waiting pos
 select lives_ok('select public.list_one_shot_position()', 'waiting position can be listed without a payment');
 select lives_ok('select public.list_one_shot_position()', 'listing is idempotent');
 reset role;
+select is((select count(*) from one_shot_private.prewarnings), 1::bigint, 'first waiting user gets one prewarning during the active turn');
+select ok((select consumed_at is null from public.one_shot_accounts where user_id = '10000000-0000-0000-0000-000000000002'), 'prewarning does not consume the waiting shot');
+select ok((select outbox.expires_at = predecessor.deadline
+  from one_shot_private.prewarnings warning
+  join public.push_outbox outbox on outbox.id = warning.outbox_id
+  join public.one_shot_entries predecessor on predecessor.id = warning.predecessor_id), 'prewarning expires with its predecessor');
+select public.process_queue_timeouts();
+select public.process_queue_timeouts();
+select is((select count(*) from one_shot_private.prewarnings), 1::bigint, 'repeated cron and status calls do not repeat the prewarning');
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
 set local role authenticated;
 select lives_ok('select public.join_one_shot()', 'third user joins the same queue');
 select is(public.one_shot_state()->'entry'->>'position', '2', 'second waiting position is shown');
 select lives_ok('select public.leave_one_shot()', 'waiting cancellation is permitted');
-select is(public.one_shot_state()->'account'->>'consumed', 'false', 'leaving before an offer preserves the shot');
-select lives_ok('select public.join_one_shot()', 'unoffered private user can rejoin');
+select is(public.one_shot_state()->'account'->>'consumed', 'false', 'leaving while waiting preserves the shot');
+select lives_ok('select public.join_one_shot()', 'waiting private user can rejoin');
 select lives_ok('select public.list_one_shot_position()', 'buyer may have a preexisting listing');
 reset role;
 select is((select count(*) from public.one_shot_listings where status = 'open'), 2::bigint, 'no duplicate open listings');
@@ -93,6 +102,11 @@ select ok((select sold_at is not null from public.one_shot_accounts where user_i
 select ok((select sold_at is null from public.one_shot_accounts where user_id = '10000000-0000-0000-0000-000000000003'), 'buying does not consume a sale');
 select ok((select bought_at is not null from public.one_shot_accounts where user_id = '10000000-0000-0000-0000-000000000003'), 'successful buying is persisted');
 select ok(not exists(select 1 from public.one_shot_listings where status = 'open'), 'both changed positions invalidate outstanding listings');
+select is((select count(*) from one_shot_private.prewarnings), 2::bigint, 'ticket swap warns the new next user');
+select ok(not exists (
+  select 1 from one_shot_private.prewarnings warning join public.push_outbox outbox on outbox.id = warning.outbox_id
+  where outbox.user_id = '10000000-0000-0000-0000-000000000002' and outbox.expires_at > clock_timestamp()
+), 'obsolete prewarning expires when the next position changes');
 set local role authenticated;
 select is(public.one_shot_state()->'entry'->>'position', '1', 'buyer holds the seller original position');
 select is(public.one_shot_state()->'account'->>'bought', 'true', 'buyer state exposes the persistent buy lock');
@@ -104,7 +118,7 @@ select is(public.one_shot_state()->'entry'->>'position', '2', 'seller holds the 
 select throws_ok('select public.list_one_shot_position()', '42501', null, 'a seller cannot sell a second time');
 reset role;
 
-update public.one_shot_entries set offered_until = clock_timestamp() - interval '1 second' where status = 'offered';
+update public.one_shot_entries set deadline = clock_timestamp() - interval '1 second' where status = 'active';
 select lives_ok('select public.process_queue_timeouts()', 'cron advances without a connected client');
 select is((select status from public.one_shot_entries where user_id = '10000000-0000-0000-0000-000000000001'), 'expired', 'missed notification expires');
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
@@ -113,8 +127,11 @@ select throws_ok('select public.join_one_shot()', '42501', null, 'missed notific
 reset role;
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
 set local role authenticated;
-select lives_ok('select public.accept_one_shot()', 'next user accepts the offer');
+select is(public.one_shot_state()->'entry'->>'status', 'active', 'timeout activates the next user without acceptance');
+select set_config('one_shot_test.original_deadline', public.one_shot_state()->'entry'->>'deadline', true);
+select lives_ok('select public.accept_one_shot()', 'legacy acceptance is harmless for an already active turn');
 select lives_ok('select public.accept_one_shot()', 'accept retry cannot extend the timer');
+select is(public.one_shot_state()->'entry'->>'deadline', current_setting('one_shot_test.original_deadline'), 'legacy acceptance never changes the deadline');
 reset role;
 select ok((select deadline <= clock_timestamp() + interval '60 seconds' and deadline > clock_timestamp() + interval '55 seconds'
   from public.one_shot_entries where status = 'active'), 'capture/upload deadline is 60 server seconds');
@@ -151,6 +168,10 @@ select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003
 set local role authenticated;
 select lives_ok($sql$select public.publish_one_shot((public.one_shot_state()->'entry'->>'id')::uuid)$sql$, 'active uploaded photo publishes');
 reset role;
+select ok(current_setting('one_shot_test.original_deadline')::timestamptz > clock_timestamp(), 'early publication advances before the predecessor deadline');
+select is((select count(*) from public.one_shot_entries where status = 'offered'), 0::bigint, 'handoff creates no acceptance window');
+select ok((select deadline > clock_timestamp() + interval '55 seconds' and deadline <= clock_timestamp() + interval '60 seconds'
+  from public.one_shot_entries where status = 'active'), 'successor receives a fresh sixty seconds even after an early finish');
 select is((select count(*) from public.one_shot_photos), 1::bigint, 'exactly one photo was published');
 select ok(public.resolve_one_shot_image((select storage_path from public.one_shot_photos)) is not null, 'published photo can be resolved for anonymous signing');
 select ok((select (r->>'expires_at')::timestamptz <= (r->>'server_now')::timestamptz + interval '60 seconds'
@@ -162,7 +183,7 @@ set local role authenticated;
 select is((select count(*) from storage.objects where bucket_id = 'one-shot-photos'), 0::bigint, 'even owner cannot directly sign a published original');
 reset role;
 select ok((select visible_until = created_at + interval '24 hours' from public.one_shot_photos), 'gallery/voting lifetime is exactly 24 hours');
-select is((select status from public.one_shot_entries where user_id = '10000000-0000-0000-0000-000000000002'), 'offered', 'publication immediately advances queue instead of blocking 24 hours');
+select is((select status from public.one_shot_entries where user_id = '10000000-0000-0000-0000-000000000002'), 'active', 'publication immediately starts the next shot instead of blocking 24 hours');
 select lives_ok(format('select public.publish_one_shot(%L)', (select entry_id from public.one_shot_photos)), 'lost publication response can be retried idempotently');
 set local role authenticated;
 select throws_ok('select public.join_one_shot()', '42501', null, 'successful private publication also exhausts the shot');
@@ -224,23 +245,23 @@ set local role authenticated;
 select is(public.one_shot_state()->'account'->>'kind', 'business', 'only server-approved confirmed email gets company role');
 select throws_ok('select public.list_one_shot_position()', '42501', null, 'approved business accounts cannot list or sell');
 select lives_ok('select public.join_one_shot()', 'approved business joins normally');
-select lives_ok('select public.accept_one_shot()', 'approved business accepts normally');
+select lives_ok('select public.accept_one_shot()', 'approved business is already active without acceptance');
 reset role;
 insert into storage.objects(bucket_id, name)
   select 'one-shot-photos', user_id::text || '/' || id::text || '.jpg' from public.one_shot_entries where status = 'active';
 select public.publish_one_shot((public.one_shot_state()->'entry'->>'id')::uuid);
 select lives_ok('select public.join_one_shot()', 'approved business may publish repeatedly');
-update public.one_shot_entries set offered_until = clock_timestamp() - interval '1 second' where status = 'offered';
+update public.one_shot_entries set deadline = clock_timestamp() - interval '1 second' where status = 'active';
 select public.process_queue_timeouts();
 select lives_ok('select public.join_one_shot()', 'business may rejoin after a missed turn too');
 update auth.users set phone_confirmed_at = now() where id = '10000000-0000-0000-0000-000000000006';
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006', true);
 select public.join_one_shot();
-update public.one_shot_entries set offered_until = clock_timestamp() - interval '1 second' where status = 'offered';
+update public.one_shot_entries set deadline = clock_timestamp() - interval '1 second' where status = 'active';
 select public.process_queue_timeouts();
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', true);
 select public.join_one_shot();
-select is(public.one_shot_state()->'entry'->>'status', 'waiting', 'company cannot skip a private user already offered the global turn');
+select is(public.one_shot_state()->'entry'->>'status', 'waiting', 'company cannot skip a private user already active in the global turn');
 delete from public.one_shot_business_approvals where user_id = '10000000-0000-0000-0000-000000000004';
 select is(public.one_shot_state()->'account'->>'eligible', 'false', 'operator can withdraw business eligibility');
 
@@ -279,7 +300,7 @@ select lives_ok(format('select public.engage_one_shot_photo(%L, ''vote'')', (
 -- Publish through the real user flow after >100 popular photos exist.
 insert into public.one_shot_business_approvals(user_id, operator_note)
   values ('10000000-0000-0000-0000-000000000004', 'pgTAP latest discovery fixture');
-update public.one_shot_entries set offered_until = clock_timestamp() - interval '1 second' where status = 'offered';
+update public.one_shot_entries set deadline = clock_timestamp() - interval '1 second' where status = 'active';
 select public.process_queue_timeouts();
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', true);
 set local role authenticated;

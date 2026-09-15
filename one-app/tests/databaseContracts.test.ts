@@ -7,8 +7,24 @@ describe('global database/mobile contracts', () => {
   const migration = readFileSync('supabase/migrations/20260914000000_global_one_shot.sql', 'utf8')
     + readFileSync('supabase/migrations/20260914010000_one_shot_discovery_and_signing.sql', 'utf8')
     + readFileSync('supabase/migrations/20260914020000_one_shot_photo_details.sql', 'utf8')
-    + readFileSync('supabase/migrations/20260914120000_one_shot_trade_guardrails.sql', 'utf8');
+    + readFileSync('supabase/migrations/20260914120000_one_shot_trade_guardrails.sql', 'utf8')
+    + readFileSync('supabase/migrations/20260915000000_one_shot_direct_handoff.sql', 'utf8');
   const service = readFileSync('src/lib/oneShot.ts', 'utf8');
+
+  it('starts turns automatically and deduplicates deadline-bound prewarnings', () => {
+    const handoff = readFileSync('supabase/migrations/20260915000000_one_shot_direct_handoff.sql', 'utf8');
+    expect(handoff).toContain("set status = 'active', offered_until = null, deadline = capture_end");
+    expect(handoff).not.toContain("interval '5 minutes'");
+    expect(handoff).toContain('primary key (predecessor_id, entry_id)');
+    expect(handoff).toContain('current_entry.deadline');
+    expect(handoff).toContain('after insert or update or delete on public.one_shot_entries');
+    const accept = handoff.split('create or replace function public.accept_one_shot()')[1].split('$$;')[0];
+    expect(accept).not.toContain('update public.one_shot_entries');
+    const screen = readFileSync('src/screens/OneShotScreen.tsx', 'utf8');
+    expect(screen).not.toContain('acceptOneShot');
+    expect(screen).not.toContain('5 minutes');
+    expect(screen).toContain('joining starts your 60 seconds immediately');
+  });
 
   it('implements every global mobile RPC in the additive migration', () => {
     const calls = [...service.matchAll(/rpc(?:<[^>]+>)?\('([a-z_]+)'/g)].map((match) => match[1]);

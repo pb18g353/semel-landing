@@ -6,7 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import {
-  acceptOneShot, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotGallery,
+  cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotGallery,
   getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getTimedOneShotState, getOneShotLatestPhoto, getOneShotPhoto,
   joinOneShot, leaveOneShot, listOneShotPosition, normalizeOneShotPhone, oneShotErrorMessage,
   OneShotListing, OneShotPhoto, OneShotState, OneShotUploadError, publishOneShot,
@@ -219,7 +219,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
 
   const entry = state?.entry;
   const account = state?.account;
-  const until = entry?.status === 'offered' ? entry.offered_until : entry?.deadline ?? null;
+  const until = entry?.deadline ?? null;
   const seconds = remainingSeconds(until, now, offset);
   const isExpired = (photo: OneShotPhoto) => remainingSeconds(photo.visible_until, now, offset) === 0;
   const eligibleToJoin = canJoinOneShot(account ?? null);
@@ -332,8 +332,9 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           <View style={styles.card}>
             <Text style={styles.title}>Your global turn</Text>
             <Text style={styles.text}>{state ? `${state.waiting_count} waiting worldwide` : 'Connecting to the queue…'}</Text>
-            <Text style={styles.muted}>Private accounts get one lifetime shot. Only server-approved companies may repeat. Waiting users can leave without consuming their shot, but not after an offer begins.</Text>
-            <Text style={styles.muted}>You have 5 minutes to accept your offer, then 60 seconds to capture OR upload and publish. Missing either deadline consumes the shot. Stay reachable: a missed notification is not an extension.</Text>
+            <Text style={styles.muted}>Private accounts get one lifetime shot. Only server-approved companies may repeat. You can leave while waiting without using your shot. Once your turn starts automatically, your shot is consumed.</Text>
+            <Text style={styles.muted}>Be ready when you are next. Your predecessor may finish at any moment; the heads-up does not guarantee 60 seconds of preparation. You then have 60 seconds to capture OR upload and publish, with no acceptance step. A missed or delayed push does not pause your timer.</Text>
+            <Text style={styles.muted}>If the queue is empty, joining starts your 60 seconds immediately.</Text>
             <Text style={styles.muted}>Publication immediately advances the queue. Photos stay in the gallery and accept votes for 24 hours only; that is not a 24-hour turn.</Text>
           </View>
           {!entry && <View style={styles.card}>
@@ -343,7 +344,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
                     : 'Ready to join the worldwide queue.'}</Text>
             <Button title="Join worldwide queue" disabled={busy || !eligibleToJoin} onPress={() => void act(async () => {
               const result = await joinOneShot();
-              setNotice(result.notificationWarning ?? 'Joined. Watch for your offer and check back regularly.');
+              setNotice(result.notificationWarning ?? 'Joined. Stay ready: your 60 seconds start automatically when your turn arrives.');
             })} />
             {!eligibleToJoin && <Button title="Go to account" onPress={() => setTab('Account')} />}
           </View>}
@@ -351,23 +352,21 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
             <Text style={styles.title}>{entry.status.toUpperCase()}</Text>
             {entry.status === 'waiting' ? <>
               <Text style={styles.text}>Position: {entry.position ?? 'updating'}</Text>
-              <Text style={styles.muted}>Do not assume a fixed wait: the next offer starts on publication or expiry.</Text>
+              <Text style={styles.muted}>{entry.position === 1
+                ? 'You are next. Be ready: your 60 seconds start as soon as the current shot ends.'
+                : 'Watch your position. The next turn starts automatically on publication or expiry.'}</Text>
               <Button title="Leave queue without consuming shot" disabled={busy} onPress={() => void act(async () => {
                 await leaveOneShot(); setNotice('You left the waiting queue.');
               })} />
             </> : <>
               <Text style={styles.countdown}>{seconds}s</Text>
-              {seconds === 0 ? <Text style={styles.warning}>The deadline has ended. Refreshing the server outcome; late actions cannot restore a shot.</Text>
-                : entry.status === 'offered' ? <>
-                  <Text style={styles.text}>Accept now to start your 60-second photo window.</Text>
-                  <Button title="Accept offer · start 60 seconds" disabled={busy} onPress={() => void act(async () => {
-                    await acceptOneShot(); setNotice('Your photo window has started. Capture or choose a photo now.');
-                  })} />
-                </> : <>
+              {entry.status === 'offered' ? <Text style={styles.warning}>This server still uses the old acceptance flow. The direct-handoff backend must be deployed before using this client.</Text>
+                : seconds === 0 ? <Text style={styles.warning}>The deadline has ended. Refreshing the server outcome; late actions cannot restore a shot.</Text>
+                : entry.status === 'active' ? <>
                   <Text style={styles.text}>Capture or upload now. Preparation and upload must fit within the deadline.</Text>
                   <Button title="Take photo and publish" disabled={busy} onPress={() => void act(() => choosePhoto(true))} />
                   <Button title="Choose photo and publish" disabled={busy} onPress={() => void act(() => choosePhoto(false))} />
-                </>}
+                </> : <Text style={styles.warning}>This server still uses the old acceptance flow. The direct-handoff backend must be deployed before using this client.</Text>}
             </>}
           </View>}
           {pendingEntry && <View style={styles.card}>

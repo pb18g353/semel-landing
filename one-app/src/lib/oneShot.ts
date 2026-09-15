@@ -140,7 +140,7 @@ export async function joinOneShot(): Promise<{ notificationWarning: string | nul
   try {
     if (!await registerForPushNotifications()) throw new Error('Push unavailable');
   } catch {
-    notificationWarning = 'Push notifications are unavailable. Keep checking the queue: missing the five-minute offer consumes your shot.';
+    notificationWarning = 'Push notifications are unavailable. Stay in the queue screen: your 60 seconds start automatically, and missing your turn consumes your shot.';
   }
   await rpc<void>('join_one_shot');
   return { notificationWarning };
