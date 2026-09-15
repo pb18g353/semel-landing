@@ -11,6 +11,7 @@
     "test": "vitest run tests/auth.test.ts tests/purchases.test.ts tests/queue.test.ts tests/photoRules.test.ts tests/sponsors.test.ts tests/oneShot.test.ts tests/oneShotImage.test.ts tests/supabaseConfiguration.test.ts",
     "test:watch": "vitest",
     "test:db": "vitest run tests/databaseContracts.test.ts",
+    "test:db:cloud": "node scripts/test-cloud-db.mjs",
     "test:db:local": "npx --yes supabase@latest test db --local supabase/tests/database_contracts.test.sql supabase/tests/one_shot.test.sql",
     "test:all": "npm test && npm run test:db"
   },
@@ -47,6 +48,8 @@
   "devDependencies": {
     "@types/node": "^26.4.0",
     "@types/react": "~19.2.4",
+    "pg": "^8.23.0",
+    "pgsql-parser": "^18.2.6",
     "typescript": "~6.0.3",
     "vitest": "^4.1.11"
   },

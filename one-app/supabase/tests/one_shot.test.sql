@@ -1,4 +1,17 @@
 begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
+select pg_advisory_xact_lock(71024, 1);
+do $$
+begin
+  if exists (select 1 from public.one_shot_entries)
+    or exists (select 1 from storage.objects where bucket_id = 'one-shot-photos') then
+    raise exception 'One-shot tests require an empty global queue, history and photo bucket';
+  end if;
+end;
+$$;
+create or replace function public.dispatch_pending_pushes()
+returns bigint language sql security definer set search_path = '' as $$ select null::bigint; $$;
 select no_plan();
 
 select ok(

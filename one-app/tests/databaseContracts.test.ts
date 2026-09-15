@@ -8,8 +8,17 @@ describe('global database/mobile contracts', () => {
     + readFileSync('supabase/migrations/20260914010000_one_shot_discovery_and_signing.sql', 'utf8')
     + readFileSync('supabase/migrations/20260914020000_one_shot_photo_details.sql', 'utf8')
     + readFileSync('supabase/migrations/20260914120000_one_shot_trade_guardrails.sql', 'utf8')
-    + readFileSync('supabase/migrations/20260915000000_one_shot_direct_handoff.sql', 'utf8');
+    + readFileSync('supabase/migrations/20260915000000_one_shot_direct_handoff.sql', 'utf8')
+    + readFileSync('supabase/migrations/20260915010000_block_legacy_storage_writes.sql', 'utf8');
   const service = readFileSync('src/lib/oneShot.ts', 'utf8');
+
+  it('blocks legacy storage writers even when old permissive policies remain', () => {
+    const storage = readFileSync('supabase/migrations/20260915010000_block_legacy_storage_writes.sql', 'utf8');
+    expect(storage).toContain('drop policy if exists "Authenticated users can upload photos"');
+    for (const operation of ['insert', 'update', 'delete']) {
+      expect(storage).toContain(`as restrictive for ${operation} to anon, authenticated`);
+    }
+  });
 
   it('starts turns automatically and deduplicates deadline-bound prewarnings', () => {
     const handoff = readFileSync('supabase/migrations/20260915000000_one_shot_direct_handoff.sql', 'utf8');

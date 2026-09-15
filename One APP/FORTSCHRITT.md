@@ -2,7 +2,18 @@
 
 ## Aktueller Stand: direkte Uebergabe mit Vorwarnung - 15.09.2026
 
-**Lokal implementiert, noch nicht committed, produktiv migriert oder als APK ausgeliefert.** Der Cloud-Stand vom 14.09. wurde ueber PR #2 gemerged und am 15.09. bis `0eab95e` gepullt.
+**In der bestehenden Cloud-Entwicklungsumgebung ausgerollt und SQL-getestet; noch keine neue APK ausgeliefert.** Der Cloud-Stand vom 14.09. wurde ueber PR #2 gemerged; die direkte Uebergabe ist als `3e52c02` auf GitHub. Zusaetzliche Rollout-Fixes, Test-Runner und Dokumentation bilden den anschliessenden Sicherungsstand; den genauen Commit-/Push-Stand zeigt der Git-Verlauf.
+
+### Cloud-Rollout am 15.09.2026
+
+- Benutzer bestaetigt: ausschliesslich eigene Entwicklungsumgebung; alte Daten/Bilder werden nicht fuer eine Wiederherstellung benoetigt. Code-Archiv-Tags stehen in `ARCHIV.md`. Kein Datenbackup als Voraussetzung mehr.
+- Vorpruefung: keine lebenden regionalen Queue-Eintraege oder aktiven Slots. Die fuenf One-Shot-Migrationen vom 14./15.09. wurden erfolgreich angewendet.
+- Der echte SQL-Test fand eine alte Cloud-Policy `Authenticated users can upload photos`, die den alten Bucket weiterhin beschreibbar machte. Neue Migration `20260915010000_block_legacy_storage_writes.sql` entfernt sie und sperrt alte Bucket-Schreibzugriffe zusaetzlich restriktiv. Ebenfalls cloudseitig angewendet.
+- Edge Functions `one-shot-image` und `database-contracts` deployed. Alle zwoelf DB-Vertraege und der read-only HTTP-Vertragstest bestanden; ungueltiger anonymer Bildpfad liefert HTTP 400.
+- **157 echte pgTAP-Assertions bestanden**, inklusive direkter Uebergabe, Vorwarnungen, Rollen/RLS, Upload, Galerieablauf, Voting und Handelsregeln. Keine parallelen Last-/Race-Tests und kein echter Storage-HTTP-Upload in dieser Suite.
+- Testdaten zurueckgerollt: null globale Eintraege, null neue Storage-Objekte, null Fixture-Auth-Nutzer; echter Push-Dispatcher wiederhergestellt. 47 alte Fotos unveraendert erhalten. Identitaetssequenzen koennen durch Tests Luecken haben; sie sind keine sichtbaren Queue-Positionen.
+- Docker-freier Runner: `one-app/scripts/test-cloud-db.mjs`, Anleitung in `CLOUD-TESTS.md`. Eine einzige Management-API-Abfrage fuer die ganze SQL-Datei ist ungeeignet: `statement_timestamp()` bleibt dann auf dem Beginn des Aufrufs. Der Runner fuehrt geparste Einzelanweisungen in derselben TLS-geprueften PostgreSQL-Verbindung aus.
+- **Offen:** Supabase Auth meldet `external.phone=false`, `sms_provider=twilio`. Anbieterzugang/Zustellung nicht verifiziert; Telefon-Login noch deaktiviert. SMS-Anbieter konfigurieren und erst dann aktivieren. Echte SMS-, Kamera-/Storage-HTTP- und Zwei-Geraete-Push-Abnahme sowie neue APK stehen aus.
 
 ### Verbindlicher Ablauf
 
@@ -20,8 +31,8 @@
 - Additive Migration `one-app/supabase/migrations/20260915000000_one_shot_direct_handoff.sql`; alte Migrationen bleiben unveraendert. Vorwarnungen sind je Vorgaenger/Eintrag dedupliziert; ueberholte ungesendete Hinweise laufen ab. Bereits zugestellte oder gerade versandte Pushes lassen sich nicht zurueckrufen. Erneutes Vorruecken desselben Eintrags unter demselben Vorgaenger erzeugt keine zweite Vorwarnung.
 - `accept_one_shot` bleibt nur als kompatibler No-op fuer bereits aktive Slots erhalten und setzt keine Frist mehr.
 - Die Migration bricht bei bestehenden angebotenen oder aktiven One-Shot-Turns ab. Vor Rollout Beitritte betrieblich pausieren und laufende Turns klaeren. Backup, Staging, SMS-Konfiguration und gemeinsamer Backend-/Client-Rollout bleiben erforderlich.
-- Lokal bestanden: 90 App-Tests, vier SQL-/Mobile-Quelltext-Vertragstests und TypeScript. Ein Remote-Test bleibt opt-in und wurde nicht ausgefuehrt. Quelltext-Vertragstests ersetzen keine SQL-Ausfuehrung.
-- pgTAP deckt zusaetzlich direkte Aktivierung, Vorwarnung/Deduplizierung, Positionswechsel, Fristablauf und fruehe Veroeffentlichung ab. Der versehentlich uebersprungene Aufruf wurde wiederholt, scheiterte aber mit `ECONNREFUSED 127.0.0.1:54322`: keine laufende lokale Supabase-DB. SQL-Verhalten sowie echte Push-/SMS-/Geraeteablaeufe sind deshalb noch nicht bestaetigt.
+- Lokal bestanden: 90 App-Tests; SQL-/Mobile-Quelltext-Vertraege und der opt-in HTTP-Remote-Test werden mit `npm run test:all` geprueft. Quelltext-Vertragstests ersetzen keine SQL-Ausfuehrung.
+- Der fruehere lokale pgTAP-Blocker wurde durch den Docker-freien Cloud-Runner geloest: 157 SQL-Assertions bestanden. Echte Push-/SMS-/Geraeteablaeufe bleiben offen.
 
 ---
 
