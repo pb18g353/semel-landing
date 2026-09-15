@@ -5,6 +5,26 @@ import type { OneShotPhoto, OneShotState } from '../lib/oneShot';
 import { canJoinOneShot } from '../lib/oneShot';
 import { oneShotColors as colors } from '../theme';
 
+function pad(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+function formatLaunchCountdown(totalSeconds: number): string {
+  const seconds = Math.max(0, Math.floor(totalSeconds));
+  const days = Math.floor(seconds / 86_400);
+  const hours = Math.floor((seconds % 86_400) / 3_600);
+  const minutes = Math.floor((seconds % 3_600) / 60);
+  const remainder = seconds % 60;
+  return `${days}:${pad(hours)}:${pad(minutes)}:${pad(remainder)}`;
+}
+
+function formatLaunchDate(value: string | null): string {
+  if (!value) return '--.--.----';
+  const date = new Date(value);
+  const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][date.getMonth()];
+  return `${pad(date.getDate())} ${month} ${date.getFullYear()}`;
+}
+
 type Props = {
   state: OneShotState | null;
   photo: OneShotPhoto | null;
@@ -86,7 +106,13 @@ export default function LiveMoment(props: Props) {
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: rulesOpen }} onPress={() => setRulesOpen(!rulesOpen)} style={styles.rulesToggle}>
           <Text style={styles.small}>Before you join</Text><ChevronDown size={16} color={colors.textMuted} style={rulesOpen && styles.rotated} />
         </Pressable>
-        {beforeLaunch ? <Text style={styles.launch}>Launches {props.launchAt ? new Date(props.launchAt).toLocaleString() : 'soon'} · {props.launchSeconds}s</Text>
+        {beforeLaunch ? <View style={styles.launchBlock}>
+          <Text style={styles.launch}>Launch {formatLaunchDate(props.launchAt)} / 00:01:00</Text>
+          <Text accessibilityLabel="Time until launch in days, hours, minutes and seconds" style={styles.launchCountdown}>
+            {formatLaunchCountdown(props.launchSeconds)}
+          </Text>
+          <Text style={styles.small}>Days : Hours : Minutes : Seconds</Text>
+        </View>
           : <Text style={styles.small}>Your turn starts automatically. Missing it ends this turn; you can rejoin at the back.</Text>}
         {state?.waiting_count === 0 && <Text style={styles.small}>An empty queue can start your shot immediately.</Text>}
         {rulesOpen && <View style={styles.rules}>
@@ -135,7 +161,7 @@ export default function LiveMoment(props: Props) {
       </>}
     </View>}
     {!active && queue}
-    <View style={styles.footer}><Clock3 size={14} color={colors.textSubtle} /><Text style={styles.small}>Public for 24 hours. Yours to remember.</Text></View>
+    <View style={styles.footer}><Clock3 size={14} color={colors.textSubtle} /><Text style={styles.small}>Visible to everyone for 24 hours. Yours to remember.</Text></View>
   </View>;
 }
 
@@ -176,6 +202,8 @@ const styles = StyleSheet.create({
   signInLink: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 32 },
   link: { color: colors.accent, fontSize: 12, fontWeight: '600' },
   launch: { color: colors.accent, fontSize: 14, fontFamily: 'DMSans_600SemiBold' },
+  launchBlock: { gap: 3 },
+  launchCountdown: { color: colors.text, fontSize: 28, fontFamily: 'DMSans_700Bold', fontVariant: ['tabular-nums'], letterSpacing: 1 },
   empty: { aspectRatio: 1.15, minHeight: 230, justifyContent: 'center', alignItems: 'center', gap: 12, backgroundColor: colors.surface, padding: 28 },
   emptyFrame: { borderWidth: 1, borderColor: colors.border, width: 76, height: 88, justifyContent: 'center', alignItems: 'center', transform: [{ rotate: '-7deg' }], marginBottom: 10, backgroundColor: colors.background },
   emptyTitle: { fontSize: 20, fontFamily: 'DMSans_600SemiBold', textAlign: 'center', color: colors.text, lineHeight: 27 },

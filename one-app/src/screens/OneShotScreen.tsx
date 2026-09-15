@@ -295,7 +295,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           <Text style={styles.label}>{tab === 'Top 100' ? `#${index + 1} · ` : ''}{photo.is_own ? 'Your photo' : 'One shot'}</Text>
           <PhotoImage path={photo.storage_path} />
           <Text style={styles.text}>{photo.votes} votes · {photo.views} views</Text>
-          <Text style={styles.muted}>{isExpired(photo) ? 'Expired · private history only' : `Gallery until ${new Date(photo.visible_until).toLocaleString()}`}</Text>
+          <Text style={styles.muted}>{isExpired(photo) ? 'Gallery ended · yours in My shot' : `Visible to everyone until ${new Date(photo.visible_until).toLocaleString()}`}</Text>
           <Button title="Open photo details" disabled={busy} onPress={() => openPhoto(photo)} />
         </View>
       ))}
@@ -328,7 +328,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
             <Text style={styles.text}>{latestPhoto.votes} votes · {latestPhoto.views} views</Text>
             <Text style={styles.muted}>Gallery until {new Date(latestPhoto.visible_until).toLocaleString()}</Text>
             <Button title="Open latest photo details" disabled={busy} onPress={() => openPhoto(latestPhoto)} />
-          </> : <Text style={styles.muted}>{latestError ? 'Could not load the latest photo.' : 'No current public photo.'}</Text>}
+          </> : <Text style={styles.muted}>{latestError ? 'Could not load the latest photo.' : 'No current photo.'}</Text>}
         </View>}
 
         {tab === 'Queue' && <>
@@ -364,7 +364,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
 
         {tab === 'Top 100' && <>
           <Text style={styles.title}>Global Top 100 · {sort}</Text>
-          <Text style={styles.muted}>Public photos and voting expire after 24 hours. Verified accounts can vote once per photo (not their own). A deliberate detail opening counts at most one view per account, not each list impression.</Text>
+          <Text style={styles.muted}>Every published photo is visible to everyone for 24 hours. Voting ends at the same time. Verified accounts can vote once per photo (not their own). A deliberate detail opening counts at most one view per account, not each list impression.</Text>
           <View style={styles.row}>
             <Button title="Rank by votes" disabled={sort === 'votes'} onPress={() => setSort('votes')} />
             <Button title="Rank by views" disabled={sort === 'views'} onPress={() => setSort('views')} />
@@ -374,13 +374,13 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
         {tab === 'My photos' && <>
           <Text style={styles.title}>Your photo history</Text>
           <Text style={styles.muted}>Your own photos remain accessible here after their public 24 hours end, with their vote and view counts.</Text>
-          <Text style={styles.muted}>Expiry removes the public gallery entry; it does not delete storage or guarantee erasure of cached images or short-lived links. Historical data is retained.</Text>
+          <Text style={styles.muted}>After 24 hours, the photo leaves the shared gallery and voting ends. Your photo remains in My shot. The image is not deleted automatically.</Text>
           {!userId ? <Button title="Sign in to see your history" onPress={() => setTab('Account')} /> : photoList()}
         </>}
         {tab === 'Market' && <>
           <Text style={styles.title}>Queue interest listings</Text>
           <Text style={styles.warning}>Payments and buying are DISABLED. These are provisional expressions of interest only: no price, charge, purchase, or queue transfer.</Text>
-          <Text style={styles.muted}>Future purchases will swap exactly two existing waiting positions. Buyers may buy repeatedly to improve their one waiting spot, but after the first successful buy they can never sell. Approved companies may buy and publish, but can never list or sell. Selling changes your position, not your right to take your photo.</Text>
+          <Text style={styles.muted}>Future purchases will swap exactly two existing waiting positions. The first ten positions are protected and cannot be sold or auctioned; position 11 is the first tradable place. Buyers may buy repeatedly to improve their one waiting spot, but after the first successful buy they can never sell. Approved companies may buy and publish, but can never list or sell. Selling changes your position, not your right to take your photo.</Text>
           <Button title="Buy / pay — disabled" disabled onPress={() => {}} />
           <Button title="List my waiting position (interest only)" disabled={busy || !account?.eligible || account.sold || (account.kind !== 'business' && account.bought) || account.kind === 'business' || entry?.status !== 'waiting' || listings.some((listing) => listing.is_own)}
             onPress={() => void act(async () => {
@@ -398,7 +398,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
         {tab === 'Account' && <>
           <View style={styles.card}>
             <Text style={styles.title}>{account?.kind === 'business' ? 'Approved company' : account?.eligible ? 'Verified private account' : 'Public browsing / unapproved account'}</Text>
-            <Text style={styles.muted}>{userId ? 'Signed in. Participation rights come only from the server.' : 'No sign-in is needed to browse public photos and listings.'}</Text>
+            <Text style={styles.muted}>{userId ? 'Signed in. Participation rights come only from the server.' : 'No sign-in is needed to browse current photos and listings.'}</Text>
             {account && <Text style={styles.text}>Eligible: {account.eligible ? 'yes' : 'no'} · Shot consumed: {account.consumed ? 'yes' : 'no'} · Bought: {account.bought ? 'yes' : 'no'} · Sold: {account.sold ? 'yes' : 'no'}</Text>}
             {userId && <Button title="Sign out to public browsing" disabled={busy} onPress={() => void act(signOutOneShot)} />}
           </View>

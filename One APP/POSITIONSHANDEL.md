@@ -23,6 +23,14 @@ ONE APP bleibt eine Foto-App. Der Positionshandel ist nur eine Zusatzfunktion, u
 
 ## Zustandsübergänge und Persistenz
 
+## Geschützte Top 10
+
+- Die aktuellen wartenden Positionen 1 bis 10 sind nicht verkäuflich und nicht versteigerbar.
+- Position 11 ist die erste handelbare Position. Positionen 11 und höher können angeboten werden.
+- Die Position wird bei Inserat, Marktanzeige und Settlement jeweils neu berechnet. Ein Inserat, das durch Queue-Bewegungen in die Top 10 rutscht, wird geschlossen.
+- Ein veraltetes Inserat kann niemals in den geschützten Bereich getauscht werden; der atomare Settlement-RPC prüft die Top-10-Sperre nochmals unter dem Queue-Lock.
+- Die Sperre ist positionsbezogen, nicht dauerhaft an einen bestimmten Nutzer oder ein Ticket gebunden.
+
 - **Listing:** `open` → `sold` / `cancelled` / `expired`
 - **Entry:** nur `waiting` ist handelbar; `offered`/`active`/abgelaufen sind gesperrt.
 - **Account-Limits:** `sold_at` und `bought_at` werden serverseitig geschrieben und dauerhaft ausgewertet.
