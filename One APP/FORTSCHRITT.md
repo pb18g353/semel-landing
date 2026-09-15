@@ -34,6 +34,7 @@
 - Die Migration bricht bei bestehenden angebotenen oder aktiven One-Shot-Turns ab. Vor Rollout Beitritte betrieblich pausieren und laufende Turns klaeren. Backup, Staging, SMS-Konfiguration und gemeinsamer Backend-/Client-Rollout bleiben erforderlich.
 - Lokal bestanden: 90 App-Tests; SQL-/Mobile-Quelltext-Vertraege und der opt-in HTTP-Remote-Test werden mit `npm run test:all` geprueft. Quelltext-Vertragstests ersetzen keine SQL-Ausfuehrung.
 - Der fruehere lokale pgTAP-Blocker wurde durch den Docker-freien Cloud-Runner geloest: 158 SQL-Assertions bestanden. Echte Push-/SMS-/Geraeteablaeufe bleiben offen.
+- Gallery-Design: eigener `Gallery`-Tab zeigt alle aktuell sichtbaren Fotos chronologisch nach neuester Veroeffentlichung; `Top 100` bleibt ein separates Ranking mit maximal 100 Eintraegen nach Votes oder Views. Beide oeffnen dieselbe Detail-/Voting-Ansicht. Migration `20260915040000_latest_gallery_feed.sql` cloudseitig angewendet; aktueller One-Shot-Bestand ist leer.
 
 ---
 

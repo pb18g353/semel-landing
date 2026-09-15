@@ -11,7 +11,8 @@ describe('global database/mobile contracts', () => {
     + readFileSync('supabase/migrations/20260915000000_one_shot_direct_handoff.sql', 'utf8')
     + readFileSync('supabase/migrations/20260915010000_block_legacy_storage_writes.sql', 'utf8')
     + readFileSync('supabase/migrations/20260915020000_one_shot_launch_and_retry.sql', 'utf8')
-    + readFileSync('supabase/migrations/20260915030000_protect_top_ten_positions.sql', 'utf8');
+    + readFileSync('supabase/migrations/20260915030000_protect_top_ten_positions.sql', 'utf8')
+    + readFileSync('supabase/migrations/20260915040000_latest_gallery_feed.sql', 'utf8');
   const service = readFileSync('src/lib/oneShot.ts', 'utf8');
 
   it('blocks legacy storage writers even when old permissive policies remain', () => {
@@ -53,6 +54,14 @@ describe('global database/mobile contracts', () => {
     expect(trade).toContain('waiting_position(e.id) > 10');
     expect(trade).toContain('waiting_position(seller.id) <= 10');
     expect(trade).toContain('first ten queue positions are protected');
+  });
+
+  it('keeps the complete latest gallery separate from the ranked top 100', () => {
+    const gallery = readFileSync('supabase/migrations/20260915040000_latest_gallery_feed.sql', 'utf8');
+    expect(gallery).toContain("p_sort not in ('latest', 'votes', 'views')");
+    expect(gallery).toContain('order by p.created_at desc, p.id');
+    expect(gallery).toContain('limit 100');
+    expect(readFileSync('src/screens/OneShotScreen.tsx', 'utf8')).toContain("Gallery: 'Gallery'");
   });
 
   it('implements every global mobile RPC in the additive migration', () => {

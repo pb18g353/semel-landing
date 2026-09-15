@@ -18,10 +18,10 @@ import {
 } from '../lib/oneShot';
 import { oneShotColors as colors } from '../theme';
 
-type Tab = 'Queue' | 'Top 100' | 'My photos' | 'Market' | 'Account';
-const tabs: Tab[] = ['Queue', 'Top 100', 'My photos', 'Market', 'Account'];
-const tabIcons = { Queue: Globe2, 'Top 100': Trophy, 'My photos': Grid2X2, Market: ArrowUpDown, Account: UserRound };
-const tabLabels = { Queue: 'Live', 'Top 100': 'Top 100', 'My photos': 'My shot', Market: 'Market', Account: 'Profile' };
+type Tab = 'Queue' | 'Gallery' | 'Top 100' | 'My photos' | 'Market' | 'Account';
+const tabs: Tab[] = ['Queue', 'Gallery', 'Top 100', 'My photos', 'Market', 'Account'];
+const tabIcons = { Queue: Globe2, Gallery: Grid2X2, 'Top 100': Trophy, 'My photos': Grid2X2, Market: ArrowUpDown, Account: UserRound };
+const tabLabels = { Queue: 'Live', Gallery: 'Gallery', 'Top 100': 'Top 100', 'My photos': 'My shot', Market: 'Market', Account: 'Profile' };
 
 function Button({ title, onPress, disabled = false }: {
   title: string; onPress: () => void; disabled?: boolean;
@@ -169,14 +169,15 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
     }
     if (inFlight.current !== current) {
       inFlight.current = current;
-      const contentResult = tab === 'Top 100' ? getOneShotGallery(sort)
+      const contentResult = tab === 'Gallery' ? getOneShotGallery('latest')
+        : tab === 'Top 100' ? getOneShotGallery(sort)
         : tab === 'My photos' && userId ? getOneShotHistory()
           : tab === 'Market' ? getOneShotMarket() : Promise.resolve(null);
       work.push(contentResult.then((content) => {
         if (current !== request.current) return;
         setContentError(null);
         if (tab === 'Market') setListings((content ?? []) as OneShotListing[]);
-        if (tab === 'Top 100' || tab === 'My photos') {
+        if (tab === 'Gallery' || tab === 'Top 100' || tab === 'My photos') {
           const nextPhotos = (content ?? []) as OneShotPhoto[];
           setPhotos(nextPhotos);
         }
@@ -320,7 +321,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
         {notice && <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text>}
         {busy && <ActivityIndicator accessibilityLabel="Working" color={colors.accent} />}
 
-        {tab === 'Top 100' && <View style={styles.card}>
+        {tab === 'Gallery' && <View style={styles.card}>
           <Text style={styles.title}>Global latest photo</Text>
           <Text style={styles.muted}>The newest worldwide publication, independent of Top 100 scores.</Text>
           {latestPhoto && !isExpired(latestPhoto) ? <>
@@ -362,6 +363,11 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
             })} />}
         </>}
 
+        {tab === 'Gallery' && <>
+          <Text style={styles.title}>Latest gallery</Text>
+          <Text style={styles.muted}>Every photo published in the last 24 hours, newest first. Open a photo to view details or vote.</Text>
+          {photoList()}
+        </>}
         {tab === 'Top 100' && <>
           <Text style={styles.title}>Global Top 100 · {sort}</Text>
           <Text style={styles.muted}>Every published photo is visible to everyone for 24 hours. Voting ends at the same time. Verified accounts can vote once per photo (not their own). A deliberate detail opening counts at most one view per account, not each list impression.</Text>
