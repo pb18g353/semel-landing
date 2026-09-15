@@ -19,7 +19,7 @@ import {
 import { oneShotColors as colors } from '../theme';
 
 type Tab = 'Queue' | 'Gallery' | 'Top 100' | 'My photos' | 'Market' | 'Account';
-const tabs: Tab[] = ['Queue', 'Gallery', 'Top 100', 'My photos', 'Market', 'Account'];
+const tabs: Tab[] = ['Queue', 'Gallery', 'My photos', 'Market'];
 const tabIcons = { Queue: Globe2, Gallery: Grid2X2, 'Top 100': Trophy, 'My photos': Grid2X2, Market: ArrowUpDown, Account: UserRound };
 const tabLabels = { Queue: 'Live', Gallery: 'Gallery', 'Top 100': 'Top 100', 'My photos': 'My shot', Market: 'Market', Account: 'Profile' };
 
@@ -85,6 +85,7 @@ function PhotoImage({ path, large = false }: { path: string; large?: boolean }) 
 
 export default function OneShotScreen({ userId }: { userId: string | null }) {
   const [tab, setTab] = useState<Tab>('Queue');
+  const [galleryView, setGalleryView] = useState<'latest' | 'top'>('latest');
   const [sort, setSort] = useState<'votes' | 'views'>('votes');
   const [state, setState] = useState<OneShotState | null>(null);
   const [photos, setPhotos] = useState<OneShotPhoto[]>([]);
@@ -169,7 +170,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
     }
     if (inFlight.current !== current) {
       inFlight.current = current;
-      const contentResult = tab === 'Gallery' ? getOneShotGallery('latest')
+      const contentResult = tab === 'Gallery' ? getOneShotGallery(galleryView === 'top' ? sort : 'latest')
         : tab === 'Top 100' ? getOneShotGallery(sort)
         : tab === 'My photos' && userId ? getOneShotHistory()
           : tab === 'Market' ? getOneShotMarket() : Promise.resolve(null);
@@ -191,7 +192,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
     await Promise.allSettled(work);
     if (current !== request.current) return;
     setLoading(false);
-  }, [tab, sort, userId]);
+  }, [tab, galleryView, sort, userId]);
   const latestRefresh = useRef(refresh);
   latestRefresh.current = refresh;
 
@@ -308,7 +309,12 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
       <StatusBar style="dark" />
       <View style={styles.header}>
         <Text style={styles.heading}>one shot<Text style={styles.brandDot}>.</Text></Text>
-        <View style={styles.worldLabel}><Globe2 size={15} color={colors.textMuted} /><Text style={styles.caption}>WORLDWIDE</Text></View>
+        <View style={styles.headerActions}>
+          <View style={styles.worldLabel}><Globe2 size={15} color={colors.textMuted} /><Text style={styles.caption}>WORLDWIDE</Text></View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Open profile" onPress={() => setTab('Account')} style={styles.profileButton}>
+            <UserRound size={21} color={tab === 'Account' ? colors.accent : colors.text} strokeWidth={1.8} />
+          </Pressable>
+        </View>
       </View>
       <ScrollView contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void refresh()} tintColor={colors.accent} />}>
@@ -321,15 +327,20 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
         {notice && <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text>}
         {busy && <ActivityIndicator accessibilityLabel="Working" color={colors.accent} />}
 
-        {tab === 'Gallery' && <View style={styles.card}>
-          <Text style={styles.title}>Global latest photo</Text>
-          <Text style={styles.muted}>The newest worldwide publication, independent of Top 100 scores.</Text>
-          {latestPhoto && !isExpired(latestPhoto) ? <>
-            <PhotoImage path={latestPhoto.storage_path} />
-            <Text style={styles.text}>{latestPhoto.votes} votes · {latestPhoto.views} views</Text>
-            <Text style={styles.muted}>Gallery until {new Date(latestPhoto.visible_until).toLocaleString()}</Text>
-            <Button title="Open latest photo details" disabled={busy} onPress={() => openPhoto(latestPhoto)} />
-          </> : <Text style={styles.muted}>{latestError ? 'Could not load the latest photo.' : 'No current photo.'}</Text>}
+        {tab === 'Gallery' && <View style={styles.galleryHeader}>
+          <View style={styles.segmented}>
+            <Pressable accessibilityRole="tab" accessibilityState={{ selected: galleryView === 'latest' }}
+              onPress={() => setGalleryView('latest')} style={[styles.segment, galleryView === 'latest' && styles.segmentSelected]}>
+              <Text style={[styles.segmentText, galleryView === 'latest' && styles.segmentTextSelected]}>Latest</Text>
+            </Pressable>
+            <Pressable accessibilityRole="tab" accessibilityState={{ selected: galleryView === 'top' }}
+              onPress={() => setGalleryView('top')} style={[styles.segment, galleryView === 'top' && styles.segmentSelected]}>
+              <Text style={[styles.segmentText, galleryView === 'top' && styles.segmentTextSelected]}>Top 100</Text>
+            </Pressable>
+          </View>
+          <Text style={styles.muted}>{galleryView === 'latest'
+            ? 'Every published photo, newest first.'
+            : `The 100 most liked or viewed photos, ranked by ${sort}.`}</Text>
         </View>}
 
         {tab === 'Queue' && <>
@@ -364,8 +375,11 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
         </>}
 
         {tab === 'Gallery' && <>
-          <Text style={styles.title}>Latest gallery</Text>
-          <Text style={styles.muted}>Every photo published in the last 24 hours, newest first. Open a photo to view details or vote.</Text>
+          <Text style={styles.title}>{galleryView === 'latest' ? 'Latest gallery' : `Top 100 · ${sort}`}</Text>
+          {galleryView === 'top' && <View style={styles.row}>
+            <Button title="Rank by votes" disabled={sort === 'votes'} onPress={() => setSort('votes')} />
+            <Button title="Rank by views" disabled={sort === 'views'} onPress={() => setSort('views')} />
+          </View>}
           {photoList()}
         </>}
         {tab === 'Top 100' && <>
@@ -481,7 +495,15 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, minHeight: 68, borderBottomWidth: 1, borderBottomColor: colors.border },
   heading: { color: colors.text, fontSize: 30, fontFamily: 'DMSans_700Bold', letterSpacing: 0 },
   brandDot: { color: colors.accent },
+  headerActions: { flexDirection: 'row', gap: 14, alignItems: 'center' },
   worldLabel: { flexDirection: 'row', gap: 6, alignItems: 'center' },
+  profileButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  galleryHeader: { gap: 10 },
+  segmented: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 8, padding: 3 },
+  segment: { flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
+  segmentSelected: { backgroundColor: colors.background },
+  segmentText: { color: colors.textMuted, fontSize: 14, fontFamily: 'DMSans_600SemiBold' },
+  segmentTextSelected: { color: colors.text },
   caption: { color: colors.textMuted, fontSize: 10, fontFamily: 'DMSans_600SemiBold', letterSpacing: 0 },
   subtitle: { color: colors.textMuted, paddingHorizontal: 20, paddingBottom: 12 },
   tabs: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.background, paddingHorizontal: 8 },
