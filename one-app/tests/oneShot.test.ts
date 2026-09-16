@@ -187,13 +187,10 @@ describe('global one-shot mobile service', () => {
     expect(mocks.rpc).toHaveBeenLastCalledWith('accept_one_shot');
   });
 
-  it('requests both Top 100 sorts without counting views on list retrieval', async () => {
+  it('requests the vote-ranked Top 100 without counting views on list retrieval', async () => {
     mocks.rpc.mockResolvedValue({ data: [{ id: 'photo-1', votes: 3, views: 4 }], error: null });
     expect(await getOneShotGallery('votes')).toEqual([{ id: 'photo-1', votes: 3, views: 4 }]);
-    await getOneShotGallery('views');
-    expect(mocks.rpc.mock.calls).toEqual([
-      ['one_shot_gallery', { p_sort: 'votes' }], ['one_shot_gallery', { p_sort: 'views' }],
-    ]);
+    expect(mocks.rpc).toHaveBeenCalledWith('one_shot_gallery', { p_sort: 'votes' });
   });
 
   it('can browse the gallery even if account eligibility lookup fails', async () => {

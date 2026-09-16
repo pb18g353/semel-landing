@@ -147,8 +147,8 @@ export async function joinOneShot(): Promise<{ notificationWarning: string | nul
   return { notificationWarning };
 }
 
-export function getOneShotGallery(sort: 'latest' | 'votes' | 'views') {
-  if (sort !== 'latest' && sort !== 'votes' && sort !== 'views') throw new Error('Unsupported gallery sort');
+export function getOneShotGallery(sort: 'latest' | 'votes') {
+  if (sort !== 'latest' && sort !== 'votes') throw new Error('Unsupported gallery sort');
   return rpc<OneShotPhoto[]>('one_shot_gallery', { p_sort: sort });
 }
 

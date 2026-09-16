@@ -86,7 +86,6 @@ function PhotoImage({ path, large = false }: { path: string; large?: boolean }) 
 export default function OneShotScreen({ userId }: { userId: string | null }) {
   const [tab, setTab] = useState<Tab>('Queue');
   const [galleryView, setGalleryView] = useState<'latest' | 'top'>('latest');
-  const [sort, setSort] = useState<'votes' | 'views'>('votes');
   const [state, setState] = useState<OneShotState | null>(null);
   const [photos, setPhotos] = useState<OneShotPhoto[]>([]);
   const [latestPhoto, setLatestPhoto] = useState<OneShotPhoto | null>(null);
@@ -170,8 +169,8 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
     }
     if (inFlight.current !== current) {
       inFlight.current = current;
-      const contentResult = tab === 'Gallery' ? getOneShotGallery(galleryView === 'top' ? sort : 'latest')
-        : tab === 'Top 100' ? getOneShotGallery(sort)
+      const contentResult = tab === 'Gallery' ? getOneShotGallery(galleryView === 'top' ? 'votes' : 'latest')
+        : tab === 'Top 100' ? getOneShotGallery('votes')
         : tab === 'My photos' && userId ? getOneShotHistory()
           : tab === 'Market' ? getOneShotMarket() : Promise.resolve(null);
       work.push(contentResult.then((content) => {
@@ -192,7 +191,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
     await Promise.allSettled(work);
     if (current !== request.current) return;
     setLoading(false);
-  }, [tab, galleryView, sort, userId]);
+  }, [tab, galleryView, userId]);
   const latestRefresh = useRef(refresh);
   latestRefresh.current = refresh;
 
@@ -340,7 +339,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           </View>
           <Text style={styles.muted}>{galleryView === 'latest'
             ? 'Every published photo, newest first.'
-            : `The 100 most liked or viewed photos, ranked by ${sort}.`}</Text>
+            : 'The 100 most voted photos. Views are shown as a statistic only.'}</Text>
         </View>}
 
         {tab === 'Queue' && <>
@@ -375,20 +374,12 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
         </>}
 
         {tab === 'Gallery' && <>
-          <Text style={styles.title}>{galleryView === 'latest' ? 'Latest gallery' : `Top 100 · ${sort}`}</Text>
-          {galleryView === 'top' && <View style={styles.row}>
-            <Button title="Rank by votes" disabled={sort === 'votes'} onPress={() => setSort('votes')} />
-            <Button title="Rank by views" disabled={sort === 'views'} onPress={() => setSort('views')} />
-          </View>}
+          <Text style={styles.title}>{galleryView === 'latest' ? 'Latest gallery' : 'Top 100 · votes'}</Text>
           {photoList()}
         </>}
         {tab === 'Top 100' && <>
-          <Text style={styles.title}>Global Top 100 · {sort}</Text>
-          <Text style={styles.muted}>Every published photo is visible to everyone for 24 hours. Voting ends at the same time. Verified accounts can vote once per photo (not their own). A deliberate detail opening counts at most one view per account, not each list impression.</Text>
-          <View style={styles.row}>
-            <Button title="Rank by votes" disabled={sort === 'votes'} onPress={() => setSort('votes')} />
-            <Button title="Rank by views" disabled={sort === 'views'} onPress={() => setSort('views')} />
-          </View>
+          <Text style={styles.title}>Global Top 100 · votes</Text>
+          <Text style={styles.muted}>Every published photo is visible to everyone for 24 hours. Voting ends at the same time. Verified accounts can vote once per photo (not their own). Views are statistics only: a deliberate detail opening counts at most one view per account, not each list impression.</Text>
           {photoList()}
         </>}
         {tab === 'My photos' && <>
