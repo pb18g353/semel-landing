@@ -10,6 +10,7 @@
 ## Wichtiger Hinweis zum aktuellen One-Shot-Stand
 
 - Seit 15.09. gilt: Vorwarnung fuer den naechsten Wartenden, automatische Uebergabe bei Ende des Vorgaengers und eigene 60 Sekunden fuer Aufnahme/Upload. Kein Fuenf-Minuten-Annahmefenster; bei leerer Queue startet der Shot direkt beim Beitritt. Backend ist in der Cloud-Entwicklungsumgebung ausgerollt, neue APK und SMS-Konfiguration stehen aus. Docker-freie SQL-Tests: `CLOUD-TESTS.md`.
+- Die extern erreichbare Webversion liegt unter [one-shot-worldwide.expo.app](https://one-shot-worldwide.expo.app). Neu bauen und auf diese Production-Domain veroeffentlichen: im Ordner `one-app` den Befehl `npm run web:deploy` ausfuehren. Der erzeugte Ordner `dist-web/` wird nicht versioniert.
 - Die verbindlichen Regeln fuer den Positionshandel (Stand 14.09.2026) stehen in `POSITIONSHANDEL.md`.
 - Der aktuelle Projektstatus inkl. Branch-/PR-Kontext und Teststand steht in `FORTSCHRITT.md`.
 

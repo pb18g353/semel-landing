@@ -7,6 +7,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "web:export": "expo export --platform web --output-dir dist-web",
+    "web:deploy": "npm run web:export && npx --yes eas-cli deploy --export-dir dist-web --prod",
     "admin": "npx --yes http-server admin -p 5500 -c-1",
     "test": "vitest run tests/auth.test.ts tests/purchases.test.ts tests/queue.test.ts tests/photoRules.test.ts tests/sponsors.test.ts tests/oneShot.test.ts tests/oneShotImage.test.ts tests/supabaseConfiguration.test.ts",
     "test:watch": "vitest",
