@@ -2,7 +2,7 @@
 
 ## Aktueller Stand: direkte Uebergabe mit Vorwarnung - 15.09.2026
 
-**In der bestehenden Cloud-Entwicklungsumgebung ausgerollt und SQL-getestet; noch keine neue APK ausgeliefert.** Der Cloud-Stand vom 14.09. wurde ueber PR #2 gemerged; die direkte Uebergabe ist als `3e52c02` auf GitHub. Zusaetzliche Rollout-Fixes, Test-Runner und Dokumentation bilden den anschliessenden Sicherungsstand; den genauen Commit-/Push-Stand zeigt der Git-Verlauf.
+**In der bestehenden Cloud-Entwicklungsumgebung ausgerollt und SQL-getestet.** Eine aktuelle Preview-APK und die externe Webversion wurden am 16.09.2026 erstellt. Der Cloud-Stand vom 14.09. wurde ueber PR #2 gemerged; den genauen Commit-/Push-Stand zeigt der Git-Verlauf. Die priorisierte Restarbeit steht in `TODO.md`.
 
 ### Cloud-Rollout am 15.09.2026
 
@@ -14,7 +14,7 @@
 - **158 echte pgTAP-Assertions bestanden**, inklusive direkter Uebergabe, Vorwarnungen, Rollen/RLS, Upload, Galerieablauf, Voting, Handelsregeln, Launch-Gate und Rejoin nach verpasstem Slot. Keine parallelen Last-/Race-Tests und kein echter Storage-HTTP-Upload in dieser Suite.
 - Testdaten zurueckgerollt: null globale Eintraege, null neue Storage-Objekte, null Fixture-Auth-Nutzer; echter Push-Dispatcher wiederhergestellt. 47 alte Fotos unveraendert erhalten. Identitaetssequenzen koennen durch Tests Luecken haben; sie sind keine sichtbaren Queue-Positionen.
 - Docker-freier Runner: `one-app/scripts/test-cloud-db.mjs`, Anleitung in `CLOUD-TESTS.md`. Eine einzige Management-API-Abfrage fuer die ganze SQL-Datei ist ungeeignet: `statement_timestamp()` bleibt dann auf dem Beginn des Aufrufs. Der Runner fuehrt geparste Einzelanweisungen in derselben TLS-geprueften PostgreSQL-Verbindung aus.
-- **Offen:** Supabase Auth meldet `external.phone=false`, `sms_provider=twilio`. Anbieterzugang/Zustellung nicht verifiziert; Telefon-Login noch deaktiviert. SMS-Anbieter konfigurieren und erst dann aktivieren. Echte SMS-, Kamera-/Storage-HTTP- und Zwei-Geraete-Push-Abnahme sowie neue APK stehen aus.
+- **Offen:** Supabase Auth meldet `external.phone=false`, `sms_provider=twilio`. Anbieterzugang/Zustellung nicht verifiziert; Telefon-Login noch deaktiviert. SMS-Anbieter konfigurieren und erst dann aktivieren. Echte SMS-, Kamera-/Storage-HTTP- und erneute Zwei-Geraete-Push-Abnahme stehen aus.
 
 ### Verbindlicher Ablauf
 
@@ -34,7 +34,7 @@
 - Die Migration bricht bei bestehenden angebotenen oder aktiven One-Shot-Turns ab. Vor Rollout Beitritte betrieblich pausieren und laufende Turns klaeren. Backup, Staging, SMS-Konfiguration und gemeinsamer Backend-/Client-Rollout bleiben erforderlich.
 - Lokal bestanden: 90 App-Tests; SQL-/Mobile-Quelltext-Vertraege und der opt-in HTTP-Remote-Test werden mit `npm run test:all` geprueft. Quelltext-Vertragstests ersetzen keine SQL-Ausfuehrung.
 - Der fruehere lokale pgTAP-Blocker wurde durch den Docker-freien Cloud-Runner geloest: 158 SQL-Assertions bestanden. Echte Push-/SMS-/Geraeteablaeufe bleiben offen.
-- Gallery-Design: eigener `Gallery`-Tab zeigt alle aktuell sichtbaren Fotos chronologisch nach neuester Veroeffentlichung; `Top 100` bleibt ein separates Ranking mit maximal 100 Eintraegen nach Votes oder Views. Beide oeffnen dieselbe Detail-/Voting-Ansicht. Migration `20260915040000_latest_gallery_feed.sql` cloudseitig angewendet; aktueller One-Shot-Bestand ist leer.
+- Gallery-Design: eigener `Gallery`-Tab zeigt alle aktuell sichtbaren Fotos chronologisch nach neuester Veroeffentlichung; `Top 100` ist ein separates Ranking mit maximal 100 Eintraegen ausschliesslich nach Votes. Views bleiben Statistik. Beide oeffnen dieselbe Detail-/Voting-Ansicht. Migration `20260915040000_latest_gallery_feed.sql` cloudseitig angewendet; aktueller One-Shot-Bestand ist leer.
 
 ---
 

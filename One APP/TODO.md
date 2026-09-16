@@ -1,0 +1,94 @@
+# ONE App - TODO bis zum naechsten Teststand
+
+<!-- markdownlint-disable MD013 -->
+
+Stand: 16.09.2026
+
+## Zielbild fuer die naechste Etappe
+
+Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Kreislauf mit zwei echten mobilen Konten: SMS-Anmeldung, Queue, Foto, Vote, View und ein simulierter Positionskauf ohne Bank oder Echtgeld. Die bestehende Cloud bleibt Entwicklungsumgebung. Echtgeld bleibt technisch gesperrt.
+
+## Prioritaet 0 - Testbasis schaffen
+
+- [ ] Einen geschuetzten E2E-Testmodus fuer die Cloud-Entwicklungsumgebung entwerfen. Er darf nur fuer freigegebene Operatoren aktivierbar sein und niemals ueber einen Service-Role-Key im Client laufen.
+- [ ] Test-Fixtures automatisieren: mindestens 12 temporaere verifizierte Nutzer, wartende Queue-Eintraege, zwei sichtbare Fotos und bereinigbares Storage-Material. Damit werden Top-10-Schutz und Market ab Position 11 pruefbar.
+- [ ] Das Launch-Gate fuer Tests kontrolliert behandeln. Keine dauerhafte Aenderung des Launchdatums 01.01.2027; Testfenster muessen explizit, protokolliert und wieder geschlossen werden.
+- [ ] Einen Cleanup-Nachweis einbauen: Testkonten, Queue-Eintraege, Fotos, Votes, Views, Inserate und Autorisierungen werden nach jedem E2E-Lauf entfernt.
+- [ ] Vor und nach jedem Cloud-E2E `npm run test:all`, `npm run test:db:cloud` und einen Bestandscheck ausfuehren.
+
+## Prioritaet 1 - Kleine UI-Bereinigung
+
+- [ ] `WORLDWIDE` samt Globus oben rechts entfernen; Profilbutton bleibt an derselben gut erreichbaren Position.
+- [ ] Header auf Android, Web und kleinen Displays pruefen; keine Verschiebung, kein horizontaler Overflow.
+- [ ] Gallery, Market, My Shot und Profile visuell auf das Niveau des Live-Screens bringen; native Standardbuttons schrittweise durch konsistente App-Komponenten ersetzen.
+- [ ] Texte auf Englisch vereinheitlichen und vor einem groesseren Test entscheiden, ob Deutsch zusaetzlich wieder aktiv angeboten wird.
+
+## Prioritaet 2 - SMS-Login echt abnehmen
+
+- [ ] Im Supabase-Dashboard einen SMS-Anbieter mit eigenem Anbieterzugang konfigurieren und Phone Auth aktivieren. Zugangsdaten ausschliesslich direkt im Anbieter-/Supabase-Dashboard eingeben, nie in Chat, Git oder App-Bundle.
+- [ ] SMS-Budget, Laenderfreigaben, Sender, Rate Limits und Missbrauchsschutz festlegen. Fuer den ersten Test mindestens Schweiz und die tatsaechlich verwendete Testnummer freigeben.
+- [ ] Auf zwei echten Geraeten testen: E.164-Eingabe, OTP-Versand, korrekter Code, falscher Code, abgelaufener Code, erneuter Versand und App-Neustart nach erfolgreicher Anmeldung.
+- [ ] Verifizieren, dass dieselbe Telefonnummer wieder denselben Auth-Account erhaelt und keinen zweiten lebenslangen Shot erzeugen kann.
+- [ ] Fehlerbilder fuer Provider-Ausfall, Netzverlust und Rate Limit benutzerfreundlich anzeigen.
+- [ ] Recovery- und Supportprozess fuer verlorene Nummern, recycelte Nummern und Account-Loeschung definieren.
+
+## Prioritaet 3 - Votes und Views mit echten Konten testen
+
+- [ ] Mit Nutzer A ein sichtbares Testfoto erstellen und mit Nutzer B dessen Detailansicht oeffnen.
+- [ ] Bestaetigen: Das Laden von Live/Gallery/Top 100 zaehlt keinen View; erst bewusstes Oeffnen der Detailansicht zaehlt genau einen View pro verifiziertem Konto.
+- [ ] Bestaetigen: Wiederholtes Oeffnen durch Nutzer B erhoeht den View-Zaehler nicht erneut; Eigenaufrufe bleiben ohne Zaehlerwirkung.
+- [ ] Bestaetigen: Nutzer B kann genau einmal voten; erneutes Voten ist idempotent, Eigenvote ist gesperrt und anonyme Nutzer koennen nicht voten.
+- [ ] Bestaetigen: Top 100 wird ausschliesslich nach Votes sortiert. Views bleiben sichtbar, veraendern die Rangfolge aber nicht.
+- [ ] Ablauf pruefen: Nach 24 Stunden kein neuer Vote/View fuer Fremde, Foto verschwindet aus der oeffentlichen Gallery und bleibt fuer den Eigentuemer unter My Shot sichtbar.
+- [ ] Zaehler nach Detailaktion ohne App-Neustart aktualisieren und Verhalten bei zwei fast gleichzeitigen Geraeteaktionen pruefen.
+
+## Prioritaet 4 - Market ohne Bank testbar machen
+
+- [ ] Einen klar gekennzeichneten `Test trade`-Ablauf bauen. Kein Preis, keine Karte, keine Bank und kein vorgetaeschtes Echtgeld; Ergebnis ist nur eine simulierte Zahlungsautorisierung in der Cloud-Entwicklungsumgebung.
+- [ ] Die Simulation ausschliesslich serverseitig und fail-closed freischalten: Operator-/Testmodus, Entwicklungsprojekt und explizites Feature-Flag muessen gleichzeitig gelten. Produktion und normale Clients duerfen keine Autorisierung erzeugen.
+- [ ] Market-Karten vervollstaendigen: aktuelle Position, eigener/fremder Eintrag, Testkauf-Aktion, Bestaetigungsdialog, Erfolgs-/Fehlerzustand und Refresh nach Tausch.
+- [ ] Den atomaren 2er-Tausch Ende-zu-Ende pruefen: Kaeufer verbessert sich, Verkaeufer uebernimmt den alten Kaeuferplatz, Anzahl Queue-Eintraege bleibt gleich.
+- [ ] Top-10-Schutz pruefen: Positionen 1 bis 10 sind weder inserierbar noch kaufbar; Position 11 ist der erste handelbare Platz. Nachruecken eines Inserats in die Top 10 schliesst es.
+- [ ] Regeln pruefen: nur wartende Eintraege, kein Selbstkauf, Kaeufer muss hinter dem Verkaeufer stehen, Firmen duerfen kaufen aber nie verkaufen, privat nur ein Verkauf, nach erstem Kauf nie verkaufen.
+- [ ] Konkurrenzfaelle testen: zwei Kaeufer fuer dasselbe Inserat, Positionsaenderung waehrend Bestaetigung, Wiederholung nach Netzabbruch und idempotentes Settlement.
+- [ ] Jede Testautorisierung sichtbar als Simulation markieren und revisionsfaehig protokollieren; Cleanup und Deaktivierung des Testmodus pruefen.
+- [ ] Erst spaeter fuer Echtgeld entscheiden: Preislogik, Mindestpreis, Provision, Zahlungsanbieter, Settlement, Refunds, Store-Regeln, Steuern und rechtliche Einordnung. Bis dahin bleibt das echte Payment-Gate gesperrt.
+
+## Prioritaet 5 - Kompletter mobiler Kernflow
+
+- [ ] Zwei-Geraete-Ablauf wiederholen: A ist aktiv, B erhaelt Vorwarnung, A publiziert, Bs 60 Sekunden starten automatisch und B erhaelt die Push-Nachricht.
+- [ ] Timeout-Ablauf pruefen: A laesst 60 Sekunden verstreichen, Cron uebergibt an B, Push wird serverseitig versendet und A kann sich hinten neu einreihen.
+- [ ] Kamera und Bildauswahl auf echtem Android pruefen: Berechtigungen, Abbruch, langsames Netz, Upload innerhalb/nahe Deadline und Wiederaufnahme eines bereits hochgeladenen Fotos.
+- [ ] Storage-HTTP-E2E mit echter JPEG-Datei pruefen: Upload, Publikation, kurzlebiger Bildlink, fremder Entwurf gesperrt und abgelaufener oeffentlicher Zugriff gesperrt.
+- [ ] App-Neustart, Hintergrund/Vordergrund, Offline/Online und Sessionwechsel waehrend Queue, Upload und Detailansicht testen.
+- [ ] Aktuelle Preview-APK auf mindestens zwei Android-Geraetegroessen pruefen; danach neue nummerierte APK bauen und Hash dokumentieren.
+- [ ] Web weiter als Vorschau betreiben. Push ist dort eingeschraenkt; Kamera-, Push- und Deadline-Abnahme bleibt nativ.
+
+## Prioritaet 6 - Sicherheit, Betrieb und Launch
+
+- [ ] Moderation vor oeffentlichem Launch definieren: Melden, Ausblenden, Betreiberpruefung, illegale Inhalte, Sperren und Einspruch.
+- [ ] Datenschutz und Retention festlegen: Loeschung von Bildern, Accounts, Telefonnummer-Bindungen, Votes/Views, Backups und signierten URLs; Datenschutzerklaerung und Nutzungsbedingungen erstellen.
+- [ ] Monitoring und Alarmierung fuer Queue-Cron, Push-Outbox, Edge Functions, Storage, SMS-Kosten und ungewoehnliche Vote/View-Aktivitaet einrichten.
+- [ ] Backup-/Restore-Prozess fuer Datenbank und Storage dokumentieren und mindestens einmal in einer getrennten Umgebung testen.
+- [ ] Rate Limits und Mehrkonten-/Bot-Schutz unter Last testen; insbesondere SMS, Votes, Views, Queue-Beitritt und Market.
+- [ ] Barrierefreiheit pruefen: Screenreader-Namen, Kontrast, Fokus, Textskalierung, Touchziele und reduzierte Bewegung.
+- [ ] Endgueltigen Produktnamen rechtlich pruefen; danach App-Name, Domain, Paketmetadaten, Icons, Splash und Store-Texte aktualisieren.
+- [ ] iOS-Geraetetest, Apple-Developer-/Store-Konfiguration und Release-Build nachholen.
+- [ ] Launch-Generalprobe mit festem Runbook: Testmodus aus, Payment-Gate zu, SMS/Push aktiv, Launchzeit/Zeitzone korrekt, Monitoring besetzt und Rollback-Verantwortung geklaert.
+
+## Empfohlene Reihenfolge fuer die naechste Sitzung
+
+1. `WORLDWIDE` entfernen und UI kurz auf Web/Android pruefen.
+2. Geschuetzten Cloud-E2E-Testmodus und reproduzierbare Fixtures planen/implementieren.
+3. SMS-Anbieter konfigurieren und echten OTP-Login mit zwei Geraeten testen.
+4. Vote/View-E2E durchfuehren und gefundene UI-/Refreshfehler beheben.
+5. Banklose Market-Simulation implementieren und alle Handelsregeln Ende-zu-Ende testen.
+6. Vollstaendigen Queue-/Push-/Upload-Ablauf abnehmen.
+
+## Bereits erledigt und nicht erneut offen
+
+- [x] Cloud-Migrationen fuer globale Queue, direkte Uebergabe, Launch-Gate, Gallery und Top-10-Schutz ausgerollt.
+- [x] Top 100 im Client fest auf Votes gesetzt; Views sind nur Statistik.
+- [x] 90 App-Tests, 8 lokale DB-Vertragstests und 158 Cloud-pgTAP-Assertions bestanden.
+- [x] Installierbare Android-Preview-APK vom 16.09.2026 erstellt.
+- [x] Externe Webversion unter [one-shot-worldwide.expo.app](https://one-shot-worldwide.expo.app) bereitgestellt und mobil geprueft.
