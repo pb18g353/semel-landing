@@ -18,7 +18,7 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 
 ## Prioritaet 1 - Kleine UI-Bereinigung
 
-- [ ] `WORLDWIDE` samt Globus oben rechts entfernen; Profilbutton bleibt an derselben gut erreichbaren Position.
+- [x] `WORLDWIDE`-Label: bewusst BEHALTEN (Nutzerentscheid 16.09.2026, FOMO-Effekt). Kein Entfernen.
 - [ ] Header auf Android, Web und kleinen Displays pruefen; keine Verschiebung, kein horizontaler Overflow.
 - [ ] Gallery, Market, My Shot und Profile visuell auf das Niveau des Live-Screens bringen; native Standardbuttons schrittweise durch konsistente App-Komponenten ersetzen.
 - [ ] Texte auf Englisch vereinheitlichen und vor einem groesseren Test entscheiden, ob Deutsch zusaetzlich wieder aktiv angeboten wird.
@@ -76,14 +76,14 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 - [ ] iOS-Geraetetest, Apple-Developer-/Store-Konfiguration und Release-Build nachholen.
 - [ ] Launch-Generalprobe mit festem Runbook: Testmodus aus, Payment-Gate zu, SMS/Push aktiv, Launchzeit/Zeitzone korrekt, Monitoring besetzt und Rollback-Verantwortung geklaert.
 
-## Empfohlene Reihenfolge fuer die naechste Sitzung
+## Empfohlene Reihenfolge (Stand 17.09.2026)
 
-1. `WORLDWIDE` entfernen und UI kurz auf Web/Android pruefen.
-2. Geschuetzten Cloud-E2E-Testmodus und reproduzierbare Fixtures planen/implementieren.
-3. SMS-Anbieter konfigurieren und echten OTP-Login mit zwei Geraeten testen.
-4. Vote/View-E2E durchfuehren und gefundene UI-/Refreshfehler beheben.
-5. Banklose Market-Simulation implementieren und alle Handelsregeln Ende-zu-Ende testen.
-6. Vollstaendigen Queue-/Push-/Upload-Ablauf abnehmen.
+1. Geschuetzten Cloud-E2E-Testmodus und reproduzierbare Fixtures planen/implementieren (P0).
+2. Vote/View-E2E durchfuehren und gefundene UI-/Refreshfehler beheben (P3).
+3. Banklose Market-Simulation implementieren und alle Handelsregeln Ende-zu-Ende testen (P4).
+4. Vollstaendigen Queue-/Push-/Upload-Ablauf abnehmen (P5).
+5. SMS-Anbieter konfigurieren und echten OTP-Login mit zwei Geraeten testen (P2) — bewusst erst am Schluss, wenn die App grundsaetzlich fertig ist (Nutzerentscheid 17.09.2026).
+6. Sicherheit, Betrieb und Launch (P6).
 
 ## Bereits erledigt und nicht erneut offen
 

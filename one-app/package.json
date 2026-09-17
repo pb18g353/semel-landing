@@ -15,7 +15,8 @@
     "test:db": "vitest run tests/databaseContracts.test.ts",
     "test:db:cloud": "node scripts/test-cloud-db.mjs",
     "test:db:local": "npx --yes supabase@latest test db --local supabase/tests/database_contracts.test.sql supabase/tests/one_shot.test.sql",
-    "test:all": "npm test && npm run test:db"
+    "typecheck": "node --stack-size=8000 ./node_modules/typescript/bin/tsc --noEmit",
+    "test:all": "npm test && npm run test:db && npm run typecheck"
   },
   "dependencies": {
     "@expo-google-fonts/dm-sans": "^0.4.2",
