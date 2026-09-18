@@ -9,8 +9,8 @@ import { Globe2, Grid2X2, Trophy, UserRound, ArrowUpDown } from 'lucide-react-na
 import LiveMoment from '../components/LiveMoment';
 import { StatusBar } from 'expo-status-bar';
 import {
-  cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotGallery,
-  getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getTimedOneShotState, getOneShotLatestPhoto, getOneShotPhoto,
+  buyOneShotPosition, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotGallery,
+  getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getOneShotTestTradeEnabled, getTimedOneShotState, getOneShotLatestPhoto, getOneShotPhoto,
   joinOneShot, leaveOneShot, listOneShotPosition, normalizeOneShotPhone, oneShotErrorMessage,
   OneShotListing, OneShotPhoto, OneShotState, OneShotUploadError, publishOneShot,
   remainingSeconds, sendOneShotOtp, signInOneShotBusiness, signOutOneShot,
@@ -23,9 +23,9 @@ const tabs: Tab[] = ['Queue', 'Gallery', 'My photos', 'Market'];
 const tabIcons = { Queue: Globe2, Gallery: Grid2X2, 'Top 100': Trophy, 'My photos': Grid2X2, Market: ArrowUpDown, Account: UserRound };
 const tabLabels = { Queue: 'Live', Gallery: 'Gallery', 'Top 100': 'Top 100', 'My photos': 'My shot', Market: 'Market', Account: 'Profile' };
 
-function Button({ title, onPress, disabled = false, variant = 'primary', icon: Icon }: {
+function Button({ title, onPress, disabled = false, variant = 'primary', icon: Icon, flex = false }: {
   title: string; onPress: () => void; disabled?: boolean;
-  variant?: 'primary' | 'secondary'; icon?: React.ComponentType<{ size?: number; color?: string }>;
+  variant?: 'primary' | 'secondary'; icon?: React.ComponentType<{ size?: number; color?: string }>; flex?: boolean;
 }) {
   const isPrimary = variant === 'primary';
   return (
@@ -33,6 +33,7 @@ function Button({ title, onPress, disabled = false, variant = 'primary', icon: I
       disabled={disabled} onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        flex && styles.buttonFlex,
         !isPrimary && styles.buttonSecondary,
         pressed && !disabled && (isPrimary ? styles.buttonPressed : styles.buttonSecondaryPressed),
         disabled && styles.disabled,
@@ -120,6 +121,8 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
   const [latestPhoto, setLatestPhoto] = useState<OneShotPhoto | null>(null);
   const [latestError, setLatestError] = useState<string | null>(null);
   const [listings, setListings] = useState<OneShotListing[]>([]);
+  const [testTradeEnabled, setTestTradeEnabled] = useState(false);
+  const [pendingBuy, setPendingBuy] = useState<OneShotListing | null>(null);
   const [detail, setDetail] = useState<OneShotPhoto | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
   const detailSelection = useRef<{ id: string } | null>(null);
@@ -216,6 +219,15 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
       }).finally(() => {
         if (inFlight.current === current) inFlight.current = null;
       }));
+      if (tab === 'Market') {
+        work.push(getOneShotTestTradeEnabled().then((enabled) => {
+          if (current !== request.current) return;
+          setTestTradeEnabled(enabled);
+        }, () => {
+          if (current !== request.current) return;
+          setTestTradeEnabled(false);
+        }));
+      }
     }
     await Promise.allSettled(work);
     if (current !== request.current) return;
@@ -418,21 +430,27 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           {!userId ? <Button title="Sign in to see your history" onPress={() => setTab('Account')} /> : photoList()}
         </>}
         {tab === 'Market' && <>
-          <Text style={styles.title}>Queue interest listings</Text>
-          <Text style={styles.warning}>Payments and buying are DISABLED. These are provisional expressions of interest only: no price, charge, purchase, or queue transfer.</Text>
-          <Text style={styles.muted}>Future purchases will swap exactly two existing waiting positions. The first ten positions are protected and cannot be sold or auctioned; position 11 is the first tradable place. Buyers may buy repeatedly to improve their one waiting spot, but after the first successful buy they can never sell. Approved companies may buy and publish, but can never list or sell. Selling changes your position, not your right to take your photo.</Text>
-          <View style={styles.disabledNotice}><Text style={styles.disabledNoticeText}>Payments are disabled — interest only. No price, charge, or transfer.</Text></View>
-          <Button title="List my waiting position (interest only)" variant="secondary" disabled={busy || !account?.eligible || account.sold || (account.kind !== 'business' && account.bought) || account.kind === 'business' || entry?.status !== 'waiting' || listings.some((listing) => listing.is_own)}
+          <Text style={styles.title}>{testTradeEnabled ? 'Queue position market' : 'Queue interest listings'}</Text>
+          {testTradeEnabled
+            ? <View style={styles.testTradeNotice}><Text style={styles.testTradeNoticeText}>Test trade is active: simulated position swap. No payment, no price, no charge.</Text></View>
+            : <>
+              <Text style={styles.warning}>Payments and buying are DISABLED. These are provisional expressions of interest only: no price, charge, purchase, or queue transfer.</Text>
+              <View style={styles.disabledNotice}><Text style={styles.disabledNoticeText}>Payments are disabled — interest only. No price, charge, or transfer.</Text></View>
+            </>}
+          <Text style={styles.muted}>Purchases swap exactly two existing waiting positions. The first ten positions are protected and cannot be sold or auctioned; position 11 is the first tradable place. Buyers may buy repeatedly to improve their one waiting spot, but after the first successful buy they can never sell. Approved companies may buy and publish, but can never list or sell. Selling changes your position, not your right to take your photo.</Text>
+          <Button title={testTradeEnabled ? 'List my waiting position' : 'List my waiting position (interest only)'} variant="secondary" disabled={busy || !account?.eligible || account.sold || (account.kind !== 'business' && account.bought) || account.kind === 'business' || entry?.status !== 'waiting' || listings.some((listing) => listing.is_own)}
             onPress={() => void act(async () => {
-              await listOneShotPosition(); setNotice('Interest listed. No payment or transfer has occurred.');
+              await listOneShotPosition(); setNotice(testTradeEnabled ? 'Position listed. It is now visible in the market.' : 'Interest listed. No payment or transfer has occurred.');
             })} />
           {listings.length === 0 && !loading && <Text style={styles.muted}>No current listings.</Text>}
           {listings.map((listing) => <View key={listing.id} style={styles.card}>
             <Text style={styles.text}>Position {listing.position}{listing.is_own ? ' · yours' : ''}</Text>
-            <Text style={styles.muted}>Listed {new Date(listing.created_at).toLocaleString()} · interest only</Text>
-            {listing.is_own && <Button title="Cancel my listing" disabled={busy} onPress={() => void act(async () => {
-              await cancelOneShotListing(); setNotice('Listing cancelled.');
-            })} />}
+            <Text style={styles.muted}>Listed {new Date(listing.created_at).toLocaleString()}</Text>
+            {listing.is_own
+              ? <Button title="Cancel my listing" variant="secondary" disabled={busy} onPress={() => void act(async () => {
+                  await cancelOneShotListing(); setNotice('Listing cancelled.');
+                })} />
+              : testTradeEnabled && <Button title="Buy this position" disabled={busy || !account?.eligible || entry?.status !== 'waiting'} onPress={() => setPendingBuy(listing)} />}
           </View>)}
         </>}
         {tab === 'Account' && <>
@@ -505,6 +523,24 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           </>}
         </ScrollView></SafeAreaView>
       </Modal>
+      <Modal visible={!!pendingBuy} animationType="fade" transparent onRequestClose={() => setPendingBuy(null)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => !busy && setPendingBuy(null)}>
+          <Pressable style={styles.modalCard} onPress={() => {}}>
+            <Text style={styles.modalTitle}>Buy position {pendingBuy?.position}?</Text>
+            <Text style={styles.modalText}>You will swap your waiting position {entry?.position ?? '—'} with position {pendingBuy?.position}. The seller moves to your old position. This is a simulated test trade: no payment, no price, no charge.</Text>
+            {error && <Text accessibilityRole="alert" style={styles.warning}>{error}</Text>}
+            <View style={styles.modalActions}>
+              <Button title="Cancel" variant="secondary" flex disabled={busy} onPress={() => setPendingBuy(null)} />
+              <Button title="Confirm test trade" flex disabled={busy} onPress={() => void act(async () => {
+                if (!pendingBuy) return;
+                const result = await buyOneShotPosition(pendingBuy.id);
+                setPendingBuy(null);
+                setNotice(`Test trade complete. You are now at position ${result.new_position}.`);
+              })} />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -541,6 +577,7 @@ const styles = StyleSheet.create({
   disabledNotice: { backgroundColor: colors.surface, borderRadius: 8, padding: 12, borderWidth: 1, borderColor: colors.border },
   disabledNoticeText: { color: colors.textMuted, fontSize: 13, lineHeight: 19, fontWeight: '600' },
   button: { backgroundColor: colors.accent, padding: 14, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  buttonFlex: { flex: 1 },
   buttonSecondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   buttonPressed: { backgroundColor: colors.accentPressed },
   buttonSecondaryPressed: { backgroundColor: colors.accentSoft },
@@ -555,4 +592,11 @@ const styles = StyleSheet.create({
   inputFocused: { borderColor: colors.accent, borderWidth: 2, padding: 13 },
   photo: { width: '100%', aspectRatio: 1, backgroundColor: colors.surface },
   largePhoto: { aspectRatio: 0.8 },
+  testTradeNotice: { backgroundColor: colors.accentSoft, borderRadius: 8, padding: 12, borderWidth: 1, borderColor: colors.accent },
+  testTradeNoticeText: { color: colors.accentPressed, fontSize: 13, lineHeight: 19, fontWeight: '600' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center', padding: 24 },
+  modalCard: { backgroundColor: colors.background, borderRadius: 12, padding: 20, gap: 14, width: '100%', maxWidth: 420 },
+  modalTitle: { color: colors.text, fontSize: 18, fontWeight: '800' },
+  modalText: { color: colors.textMuted, fontSize: 14, lineHeight: 21 },
+  modalActions: { flexDirection: 'row', gap: 10 },
 });

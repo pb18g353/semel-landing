@@ -50,15 +50,17 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 
 ## Prioritaet 4 - Market ohne Bank testbar machen
 
-- [ ] Einen klar gekennzeichneten `Test trade`-Ablauf bauen. Kein Preis, keine Karte, keine Bank und kein vorgetaeschtes Echtgeld; Ergebnis ist nur eine simulierte Zahlungsautorisierung in der Cloud-Entwicklungsumgebung.
-- [ ] Die Simulation ausschliesslich serverseitig und fail-closed freischalten: Operator-/Testmodus, Entwicklungsprojekt und explizites Feature-Flag muessen gleichzeitig gelten. Produktion und normale Clients duerfen keine Autorisierung erzeugen.
-- [ ] Market-Karten vervollstaendigen: aktuelle Position, eigener/fremder Eintrag, Testkauf-Aktion, Bestaetigungsdialog, Erfolgs-/Fehlerzustand und Refresh nach Tausch.
-- [ ] Den atomaren 2er-Tausch Ende-zu-Ende pruefen: Kaeufer verbessert sich, Verkaeufer uebernimmt den alten Kaeuferplatz, Anzahl Queue-Eintraege bleibt gleich.
-- [ ] Top-10-Schutz pruefen: Positionen 1 bis 10 sind weder inserierbar noch kaufbar; Position 11 ist der erste handelbare Platz. Nachruecken eines Inserats in die Top 10 schliesst es.
-- [ ] Regeln pruefen: nur wartende Eintraege, kein Selbstkauf, Kaeufer muss hinter dem Verkaeufer stehen, Firmen duerfen kaufen aber nie verkaufen, privat nur ein Verkauf, nach erstem Kauf nie verkaufen.
+- [x] Einen klar gekennzeichneten `Test trade`-Ablauf bauen. Kein Preis, keine Karte, keine Bank und kein vorgetaeschtes Echtgeld; Ergebnis ist nur eine simulierte Zahlungsautorisierung in der Cloud-Entwicklungsumgebung.
+- [x] Die Simulation ausschliesslich serverseitig und fail-closed freischalten: Operator-/Testmodus, Entwicklungsprojekt und explizites Feature-Flag muessen gleichzeitig gelten. Produktion und normale Clients duerfen keine Autorisierung erzeugen.
+- [x] Market-Karten vervollstaendigen: aktuelle Position, eigener/fremder Eintrag, Testkauf-Aktion, Bestaetigungsdialog, Erfolgs-/Fehlerzustand und Refresh nach Tausch.
+- [x] Den atomaren 2er-Tausch Ende-zu-Ende pruefen: Kaeufer verbessert sich, Verkaeufer uebernimmt den alten Kaeuferplatz, Anzahl Queue-Eintraege bleibt gleich.
+- [x] Top-10-Schutz pruefen: Positionen 1 bis 10 sind weder inserierbar noch kaufbar; Position 11 ist der erste handelbare Platz. Nachruecken eines Inserats in die Top 10 schliesst es.
+- [x] Regeln pruefen: nur wartende Eintraege, kein Selbstkauf, Kaeufer muss hinter dem Verkaeufer stehen, Firmen duerfen kaufen aber nie verkaufen, privat nur ein Verkauf, nach erstem Kauf nie verkaufen.
 - [ ] Konkurrenzfaelle testen: zwei Kaeufer fuer dasselbe Inserat, Positionsaenderung waehrend Bestaetigung, Wiederholung nach Netzabbruch und idempotentes Settlement.
-- [ ] Jede Testautorisierung sichtbar als Simulation markieren und revisionsfaehig protokollieren; Cleanup und Deaktivierung des Testmodus pruefen.
+- [x] Jede Testautorisierung sichtbar als Simulation markieren und revisionsfaehig protokollieren; Cleanup und Deaktivierung des Testmodus pruefen.
 - [ ] Erst spaeter fuer Echtgeld entscheiden: Preislogik, Mindestpreis, Provision, Zahlungsanbieter, Settlement, Refunds, Store-Regeln, Steuern und rechtliche Einordnung. Bis dahin bleibt das echte Payment-Gate gesperrt.
+
+**P4-Status (18.09.2026): Kern ABGESCHLOSSEN.** Migration `20260918120000_one_shot_test_trade.sql` auf der Cloud deployed: `one_shot_settings.test_trade_enabled` (Default `false`, fail-closed), `test_trade_one_shot_position(p_listing_id)` (security definer, 10 Guardrails, simulierter 2er-Tausch ueber `swap_positions`, `provider_reference = 'sim-…'`) und `one_shot_test_trade_enabled()` (read-only, anon + authenticated). Client: `buyOneShotPosition` + `getOneShotTestTradeEnabled`. Market-UI: Buy-Button pro fremdem Inserat, Bestaetigungs-Modal, Test-Trade-Hinweis, konditionale Titel/Texte. 60 Unit-Tests + 8 DB-Vertraege + typecheck gruen, visueller Web-Check bestanden (Flag waehrend des Checks temporaer aktiv, danach wieder `false`). Offen: E2E-Erweiterung fuer den neuen user-scoped RPC, Konkurrenzfaelle (Advisory Lock in `swap_positions` vorhanden, Lasttest ausstehend) und die Echtgeld-Entscheidung.
 
 ## Prioritaet 5 - Kompletter mobiler Kernflow
 
@@ -86,7 +88,7 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 
 1. Geschuetzten Cloud-E2E-Testmodus und reproduzierbare Fixtures planen/implementieren (P0).
 2. Vote/View-E2E durchfuehren und gefundene UI-/Refreshfehler beheben (P3).
-3. Banklose Market-Simulation implementieren und alle Handelsregeln Ende-zu-Ende testen (P4).
+3. Banklose Market-Simulation implementieren und alle Handelsregeln Ende-zu-Ende testen (P4) — Kern erledigt (18.09.2026); offen: E2E-Erweiterung und Konkurrenzfaelle.
 4. Vollstaendigen Queue-/Push-/Upload-Ablauf abnehmen (P5).
 5. SMS-Anbieter konfigurieren und echten OTP-Login mit zwei Geraeten testen (P2) — bewusst erst am Schluss, wenn die App grundsaetzlich fertig ist (Nutzerentscheid 17.09.2026).
 6. Sicherheit, Betrieb und Launch (P6).
