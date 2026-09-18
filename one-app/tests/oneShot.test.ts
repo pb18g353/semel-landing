@@ -472,7 +472,7 @@ describe('global one-shot mobile service', () => {
     expect(app).toContain('OneShotScreen');
     expect(app).not.toMatch(/RegionProvider|RegionSelector|ShopScreen|CurrentScreen|signInAnonymously|RevenueCat/);
     const screen = readFileSync(new URL('../src/screens/OneShotScreen.tsx', import.meta.url), 'utf8');
-    expect(screen).toContain('Buy / pay — disabled');
+    expect(screen).toContain('Payments are disabled — interest only');
     expect(screen).toContain('after the first successful buy they can never sell');
     expect(screen).toContain('companies may buy and publish, but can never list or sell');
     expect(screen).not.toMatch(/purchasePackage|purchaseProduct|swap_queue|buy_one_shot/);

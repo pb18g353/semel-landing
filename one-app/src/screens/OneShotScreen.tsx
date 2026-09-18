@@ -23,14 +23,43 @@ const tabs: Tab[] = ['Queue', 'Gallery', 'My photos', 'Market'];
 const tabIcons = { Queue: Globe2, Gallery: Grid2X2, 'Top 100': Trophy, 'My photos': Grid2X2, Market: ArrowUpDown, Account: UserRound };
 const tabLabels = { Queue: 'Live', Gallery: 'Gallery', 'Top 100': 'Top 100', 'My photos': 'My shot', Market: 'Market', Account: 'Profile' };
 
-function Button({ title, onPress, disabled = false }: {
+function Button({ title, onPress, disabled = false, variant = 'primary', icon: Icon }: {
   title: string; onPress: () => void; disabled?: boolean;
+  variant?: 'primary' | 'secondary'; icon?: React.ComponentType<{ size?: number; color?: string }>;
 }) {
+  const isPrimary = variant === 'primary';
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled }}
-      disabled={disabled} onPress={onPress} style={[styles.button, disabled && styles.disabled]}>
-      <Text style={styles.buttonText}>{title}</Text>
+      disabled={disabled} onPress={onPress}
+      style={({ pressed }) => [
+        styles.button,
+        !isPrimary && styles.buttonSecondary,
+        pressed && !disabled && (isPrimary ? styles.buttonPressed : styles.buttonSecondaryPressed),
+        disabled && styles.disabled,
+      ]}>
+      {Icon ? <Icon size={18} color={isPrimary ? '#FFFFFF' : colors.text} /> : null}
+      <Text style={[styles.buttonText, !isPrimary && styles.buttonTextSecondary]}>{title}</Text>
     </Pressable>
+  );
+}
+
+function Field({ label, value, onChangeText, placeholder, secure = false, keyboardType, autoComplete, editable = true, accessibilityLabel }: {
+  label: string; value: string; onChangeText: (value: string) => void; placeholder: string;
+  secure?: boolean; keyboardType?: 'phone-pad' | 'email-address' | 'number-pad';
+  autoComplete?: 'tel' | 'email' | 'current-password' | 'sms-otp'; editable?: boolean; accessibilityLabel: string;
+}) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={styles.field}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <TextInput accessibilityLabel={accessibilityLabel} placeholder={placeholder}
+        placeholderTextColor={colors.textSubtle}
+        style={[styles.input, focused && styles.inputFocused]}
+        value={value} onChangeText={onChangeText}
+        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+        keyboardType={keyboardType} autoComplete={autoComplete}
+        secureTextEntry={secure} editable={editable} />
+    </View>
   );
 }
 
@@ -307,7 +336,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
     <SafeAreaView style={styles.container}>
       <StatusBar style="dark" />
       <View style={styles.header}>
-        <Text style={styles.heading}>one shot<Text style={styles.brandDot}>.</Text></Text>
+        <Text numberOfLines={1} style={styles.heading}>one shot<Text style={styles.brandDot}>.</Text></Text>
         <View style={styles.headerActions}>
           <View style={styles.worldLabel}><Globe2 size={15} color={colors.textMuted} /><Text style={styles.caption}>WORLDWIDE</Text></View>
           <Pressable accessibilityRole="button" accessibilityLabel="Open profile" onPress={() => setTab('Account')} style={styles.profileButton}>
@@ -392,8 +421,8 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           <Text style={styles.title}>Queue interest listings</Text>
           <Text style={styles.warning}>Payments and buying are DISABLED. These are provisional expressions of interest only: no price, charge, purchase, or queue transfer.</Text>
           <Text style={styles.muted}>Future purchases will swap exactly two existing waiting positions. The first ten positions are protected and cannot be sold or auctioned; position 11 is the first tradable place. Buyers may buy repeatedly to improve their one waiting spot, but after the first successful buy they can never sell. Approved companies may buy and publish, but can never list or sell. Selling changes your position, not your right to take your photo.</Text>
-          <Button title="Buy / pay — disabled" disabled onPress={() => {}} />
-          <Button title="List my waiting position (interest only)" disabled={busy || !account?.eligible || account.sold || (account.kind !== 'business' && account.bought) || account.kind === 'business' || entry?.status !== 'waiting' || listings.some((listing) => listing.is_own)}
+          <View style={styles.disabledNotice}><Text style={styles.disabledNoticeText}>Payments are disabled — interest only. No price, charge, or transfer.</Text></View>
+          <Button title="List my waiting position (interest only)" variant="secondary" disabled={busy || !account?.eligible || account.sold || (account.kind !== 'business' && account.bought) || account.kind === 'business' || entry?.status !== 'waiting' || listings.some((listing) => listing.is_own)}
             onPress={() => void act(async () => {
               await listOneShotPosition(); setNotice('Interest listed. No payment or transfer has occurred.');
             })} />
@@ -416,17 +445,16 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           <View style={styles.card}>
             <Text style={styles.title}>Private · SMS login</Text>
             <Text style={styles.muted}>Use your real phone in E.164 format. Verification is required; private participation is once per lifetime.</Text>
-            <TextInput accessibilityLabel="Phone number in E.164 format" placeholder="+491701234567"
-              placeholderTextColor={colors.textSubtle} style={styles.input} value={phone}
-              onChangeText={(value) => { setPhone(value); setSentPhone(null); setCode(''); }}
+            <Field label="Phone number" accessibilityLabel="Phone number in E.164 format" placeholder="+491701234567"
+              value={phone} onChangeText={(value) => { setPhone(value); setSentPhone(null); setCode(''); }}
               keyboardType="phone-pad" autoComplete="tel" editable={!busy} />
             <Button title={sentPhone ? 'Resend SMS code' : 'Send SMS code'} disabled={busy} onPress={() => void act(async () => {
               const normalizedPhone = normalizeOneShotPhone(phone);
               await sendOneShotOtp(normalizedPhone); setSentPhone(normalizedPhone); setNotice('SMS sent. Enter the verification code.');
             })} />
             {sentPhone && <>
-              <TextInput accessibilityLabel="SMS verification code" placeholder="SMS code" placeholderTextColor={colors.textSubtle}
-                style={styles.input} value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="sms-otp" editable={!busy} />
+              <Field label="SMS code" accessibilityLabel="SMS verification code" placeholder="SMS code"
+                value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="sms-otp" editable={!busy} />
               <Button title="Verify phone and sign in" disabled={busy} onPress={() => void act(async () => {
                 await verifyOneShotOtp(sentPhone, code); setCode(''); setNotice('Phone verified.');
               })} />
@@ -435,10 +463,10 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           <View style={styles.card}>
             <Text style={styles.title}>Existing company · email login</Text>
             <Text style={styles.muted}>Sign in with an existing email/password account. Only separately approved companies can repeat. This form never creates or approves a business.</Text>
-            <TextInput accessibilityLabel="Company email" placeholder="Email" placeholderTextColor={colors.textSubtle}
-              style={styles.input} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" editable={!busy} />
-            <TextInput accessibilityLabel="Company password" placeholder="Password" placeholderTextColor={colors.textSubtle}
-              style={styles.input} value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" editable={!busy} />
+            <Field label="Company email" accessibilityLabel="Company email" placeholder="Email"
+              value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" editable={!busy} />
+            <Field label="Password" accessibilityLabel="Company password" placeholder="Password"
+              value={password} onChangeText={setPassword} secure autoComplete="current-password" editable={!busy} />
             <Button title="Sign in (approval checked by server)" disabled={busy} onPress={() => void act(async () => {
               await signInOneShotBusiness(email, password); setPassword('');
             })} />
@@ -483,10 +511,10 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, minHeight: 68, borderBottomWidth: 1, borderBottomColor: colors.border },
-  heading: { color: colors.text, fontSize: 30, fontFamily: 'DMSans_700Bold', letterSpacing: 0 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, minHeight: 68, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 12 },
+  heading: { color: colors.text, fontSize: 30, fontFamily: 'DMSans_700Bold', letterSpacing: 0, flexShrink: 1 },
   brandDot: { color: colors.accent },
-  headerActions: { flexDirection: 'row', gap: 14, alignItems: 'center' },
+  headerActions: { flexDirection: 'row', gap: 14, alignItems: 'center', flexShrink: 0 },
   worldLabel: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   profileButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
   galleryHeader: { gap: 10 },
@@ -503,19 +531,28 @@ const styles = StyleSheet.create({
   tabText: { color: colors.textMuted, fontSize: 10, fontFamily: 'DMSans_600SemiBold' },
   selectedText: { color: colors.accent, fontWeight: '700' },
   content: { padding: 20, gap: 16, paddingBottom: 28, width: '100%', maxWidth: 620, alignSelf: 'center' },
-  card: { paddingVertical: 16, gap: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
+  card: { backgroundColor: colors.surface, borderRadius: 12, padding: 16, gap: 12 },
   title: { color: colors.text, fontSize: 22, fontWeight: '800' },
   label: { color: colors.accent, fontSize: 16, fontWeight: '800' },
   text: { color: colors.text, fontSize: 14, lineHeight: 21 },
   muted: { color: colors.textMuted, fontSize: 14, lineHeight: 21 },
   warning: { color: '#A43C2E', fontSize: 14, lineHeight: 22 },
   notice: { color: colors.accent, fontSize: 14, lineHeight: 22 },
-  button: { backgroundColor: colors.accent, padding: 14, borderRadius: 6 },
-  buttonText: { color: '#FFFFFF', fontWeight: '700', textAlign: 'center' },
+  disabledNotice: { backgroundColor: colors.surface, borderRadius: 8, padding: 12, borderWidth: 1, borderColor: colors.border },
+  disabledNoticeText: { color: colors.textMuted, fontSize: 13, lineHeight: 19, fontWeight: '600' },
+  button: { backgroundColor: colors.accent, padding: 14, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  buttonSecondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  buttonPressed: { backgroundColor: colors.accentPressed },
+  buttonSecondaryPressed: { backgroundColor: colors.accentSoft },
+  buttonText: { color: '#FFFFFF', fontWeight: '700', textAlign: 'center', fontSize: 15, fontFamily: 'DMSans_600SemiBold' },
+  buttonTextSecondary: { color: colors.text },
   disabled: { opacity: 0.45 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   countdown: { color: colors.accent, fontSize: 48, fontWeight: '900' },
-  input: { color: colors.text, borderWidth: 1, borderColor: colors.textSubtle, borderRadius: 6, padding: 14, fontSize: 16 },
+  field: { gap: 6 },
+  fieldLabel: { color: colors.text, fontSize: 13, fontWeight: '600', fontFamily: 'DMSans_600SemiBold' },
+  input: { color: colors.text, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 14, fontSize: 16 },
+  inputFocused: { borderColor: colors.accent, borderWidth: 2, padding: 13 },
   photo: { width: '100%', aspectRatio: 1, backgroundColor: colors.surface },
   largePhoto: { aspectRatio: 0.8 },
 });
