@@ -348,6 +348,7 @@ Deno.serve(async (request) => {
     return response(405, { error: 'Method not allowed' }, { Allow: 'POST' });
   }
 
+  try {
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -410,11 +411,26 @@ Deno.serve(async (request) => {
       detail: error instanceof Error ? error.message : JSON.stringify(error),
     });
   } finally {
-    // Always close the window (fail-closed).
-    await serviceClient
-      .from('one_shot_settings')
-      .update({ e2e_enabled: false, e2e_enabled_until: null })
-      .eq('singleton', true)
-      .catch(() => {});
+    // Always close the window (fail-closed). The supabase query builder is a
+    // thenable (not a Promise), so use await + try/catch — NOT .catch().
+    try {
+      await serviceClient
+        .from('one_shot_settings')
+        .update({ e2e_enabled: false, e2e_enabled_until: null })
+        .eq('singleton', true);
+    } catch {
+      // best effort — never mask the real result
+    }
+  }
+  } catch (error) {
+    // Outer safety net: any unexpected error (including gate logic) is returned
+    // as JSON with a stack trace instead of the platform's opaque 500.
+    console.error('one-shot-e2e unhandled error', error);
+    return response(500, {
+      ok: false,
+      error: 'one-shot-e2e unhandled error',
+      detail: error instanceof Error ? error.message : JSON.stringify(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
   }
 });

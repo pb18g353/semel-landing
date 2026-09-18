@@ -1,0 +1,125 @@
+// ============================================================================
+// e2e-cloud.mjs
+//
+// Runner for the global One-Shot E2E (P0). It signs in as a registered E2E
+// operator and invokes the `one-shot-e2e` Edge Function, which exercises the
+// full production flow against the cloud and cleans up after itself.
+//
+// Fail-closed: refuses to run unless ALL of the following hold.
+//   1. ONE_APP_CLOUD_TEST_PROJECT === the approved dev project ref
+//   2. ONE_APP_E2E_SECRET is set (matches the function's env secret)
+//   3. ONE_APP_E2E_OPERATOR_EMAIL + ONE_APP_E2E_OPERATOR_PASSWORD are set
+//      (an account registered in public.one_shot_e2e_operators)
+//   4. EXPO_PUBLIC_SUPABASE_URL + EXPO_PUBLIC_SUPABASE_ANON_KEY are present
+//
+// Secrets are read from the environment / .env only — never committed.
+//
+// Usage:
+//   $env:ONE_APP_CLOUD_TEST_PROJECT='evtqswcjkpleoianiztd'
+//   $env:ONE_APP_E2E_SECRET='<secret>'
+//   $env:ONE_APP_E2E_OPERATOR_EMAIL='<operator@example.com>'
+//   $env:ONE_APP_E2E_OPERATOR_PASSWORD='<password>'
+//   npm run e2e:cloud
+// ============================================================================
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { createClient } from '@supabase/supabase-js';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+if (existsSync(`${root}.env`)) process.loadEnvFile(`${root}.env`);
+
+const DEV_PROJECT_REF = 'evtqswcjkpleoianiztd';
+
+function fail(message) {
+  console.error(`[e2e:cloud] ${message}`);
+  process.exit(1);
+}
+
+// Gate 1: only the approved dev project.
+const projectRef = process.env.ONE_APP_CLOUD_TEST_PROJECT;
+if (projectRef !== DEV_PROJECT_REF) {
+  fail(`Set ONE_APP_CLOUD_TEST_PROJECT=${DEV_PROJECT_REF} only for the approved development database.`);
+}
+
+// Gate 2: shared E2E secret (set only in dev, never committed).
+const e2eSecret = process.env.ONE_APP_E2E_SECRET;
+if (!e2eSecret) fail('ONE_APP_E2E_SECRET is not set.');
+
+// Gate 3: operator credentials (an account in one_shot_e2e_operators).
+const operatorEmail = process.env.ONE_APP_E2E_OPERATOR_EMAIL;
+const operatorPassword = process.env.ONE_APP_E2E_OPERATOR_PASSWORD;
+if (!operatorEmail || !operatorPassword) {
+  fail('ONE_APP_E2E_OPERATOR_EMAIL and ONE_APP_E2E_OPERATOR_PASSWORD are required.');
+}
+
+// Gate 4: Supabase URL + anon key.
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+if (!supabaseUrl || !anonKey) fail('EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY are required.');
+if (!supabaseUrl.includes(DEV_PROJECT_REF)) {
+  fail('EXPO_PUBLIC_SUPABASE_URL does not point at the approved development project.');
+}
+
+const supabase = createClient(supabaseUrl, anonKey, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+// Sign in as the operator to obtain a real, non-anonymous access token.
+const { data: signIn, error: signInError } = await supabase.auth.signInWithPassword({
+  email: operatorEmail,
+  password: operatorPassword,
+});
+if (signInError || !signIn.session?.access_token) {
+  fail(`Operator sign-in failed: ${signInError?.message ?? 'no session'}`);
+}
+const operatorToken = signIn.session.access_token;
+
+console.log('[e2e:cloud] Invoking one-shot-e2e (this can take a minute)…');
+const startedAt = Date.now();
+
+let response;
+try {
+  response = await fetch(`${supabaseUrl}/functions/v1/one-shot-e2e`, {
+    method: 'POST',
+    headers: {
+      apikey: anonKey,
+      Authorization: `Bearer ${operatorToken}`,
+      'x-e2e-secret': e2eSecret,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({}),
+    signal: AbortSignal.timeout(180_000),
+  });
+} catch (error) {
+  fail(`Request to one-shot-e2e failed: ${error instanceof Error ? error.message : String(error)}`);
+}
+
+const elapsedMs = Date.now() - startedAt;
+const body = await response.json().catch(() => ({}));
+
+if (!response.ok) {
+  console.error(`[e2e:cloud] FAILED (HTTP ${response.status}) after ${elapsedMs}ms`);
+  console.error(JSON.stringify(body, null, 2));
+  process.exit(1);
+}
+
+console.log(`[e2e:cloud] OK after ${elapsedMs}ms`);
+console.log(JSON.stringify(body, null, 2));
+
+// Inventory proof: the run must leave the global queue and storage exactly as
+// it found them.
+const inventory = body.inventory;
+if (!inventory) fail('Response is missing the inventory proof.');
+if (inventory.entriesBefore !== inventory.entriesAfter) {
+  fail(`Inventory mismatch: entries ${inventory.entriesBefore} -> ${inventory.entriesAfter}`);
+}
+if (inventory.objectsBefore !== inventory.objectsAfter) {
+  fail(`Inventory mismatch: storage objects ${inventory.objectsBefore} -> ${inventory.objectsAfter}`);
+}
+if (inventory.fixtureUsersAfter !== 0) {
+  fail(`Inventory mismatch: ${inventory.fixtureUsersAfter} fixture accounts remain`);
+}
+if (body.market?.settled !== true) fail('Market settlement was not confirmed.');
+if (body.business?.listBlocked !== true) fail('Business listing was not blocked as expected.');
+
+console.log('[e2e:cloud] Inventory proof passed: queue and storage are back to baseline.');

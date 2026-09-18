@@ -31,3 +31,56 @@ Das CA-Zertifikat ist oeffentlich, kein Secret. TLS-CA- und Hostnamenpruefung bl
 Die Suite erstellt pgTAP und einen Push-Dispatcher-No-op nur innerhalb ihrer Testtransaktion. Sie rollt bei Erfolg und Fehler zurueck. Testkonten, Storage-Metadaten und Funktionsaenderungen bleiben nicht bestehen; Identitaetssequenzen koennen dennoch Luecken bekommen. Die Suite verwendet keine echten SMS und laedt keine echten Bilddateien ueber HTTP hoch.
 
 Ergebnis am 15.09.2026: **158 Assertions bestanden**. Echte SMS-/Push-Zustellung, Kamera, Storage-HTTP-Upload, Bildsignierung ueber HTTP mit echten Dateien und parallele Lasttests sind separate Abnahmen.
+
+## One-Shot E2E (P0)
+
+Vollstaendiger End-to-End-Lauf des globalen One-Shot-Flows gegen die Cloud, **vor** dem Launch (01.01.2027). Die Edge Function `one-shot-e2e` fuehrt den echten Produktionspfad aus: Queue-Beitritt, 60-Sekunden-Slot, Photo-Publish ueber Storage, Vote/View-Engagement, Market-Settlement (Position 11 an Position 12) und Business-Check. Danach rueckt sie jede Spur zurueck und liefert einen Inventory-Proof.
+
+### Sicherheit (fail-closed, alle Gates muessen gelten)
+
+1. `x-e2e-secret`-Header === `ONE_APP_E2E_SECRET` (nur in der Dev-Umgebung gesetzt).
+2. Gueltige, nicht-anonyme Operator-Session (Bearer-JWT).
+3. Dieses Konto ist in `public.one_shot_e2e_operators` registriert.
+4. `SUPABASE_URL` zeigt auf das freigegebene Dev-Projekt.
+5. DB-Flag `one_shot_settings.e2e_enabled` ist innerhalb seines Zeitfensters aktiv (wird vom Lauf selbst geoeffnet und in `finally` wieder geschlossen; laeuft bei einem Crash automatisch ab).
+
+Die DB-Funktionen `e2e_fulfill_one_shot_trade` und `e2e_cleanup` sind nur fuer `service_role` und nur waehrend des aktiven E2E-Fensters ausfuehrbar. Das Payment-Gate bleibt unangetastet; die Settlement-Simulation ruft die exakte Produktionslogik `swap_positions` auf.
+
+### Voraussetzungen
+
+- Migration `20260918000000_one_shot_e2e.sql` angewendet.
+- Edge Function `one-shot-e2e` deployed (`npx supabase functions deploy one-shot-e2e --project-ref evtqswcjkpleoianiztd`).
+- `ONE_APP_E2E_SECRET` als Umgebungsvariable der Function gesetzt (Supabase Dashboard oder `npx supabase secrets set ONE_APP_E2E_SECRET=...`).
+- Ein Operator-Konto (E-Mail/Passwort) existiert und ist in `one_shot_e2e_operators` eingetragen.
+- Globale One-Shot-Queue ohne aktive (offered/active) Eintraege; sonst verweigert der Lauf den Start.
+- Keine echten SMS: Die Fixtures sind Admin-Konten mit Fake-Nummer und `phone_confirm: true` (13 private + 1 Business).
+
+### Ausfuehren
+
+Im Ordner `one-app` in PowerShell (Secrets nur in der Umgebung, nie im Repo):
+
+```powershell
+$env:ONE_APP_CLOUD_TEST_PROJECT = 'evtqswcjkpleoianiztd'
+$env:ONE_APP_E2E_SECRET = '<secret>'
+$env:ONE_APP_E2E_OPERATOR_EMAIL = '<operator@example.com>'
+$env:ONE_APP_E2E_OPERATOR_PASSWORD = '<password>'
+try {
+    npm run e2e:cloud
+} finally {
+    Remove-Item Env:ONE_APP_CLOUD_TEST_PROJECT
+    Remove-Item Env:ONE_APP_E2E_SECRET
+    Remove-Item Env:ONE_APP_E2E_OPERATOR_EMAIL
+    Remove-Item Env:ONE_APP_E2E_OPERATOR_PASSWORD
+}
+```
+
+Der Runner (`scripts/e2e-cloud.mjs`) ist fail-closed: Er bricht ab, wenn eines der Gates fehlt. Er meldet am Ende den Inventory-Proof (Queue- und Storage-Zustaende vor/nach dem Lauf muessen identisch sein, 0 Fixture-Konten uebrig).
+
+### Abdeckung
+
+- 13 private Fixtures treten der Queue bei; p1 wird sofort aktiv (60s-Slot).
+- Market: p12 (Position 11) listet, p13 (Position 12) kauft; simulierte, provider-freie Autorisierung (`e2e-sim-<uuid>`) und Settlement ueber `e2e_fulfill_one_shot_trade`.
+- p1 und p2 veroeffentlichen ein Foto (1x1-JPEG ueber Storage + `publish_one_shot`).
+- p3 gibt View + Vote auf das Foto von p1 ab; Zaehler werden geprueft.
+- Business-Konto: kann beitreten, aber nicht verkaufen (wird blockiert).
+- Cleanup: DB-Rows (inkl. `phone_claims` ueber `e2e_cleanup`), Storage-Objekte und Auth-Konten; Inventory-Proof.

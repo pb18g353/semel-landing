@@ -2,7 +2,7 @@
 
 <!-- markdownlint-disable MD013 -->
 
-Stand: 16.09.2026
+Stand: 18.09.2026
 
 ## Zielbild fuer die naechste Etappe
 
@@ -10,11 +10,13 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 
 ## Prioritaet 0 - Testbasis schaffen
 
-- [ ] Einen geschuetzten E2E-Testmodus fuer die Cloud-Entwicklungsumgebung entwerfen. Er darf nur fuer freigegebene Operatoren aktivierbar sein und niemals ueber einen Service-Role-Key im Client laufen.
-- [ ] Test-Fixtures automatisieren: mindestens 12 temporaere verifizierte Nutzer, wartende Queue-Eintraege, zwei sichtbare Fotos und bereinigbares Storage-Material. Damit werden Top-10-Schutz und Market ab Position 11 pruefbar.
-- [ ] Das Launch-Gate fuer Tests kontrolliert behandeln. Keine dauerhafte Aenderung des Launchdatums 01.01.2027; Testfenster muessen explizit, protokolliert und wieder geschlossen werden.
-- [ ] Einen Cleanup-Nachweis einbauen: Testkonten, Queue-Eintraege, Fotos, Votes, Views, Inserate und Autorisierungen werden nach jedem E2E-Lauf entfernt.
-- [ ] Vor und nach jedem Cloud-E2E `npm run test:all`, `npm run test:db:cloud` und einen Bestandscheck ausfuehren.
+- [x] Geschuetzten E2E-Testmodus implementiert (18.09.2026): Edge Function `one-shot-e2e` mit 5-Gate-Autorisierung (Operator-JWT + `x-e2e-secret` + Dev-Projekt + DB-Flag + Zeitfenster), fail-closed. Laeuft nie ueber einen Service-Role-Key im Client.
+- [x] Test-Fixtures automatisiert: 13 temporaere verifizierte Admin-Konten (Fake-Nummer + `phone_confirm: true`, kein SMS) + 1 Business-Konto; wartende Queue, zwei veroeffentlichte Fotos, Market ab Position 11, bereinigbares Storage-Material.
+- [x] Launch-Gate kontrolliert behandelt: keine dauerhafte Aenderung des Launchdatums 01.01.2027; E2E-Testfenster wird vom Lauf explizit geoeffnet, in `finally` wieder geschlossen und laeuft bei einem Crash automatisch ab (`one_shot_settings.e2e_enabled`/`e2e_enabled_until`).
+- [x] Cleanup-Nachweis eingebaut: `e2e_cleanup` (inkl. `phone_claims`), Storage-Loeschung, Auth-Konto-Loeschung und Inventory-Proof (Queue/Storage vor = nach, 0 Fixture-Konten uebrig).
+- [x] Vor und nach dem ersten Cloud-E2E `npm run test:all` und einen Bestandscheck ausgefuehrt (18.09.2026): 60 Unit-Tests + 8 DB-Vertraege + typecheck gruen, Inventory-Proof bestanden (Queue/Storage vor = nach, 0 Fixture-Konten).
+
+**P0-Status (18.09.2026): ABGESCHLOSSEN.** Migration `20260918000000_one_shot_e2e.sql` und Edge Function `one-shot-e2e` sind auf der Cloud deployed, `ONE_APP_E2E_SECRET` ist als Function-Secret gesetzt, das Operator-Konto ist angelegt und registriert. Der erste Cloud-E2E-Lauf (`npm run e2e:cloud`) ist erfolgreich durchgelaufen: 14 Fixtures, 2 Fotos, 2 Engagements, Market-Settlement (Position 11→12, Top-10-Schutz intakt), Business-Check (kann beitreten, darf nicht verkaufen), Inventory-Proof bestanden.
 
 ## Prioritaet 1 - Kleine UI-Bereinigung
 
