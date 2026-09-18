@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ONE SHOT — Was ist die App?</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      :root { --black: #080808; --white: #fff; --paper: #f4f1e8; --acid: #e2ff00; --mint: #00e58b; --red: #ff4d36; --gray: #a6a6a0; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: #303030; color: var(--black); font-family: "IBM Plex Mono", monospace; letter-spacing: 0; }
+      .slide { position: relative; width: 1600px; height: 900px; overflow: hidden; margin: 0 auto 32px; padding: 70px 80px; background: var(--paper); page-break-after: always; }
+      .dark { background: var(--black); color: var(--white); }
+      .acid { background: var(--acid); }
+      h1, h2, h3, p { margin-top: 0; }
+      h1, h2, h3, .display { font-family: "Archivo Black", sans-serif; text-transform: uppercase; }
+      h1 { max-width: 900px; margin-bottom: 28px; font-size: 96px; line-height: .93; }
+      h2 { max-width: 1250px; margin-bottom: 40px; font-size: 64px; line-height: .98; }
+      h3 { margin-bottom: 12px; font-size: 27px; line-height: 1; }
+      p { font-size: 25px; line-height: 1.4; }
+      .eyebrow { margin-bottom: 26px; font-size: 18px; font-weight: 600; text-transform: uppercase; }
+      .acid-text { color: var(--acid); }
+      .muted { color: var(--gray); }
+      .slide-no { position: absolute; right: 70px; bottom: 42px; font-size: 18px; font-weight: 600; }
+      .rule { width: 100%; height: 3px; margin: 26px 0; background: currentColor; }
+      .hero-grid { display: grid; grid-template-columns: 1fr 420px; gap: 90px; height: 100%; align-items: center; }
+      .phone { position: relative; width: 350px; height: 760px; overflow: hidden; border: 5px solid var(--white); background: var(--black); box-shadow: 18px 18px 0 var(--acid); }
+      .phone img { width: 100%; height: 100%; object-fit: cover; }
+      .statement { margin-top: 40px; max-width: 820px; font-size: 32px; line-height: 1.35; }
+      .big-equation { margin: 60px 0 50px; font-size: 84px; line-height: 1; }
+      .columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+      .panel { min-height: 300px; padding: 30px; border: 3px solid var(--black); background: var(--white); }
+      .panel p { margin-bottom: 0; font-size: 21px; }
+      .number { margin-bottom: 24px; color: var(--red); font-family: "Archivo Black", sans-serif; font-size: 58px; line-height: 1; }
+      .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 70px; }
+      .step { position: relative; min-height: 320px; padding: 30px 24px; border: 3px solid var(--white); }
+      .step:nth-child(2), .step:nth-child(4) { background: var(--acid); color: var(--black); }
+      .step strong { display: block; margin-bottom: 30px; font-family: "Archivo Black", sans-serif; font-size: 52px; }
+      .step h3 { font-size: 24px; }
+      .step p { font-size: 19px; }
+      .why-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+      .why { min-height: 340px; padding: 32px; border: 3px solid var(--black); background: var(--white); }
+      .why .mark { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 26px; background: var(--acid); color: var(--black); font-family: "Archivo Black", sans-serif; font-size: 30px; }
+      .why p { margin: 0; font-size: 22px; }
+      .rules { display: grid; gap: 22px; margin-top: 30px; }
+      .rule-row { display: grid; grid-template-columns: 90px 1fr; gap: 26px; align-items: center; padding: 26px 30px; border: 3px solid var(--white); }
+      .rule-row:nth-child(even) { background: var(--acid); color: var(--black); border-color: var(--black); }
+      .rule-row .n { font-family: "Archivo Black", sans-serif; font-size: 46px; }
+      .rule-row p { margin: 0; font-size: 24px; }
+      .screens { display: flex; gap: 40px; align-items: flex-end; justify-content: center; margin-top: 40px; }
+      .screens .phone { width: 280px; height: 600px; box-shadow: 12px 12px 0 var(--acid); }
+      .caption { margin-top: 26px; font-size: 18px; text-align: center; }
+      .launch-big { margin: 40px 0 30px; font-family: "Archivo Black", sans-serif; font-size: 150px; line-height: .9; }
+      .launch-date { font-size: 30px; font-weight: 600; text-transform: uppercase; }
+      .cta-grid { display: grid; grid-template-columns: 1fr 460px; gap: 80px; height: 100%; align-items: center; }
+      .contact { padding: 40px; border: 4px solid var(--black); background: var(--black); color: var(--white); box-shadow: 15px 15px 0 var(--acid); }
+      .contact p { margin-bottom: 12px; font-size: 20px; }
+      .contact .big { font-family: "Archivo Black", sans-serif; font-size: 30px; text-transform: uppercase; margin-bottom: 20px; }
+      @page { size: 16.667in 9.375in; margin: 0; }
+      @media print {
+        html, body { background: none; }
+        .slide { width: 1600px; height: 900px; margin: 0; padding: 70px 80px; break-after: page; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 01 · Cover -->
+    <section class="slide dark">
+      <div class="hero-grid">
+        <div>
+          <p class="eyebrow acid-text">ONE SHOT · WORLDWIDE</p>
+          <h1>Ein Foto.<br />Ein Leben<br />lang.</h1>
+          <div class="rule"></div>
+          <p class="statement">Die App, bei der immer nur <strong>eine Person auf der ganzen Welt</strong> gleichzeitig ein Foto machen darf.</p>
+        </div>
+        <div class="phone"><img src="assets/oneshot-live.png" alt="ONE SHOT Live-Ansicht" /></div>
+      </div>
+      <span class="slide-no">01 / 08</span>
+    </section>
+
+    <!-- 02 · Die Idee -->
+    <section class="slide">
+      <p class="eyebrow">Die Idee</p>
+      <h2>Ein Moment. Nur für dich.</h2>
+      <p class="display big-equation">1 Foto · 60 Sekunden · 1× im Leben</p>
+      <div class="columns">
+        <div class="panel"><div class="number">01</div><h3>Ein Foto</h3><p>Du bekommst genau eine Chance, ein Foto zu machen. Keine zweite.</p></div>
+        <div class="panel"><div class="number">02</div><h3>60 Sekunden</h3><p>Wenn du dran bist, hast du 60 Sekunden für Aufnahme und Upload.</p></div>
+        <div class="panel"><div class="number">03</div><h3>Ein Leben lang</h3><p>Diese eine Chance kommt nie wieder. Deshalb zählt sie.</p></div>
+      </div>
+      <span class="slide-no">02 / 08</span>
+    </section>
+
+    <!-- 03 · So funktioniert's -->
+    <section class="slide dark">
+      <p class="eyebrow acid-text">So funktioniert's</p>
+      <h2>Vier Schritte. Ein Foto.</h2>
+      <div class="flow">
+        <div class="step"><strong>1</strong><h3>Beitreten</h3><p>Du stehst in einer globalen Warteschlange — mit Menschen aus aller Welt.</p></div>
+        <div class="step"><strong>2</strong><h3>Warten</h3><p>Immer nur eine Person ist aktiv. Du wirst benachrichtigt, wenn du dran bist.</p></div>
+        <div class="step"><strong>3</strong><h3>60 Sekunden</h3><p>Du machst dein Foto und lädst es direkt in der App hoch.</p></div>
+        <div class="step"><strong>4</strong><h3>Galerie</h3><p>Dein Foto ist 24 Stunden für alle sichtbar. Danach bleibt es nur bei dir.</p></div>
+      </div>
+      <span class="slide-no">03 / 08</span>
+    </section>
+
+    <!-- 04 · Warum anders -->
+    <section class="slide">
+      <p class="eyebrow">Warum anders</p>
+      <h2>Knappheit macht den Moment wertvoll.</h2>
+      <div class="why-grid">
+        <div class="why"><div class="mark">!</div><p>Anders als bei jedem Social-Media-Post: Hier darfst du <strong>nur einmal</strong> — und nie wieder.</p></div>
+        <div class="why"><div class="mark">1</div><p>Es geht nicht um die meisten Likes, sondern darum, <strong>den einen Moment</strong> zu ergreifen.</p></div>
+        <div class="why"><div class="mark">∞</div><p>Ein Foto, das wirklich einmalig ist: weil es <strong>nur einmal</strong> geben kann.</p></div>
+      </div>
+      <span class="slide-no">04 / 08</span>
+    </section>
+
+    <!-- 05 · Die Regeln -->
+    <section class="slide dark">
+      <p class="eyebrow acid-text">Die Regeln</p>
+      <h2>Einfach. Fair. Endgültig.</h2>
+      <div class="rules">
+        <div class="rule-row"><span class="n">01</span><p>Ein Foto pro Person — ein Leben lang.</p></div>
+        <div class="rule-row"><span class="n">02</span><p>60 Sekunden für Aufnahme und Upload.</p></div>
+        <div class="rule-row"><span class="n">03</span><p>Eine globale Queue: immer nur eine Person ist aktiv.</p></div>
+        <div class="rule-row"><span class="n">04</span><p>Die Top-10-Positionen sind geschützt und nicht zu kaufen.</p></div>
+      </div>
+      <span class="slide-no">05 / 08</span>
+    </section>
+
+    <!-- 06 · Schon gebaut -->
+    <section class="slide">
+      <p class="eyebrow">Schon gebaut</p>
+      <h2>Die App läuft.</h2>
+      <div class="screens">
+        <div class="phone"><img src="assets/oneshot-live.png" alt="Live" /></div>
+        <div class="phone"><img src="assets/oneshot-gallery.png" alt="Galerie" /></div>
+        <div class="phone"><img src="assets/oneshot-market.png" alt="Market" /></div>
+      </div>
+      <p class="caption">Queue, Galerie und Market sind live in der Cloud-Entwicklungsumgebung — mit echten Regeln, Tests und automatisierten Prüfungen.</p>
+      <span class="slide-no">06 / 08</span>
+    </section>
+
+    <!-- 07 · Der Start -->
+    <section class="slide acid">
+      <p class="eyebrow">Der Start</p>
+      <h2>01. Januar 2027.</h2>
+      <div class="launch-big">00:01</div>
+      <p class="statement" style="max-width:900px;">Ab diesem Moment beginnt die globale Queue. <strong>Wer zuerst dran ist, macht das erste Foto.</strong> Danach zählt nur noch: bist du dabei?</p>
+      <span class="slide-no">07 / 08</span>
+    </section>
+
+    <!-- 08 · Abschluss -->
+    <section class="slide dark">
+      <div class="cta-grid">
+        <div>
+          <p class="eyebrow acid-text">Bereit?</p>
+          <h1 style="font-size:88px;">Dein Moment<br />wartet.</h1>
+          <p class="statement">ONE SHOT — ein Foto, ein Leben lang.</p>
+        </div>
+        <div class="contact">
+          <p class="big">one shot.</p>
+          <p>Web-Vorschau</p>
+          <p>one-shot-worldwide.expo.app</p>
+          <p style="margin-top:24px;">Start</p>
+          <p>01.01.2027 · 00:01 Uhr</p>
+        </div>
+      </div>
+      <span class="slide-no">08 / 08</span>
+    </section>
+  </body>
+</html>

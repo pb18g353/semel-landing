@@ -100,3 +100,11 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 - [x] 90 App-Tests, 8 lokale DB-Vertragstests und 158 Cloud-pgTAP-Assertions bestanden.
 - [x] Installierbare Android-Preview-APK vom 16.09.2026 erstellt.
 - [x] Externe Webversion unter [one-shot-worldwide.expo.app](https://one-shot-worldwide.expo.app) bereitgestellt und mobil geprueft.
+
+## Pitch-Deck (Stand 18.09.2026)
+
+- [x] Neues One-Shot-Pitch-Deck als Canva-Import erstellt: `One APP/canva-pitch/ONE-APP-ONE-SHOT-PITCH.html` (8 Slides, 16:9, einfach erklaernd fuer das globale One-Shot-Produkt).
+- [x] PDF-Export erzeugt: `One APP/canva-pitch/ONE-APP-ONE-SHOT-PITCH.pdf` (Edge Headless `--print-to-pdf`).
+- [x] 4 aktuelle App-Screenshots aufgenommen (390x844): `assets/oneshot-live.png`, `oneshot-gallery.png`, `oneshot-market.png`, `oneshot-account.png`.
+- [x] `canva-pitch/README.md` aktualisiert (neues Deck dokumentiert, altes Sponsor-Deck als archiviert markiert).
+- Offen: Deck in Canva importieren und dort final anpassen (Schriften/Umbrueche pruefen, Kontaktdaten ergaenzen).

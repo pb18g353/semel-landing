@@ -2,16 +2,26 @@
 
 ## Dateien
 
-- `ONE-APP-SPONSOR-DECK-FINAL.pdf`: aktuelle 16:9-Version fuer den direkten Canva-Import; Druckflaeche und Designflaeche sind identisch, damit keine Inhalte abgeschnitten werden.
+### One-Shot-Pitch (aktuell, 18.09.2026)
+
+- `ONE-APP-ONE-SHOT-PITCH.pdf`: 8-Slide-Deck (16:9) fuer den direkten Canva-Import; erklaert das globale One-Shot-Produkt in einfacher Sprache. Druckflaeche und Designflaeche sind identisch, damit keine Inhalte abgeschnitten werden.
+- `ONE-APP-ONE-SHOT-PITCH.html`: editierbare Masterdatei fuer lokale Vorschau und erneuten PDF-Export (Edge/Chrome Headless `--print-to-pdf` oder Browser-Druck mit Hintergrundgrafiken).
+- `assets/oneshot-live.png`, `oneshot-gallery.png`, `oneshot-market.png`, `oneshot-account.png`: aktuelle App-Screenshots (390x844) fuer die Slides.
+
+Slides: 01 Cover "Ein Foto. Ein Leben lang." · 02 Die Idee (1 Foto, 60 Sekunden, 1x im Leben) · 03 So funktioniert's (4 Schritte) · 04 Warum anders (Knappheit) · 05 Die Regeln (4 Regeln) · 06 Schon gebaut (3 Screenshots) · 07 Der Start (01.01.2027, 00:01) · 08 Bereit? (Kontakt).
+
+### Sponsor-Deck (altes regionales Konzept, archiviert)
+
+- `ONE-APP-SPONSOR-DECK-FINAL.pdf`: 16:9-Version des Sponsor-Decks; Druckflaeche und Designflaeche sind identisch, damit keine Inhalte abgeschnitten werden.
 - `ONE-APP-SPONSOR-DECK-VOLLSTAENDIG.pdf` und `ONE-APP-SPONSOR-DECK.pdf`: vorherige Ausgaben, nur aus Kompatibilitaetsgruenden enthalten.
 - `ONE-APP-SPONSOR-DECK.html`: editierbare Masterdatei fuer lokale Vorschau und erneuten PDF-Export.
-- `assets/`: verwendete App-, Sponsor-Studio- und Backoffice-Screenshots.
+- `assets/`: weitere App-, Sponsor-Studio- und Backoffice-Screenshots (altes Konzept).
 
 ## Canva
 
 1. In Canva **Design erstellen** und **Datei importieren** waehlen.
-2. `ONE-APP-SPONSOR-DECK-FINAL.pdf` hochladen.
+2. `ONE-APP-ONE-SHOT-PITCH.pdf` (oder das Sponsor-Deck) hochladen.
 3. Nach dem Import Schriften und Umbrueche kurz kontrollieren.
 4. Optional echte Partnerlogos und finale Kontaktdaten ergaenzen.
 
-Das Deck verwendet bewusst keine erfundenen Reichweiten, Conversion-Raten oder Umsatzprognosen.
+Die Decks verwenden bewusst keine erfundenen Reichweiten, Conversion-Raten oder Umsatzprognosen.
