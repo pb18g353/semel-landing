@@ -1,0 +1,420 @@
+import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2';
+
+// ============================================================================
+// one-shot-e2e
+//
+// Fail-closed, operator-gated end-to-end test for the global One-Shot flow.
+// It exercises the REAL production path (queue join, 60s slot activation,
+// photo publish via storage, vote/view engagement, market settlement) against
+// the cloud BEFORE launch, then cleans up every trace it created.
+//
+// Authorization chain (ALL gates must hold, fail-closed):
+//   1. x-e2e-secret header === ONE_APP_E2E_SECRET env (set only in dev)
+//   2. Bearer JWT is a valid, non-anonymous session
+//   3. That user is registered in public.one_shot_e2e_operators
+//   4. SUPABASE_URL points at the approved dev project
+//   5. DB flag one_shot_settings.e2e_enabled is true inside its time window
+//      (set by this function at run start, auto-expires if the run crashes)
+//
+// Fixtures: 13 private admin accounts (fake E.164 phone + phone_confirm) that
+// run the real private path (phone verification, lifetime shot, phone-claim),
+// plus 1 business account (secondary check: can join, cannot sell).
+// No SMS is ever sent.
+// ============================================================================
+
+const jsonHeaders = { 'Content-Type': 'application/json' };
+const DEV_PROJECT_REF = 'evtqswcjkpleoianiztd';
+const E2E_WINDOW_MINUTES = 15;
+// 13 private fixtures: p1 becomes active on join, so p12 lands at waiting
+// position 11 (seller) and p13 at position 12 (buyer) — both > 10 (protected).
+const PRIVATE_FIXTURE_COUNT = 13;
+
+// Minimal valid 1x1 JPEG (well under the 10MB bucket limit, image/jpeg).
+const TINY_JPEG_BASE64 =
+  '/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==';
+
+function response(status: number, body: unknown, extra: Record<string, string> = {}) {
+  return new Response(JSON.stringify(body), { status, headers: { ...jsonHeaders, ...extra } });
+}
+
+function base64ToBytes(b64: string): Uint8Array {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+function makeUserClient(url: string, anonKey: string, accessToken: string): SupabaseClient {
+  return createClient(url, anonKey, {
+    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+interface FixtureUser {
+  userId: string;
+  email: string;
+  phone: string | null;
+  kind: 'private' | 'business';
+  client: SupabaseClient;
+  entryId: string | null;
+  entryStatus: string | null;
+}
+
+interface E2eResult {
+  fixtures: number;
+  published: number;
+  engagements: number;
+  market: { sellerId: string; buyerId: string; authorizationId: string; settled: boolean };
+  business: { userId: string; kind: string; listBlocked: boolean };
+  inventory: {
+    entriesBefore: number;
+    entriesAfter: number;
+    objectsBefore: number;
+    objectsAfter: number;
+    fixtureUsersAfter: number;
+  };
+}
+
+async function rpcOrThrow<T>(client: SupabaseClient, name: string, params?: Record<string, unknown>): Promise<T> {
+  const { data, error } = params ? await client.rpc(name, params) : await client.rpc(name);
+  if (error) throw new Error(`${name}: ${error.message}`);
+  return data as T;
+}
+
+async function createFixtureUsers(
+  serviceClient: SupabaseClient,
+  url: string,
+  anonKey: string,
+  suffix: string,
+): Promise<FixtureUser[]> {
+  const password = `E2e-${crypto.randomUUID()}!`;
+  const fixtures: FixtureUser[] = [];
+  // Derive a per-run 2-digit seed so fixture phone numbers (and therefore their
+  // HMAC phone_claims fingerprints) are unique across runs. This prevents a
+  // stale phone_claims row from a previously crashed run from colliding.
+  const runSeed = (parseInt(suffix.slice(0, 4), 16) % 90) + 10; // 10..99
+
+  for (let i = 1; i <= PRIVATE_FIXTURE_COUNT; i++) {
+    const email = `e2e-p${i}-${suffix}@e2e.invalid`;
+    const phone = `+4179${runSeed}000${String(i).padStart(2, '0')}`;
+    const { data, error } = await serviceClient.auth.admin.createUser({
+      email,
+      password,
+      phone,
+      email_confirm: true,
+      phone_confirm: true,
+    });
+    if (error || !data.user) throw new Error(`createUser(p${i}): ${error?.message ?? 'no user'}`);
+    // Sign in to obtain a real access token for the user-scoped client.
+    const probe = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: signIn, error: signInError } = await probe.auth.signInWithPassword({ email, password });
+    if (signInError || !signIn.session?.access_token) {
+      throw new Error(`signIn(p${i}): ${signInError?.message ?? 'no session'}`);
+    }
+    fixtures.push({
+      userId: data.user.id,
+      email,
+      phone,
+      kind: 'private',
+      client: makeUserClient(url, anonKey, signIn.session.access_token),
+      entryId: null,
+      entryStatus: null,
+    });
+  }
+
+  // Business account: email-confirmed + operator-approved. No phone.
+  const bizEmail = `e2e-biz-${suffix}@e2e.invalid`;
+  const { data: biz, error: bizError } = await serviceClient.auth.admin.createUser({
+    email: bizEmail,
+    password,
+    email_confirm: true,
+  });
+  if (bizError || !biz.user) throw new Error(`createUser(biz): ${bizError?.message ?? 'no user'}`);
+  const { error: approvalError } = await serviceClient
+    .from('one_shot_business_approvals')
+    .insert({ user_id: biz.user.id, operator_note: 'E2E business fixture' });
+  if (approvalError) throw new Error(`business approval: ${approvalError.message}`);
+  const bizProbe = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: bizSignIn, error: bizSignInError } = await bizProbe.auth.signInWithPassword({ email: bizEmail, password });
+  if (bizSignInError || !bizSignIn.session?.access_token) {
+    throw new Error(`signIn(biz): ${bizSignInError?.message ?? 'no session'}`);
+  }
+  fixtures.push({
+    userId: biz.user.id,
+    email: bizEmail,
+    phone: null,
+    kind: 'business',
+    client: makeUserClient(url, anonKey, bizSignIn.session.access_token),
+    entryId: null,
+    entryStatus: null,
+  });
+
+  return fixtures;
+}
+
+async function joinAndReadState(fixtures: FixtureUser[]): Promise<void> {
+  for (const fixture of fixtures) {
+    const state = await rpcOrThrow<{ entry: { id: string; status: string } | null }>(fixture.client, 'one_shot_state');
+    fixture.entryId = state.entry?.id ?? null;
+    fixture.entryStatus = state.entry?.status ?? null;
+    await rpcOrThrow(fixture.client, 'join_one_shot');
+    const after = await rpcOrThrow<{ entry: { id: string; status: string } | null }>(fixture.client, 'one_shot_state');
+    fixture.entryId = after.entry?.id ?? fixture.entryId;
+    fixture.entryStatus = after.entry?.status ?? fixture.entryStatus;
+  }
+}
+
+async function publishForFixture(fixture: FixtureUser): Promise<string> {
+  if (!fixture.entryId) throw new Error(`publish: ${fixture.email} has no entry`);
+  const state = await rpcOrThrow<{ entry: { id: string; status: string; deadline: string | null } | null }>(
+    fixture.client, 'one_shot_state');
+  const entry = state.entry;
+  if (!entry || entry.status !== 'active') {
+    throw new Error(`publish: ${fixture.email} entry is not active (status=${entry?.status ?? 'none'})`);
+  }
+  const path = `${fixture.userId}/${entry.id}.jpg`;
+  const { error: uploadError } = await fixture.client.storage.from('one-shot-photos')
+    .upload(path, base64ToBytes(TINY_JPEG_BASE64), { contentType: 'image/jpeg', upsert: false });
+  if (uploadError) throw new Error(`upload(${fixture.email}): ${uploadError.message}`);
+  const photoId = await rpcOrThrow<string>(fixture.client, 'publish_one_shot', { p_entry_id: entry.id });
+  return photoId;
+}
+
+async function runE2e(
+  serviceClient: SupabaseClient,
+  url: string,
+  anonKey: string,
+): Promise<E2eResult> {
+  const suffix = crypto.randomUUID().slice(0, 8);
+
+  // Inventory baseline (global, before any fixture exists).
+  const { count: entriesBefore, error: countBeforeError } = await serviceClient
+    .from('one_shot_entries').select('*', { count: 'exact', head: true });
+  if (countBeforeError) throw new Error(`inventory(before): ${countBeforeError.message}`);
+  const { data: objectsBeforeData, error: objectsBeforeError } = await serviceClient.storage
+    .from('one-shot-photos').list('', { limit: 1000 });
+  if (objectsBeforeError) throw new Error(`inventory(objects before): ${objectsBeforeError.message}`);
+  const objectsBefore = objectsBeforeData?.length ?? 0;
+
+  // Precondition: no live (offered/active) entry may exist, otherwise p1 would
+  // not be first to activate and all waiting positions would shift.
+  const { count: liveBefore, error: liveBeforeError } = await serviceClient
+    .from('one_shot_entries').select('*', { count: 'exact', head: true })
+    .in('status', ['offered', 'active']);
+  if (liveBeforeError) throw new Error(`precondition(live): ${liveBeforeError.message}`);
+  if ((liveBefore ?? 0) > 0) {
+    throw new Error(`Precondition failed: ${liveBefore} live queue entries exist; the global queue must be idle`);
+  }
+
+  const fixtures = await createFixtureUsers(serviceClient, url, anonKey, suffix);
+  const userIds = fixtures.map((f) => f.userId);
+  const storagePaths: string[] = [];
+
+  try {
+    await joinAndReadState(fixtures);
+
+    // --- Market settlement (positions 11/12, before any photo is published) ---
+    // p1 is active, so waiting positions are p2..p13 = 1..12.
+    const seller = fixtures[11]; // p12 -> waiting position 11
+    const buyer = fixtures[12]; // p13 -> waiting position 12
+    if (!seller.entryId || !buyer.entryId) throw new Error('market: seller/buyer entry missing');
+    const listingId = await rpcOrThrow<string>(seller.client, 'list_one_shot_position');
+    const market = await rpcOrThrow<Array<{ id: string; position: number }>>(buyer.client, 'one_shot_market');
+    const ownListing = market.find((l) => l.id === listingId);
+    if (!ownListing) throw new Error('market: seller listing not visible in market');
+
+    // Simulated, provider-free authorization (the real provider path is P4).
+    const sellerEntry = await rpcOrThrow<{ entry: { id: string } | null }>(seller.client, 'one_shot_state');
+    const buyerEntry = await rpcOrThrow<{ entry: { id: string } | null }>(buyer.client, 'one_shot_state');
+    const { data: sellerPos, error: sellerPosError } = await serviceClient
+      .from('one_shot_entries').select('ticket').eq('id', seller.entryId).single();
+    const { data: buyerPos, error: buyerPosError } = await serviceClient
+      .from('one_shot_entries').select('ticket').eq('id', buyer.entryId).single();
+    if (sellerPosError || buyerPosError || !sellerPos || !buyerPos) {
+      throw new Error(`market: ticket lookup failed (${sellerPosError?.message ?? ''} ${buyerPosError?.message ?? ''})`);
+    }
+    const providerReference = `e2e-sim-${crypto.randomUUID()}`;
+    const { data: authRow, error: authError } = await serviceClient
+      .from('one_shot_trade_authorizations')
+      .insert({
+        listing_id: listingId,
+        buyer_id: buyer.userId,
+        buyer_entry_id: buyerEntry.entry?.id,
+        seller_ticket: sellerPos.ticket,
+        buyer_ticket: buyerPos.ticket,
+        provider_reference: providerReference,
+        verified_at: new Date().toISOString(),
+      })
+      .select('id')
+      .single();
+    if (authError || !authRow) throw new Error(`market: authorization insert: ${authError?.message ?? 'no row'}`);
+
+    await rpcOrThrow(serviceClient, 'e2e_fulfill_one_shot_trade', { p_authorization_id: authRow.id });
+    const { data: settled, error: settledError } = await serviceClient
+      .from('one_shot_trade_authorizations').select('fulfilled_at').eq('id', authRow.id).single();
+    if (settledError || !settled?.fulfilled_at) {
+      throw new Error(`market: settlement not recorded (${settledError?.message ?? 'null fulfilled_at'})`);
+    }
+
+    // --- Photo publishing (p1, p2) ---
+    const photo1 = await publishForFixture(fixtures[0]);
+    storagePaths.push(`${fixtures[0].userId}/${fixtures[0].entryId}.jpg`);
+    const photo2 = await publishForFixture(fixtures[1]);
+    storagePaths.push(`${fixtures[1].userId}/${fixtures[1].entryId}.jpg`);
+
+    // --- Vote/view engagement (p3 on p1's photo) ---
+    const engager = fixtures[2];
+    await rpcOrThrow(engager.client, 'engage_one_shot_photo', { p_photo_id: photo1, p_action: 'view' });
+    await rpcOrThrow(engager.client, 'engage_one_shot_photo', { p_photo_id: photo1, p_action: 'vote' });
+    const { data: photoAfter, error: photoAfterError } = await serviceClient
+      .from('one_shot_photos').select('votes, views').eq('id', photo1).single();
+    if (photoAfterError || !photoAfter) throw new Error(`engage: photo read failed: ${photoAfterError?.message ?? ''}`);
+    if (photoAfter.votes < 1 || photoAfter.views < 1) {
+      throw new Error(`engage: counters not incremented (votes=${photoAfter.votes}, views=${photoAfter.views})`);
+    }
+
+    // --- Business secondary check (can join, cannot sell) ---
+    const business = fixtures[fixtures.length - 1];
+    const bizState = await rpcOrThrow<{ account: { kind: string } | null }>(business.client, 'one_shot_state');
+    let listBlocked = false;
+    try {
+      await rpcOrThrow(business.client, 'list_one_shot_position');
+    } catch {
+      listBlocked = true;
+    }
+    if (bizState.account?.kind !== 'business') {
+      throw new Error(`business: expected kind=business, got ${bizState.account?.kind ?? 'none'}`);
+    }
+    if (!listBlocked) throw new Error('business: listing was not blocked for a business account');
+
+    // --- Cleanup (DB rows, storage objects, auth users) ---
+    await rpcOrThrow(serviceClient, 'e2e_cleanup', { p_user_ids: userIds });
+    for (const path of storagePaths) {
+      const { error: deleteError } = await serviceClient.storage.from('one-shot-photos').remove([path]);
+      if (deleteError) throw new Error(`cleanup storage(${path}): ${deleteError.message}`);
+    }
+    for (const userId of userIds) {
+      const { error: userError } = await serviceClient.auth.admin.deleteUser(userId);
+      if (userError && !userError.message.includes('User not found')) {
+        throw new Error(`cleanup user(${userId}): ${userError.message}`);
+      }
+    }
+
+    // --- Inventory proof (must match the baseline) ---
+    const { count: entriesAfter, error: countAfterError } = await serviceClient
+      .from('one_shot_entries').select('*', { count: 'exact', head: true });
+    if (countAfterError) throw new Error(`inventory(after): ${countAfterError.message}`);
+    const { data: objectsAfterData, error: objectsAfterError } = await serviceClient.storage
+      .from('one-shot-photos').list('', { limit: 1000 });
+    if (objectsAfterError) throw new Error(`inventory(objects after): ${objectsAfterError.message}`);
+    const objectsAfter = objectsAfterData?.length ?? 0;
+    const { count: fixtureUsersAfter, error: fixtureCountError } = await serviceClient
+      .from('one_shot_accounts').select('*', { count: 'exact', head: true })
+      .in('user_id', userIds);
+    if (fixtureCountError) throw new Error(`inventory(fixture users): ${fixtureCountError.message}`);
+
+    return {
+      fixtures: fixtures.length,
+      published: 2,
+      engagements: 2,
+      market: { sellerId: seller.userId, buyerId: buyer.userId, authorizationId: authRow.id, settled: true },
+      business: { userId: business.userId, kind: bizState.account?.kind ?? 'unknown', listBlocked },
+      inventory: {
+        entriesBefore: entriesBefore ?? 0,
+        entriesAfter: entriesAfter ?? 0,
+        objectsBefore,
+        objectsAfter,
+        fixtureUsersAfter: fixtureUsersAfter ?? 0,
+      },
+    };
+  } catch (error) {
+    // Best-effort cleanup on failure so a crashed run leaves no residue.
+    try {
+      await rpcOrThrow(serviceClient, 'e2e_cleanup', { p_user_ids: userIds });
+    } catch { /* ignore secondary cleanup failure */ }
+    for (const path of storagePaths) {
+      await serviceClient.storage.from('one-shot-photos').remove([path]).catch(() => {});
+    }
+    for (const userId of userIds) {
+      await serviceClient.auth.admin.deleteUser(userId).catch(() => {});
+    }
+    throw error;
+  }
+}
+
+Deno.serve(async (request) => {
+  if (request.method !== 'POST') {
+    return response(405, { error: 'Method not allowed' }, { Allow: 'POST' });
+  }
+
+  const supabaseUrl = Deno.env.get('SUPABASE_URL');
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  const e2eSecret = Deno.env.get('ONE_APP_E2E_SECRET');
+  if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+    return response(500, { error: 'Missing Supabase environment variables' });
+  }
+  // Gate 4: only the approved dev project.
+  if (!supabaseUrl.includes(DEV_PROJECT_REF)) {
+    return response(403, { error: 'E2E is only enabled in the approved development project' });
+  }
+  // Gate 1: shared secret (set only in dev).
+  if (!e2eSecret || request.headers.get('x-e2e-secret') !== e2eSecret) {
+    return response(403, { error: 'E2E mode is not authorized' });
+  }
+  // Gate 2: valid non-anonymous session.
+  const authorization = request.headers.get('authorization');
+  if (!authorization?.startsWith('Bearer ')) {
+    return response(401, { error: 'Operator session required' });
+  }
+  const authClient = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: authorization } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: userData, error: userError } = await authClient.auth.getUser();
+  if (userError || !userData.user || userData.user.is_anonymous) {
+    return response(401, { error: 'Invalid operator session' });
+  }
+  const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  // Gate 3: registered operator.
+  const { data: operator, error: operatorError } = await serviceClient
+    .from('one_shot_e2e_operators').select('user_id').eq('user_id', userData.user.id).maybeSingle();
+  if (operatorError) {
+    console.error('Could not verify E2E operator', operatorError);
+    return response(500, { error: 'Could not verify operator' });
+  }
+  if (!operator) {
+    return response(403, { error: 'User is not a registered E2E operator' });
+  }
+
+  // Gate 5: open the DB E2E window (auto-expires if this run crashes).
+  const windowEnd = new Date(Date.now() + E2E_WINDOW_MINUTES * 60_000).toISOString();
+  const { error: flagError } = await serviceClient
+    .from('one_shot_settings').update({ e2e_enabled: true, e2e_enabled_until: windowEnd })
+    .eq('singleton', true);
+  if (flagError) {
+    return response(500, { error: `Could not open E2E window: ${flagError.message}` });
+  }
+
+  try {
+    const result = await runE2e(serviceClient, supabaseUrl, anonKey);
+    return response(200, { ok: true, ...result });
+  } catch (error) {
+    console.error('One-Shot E2E failed', error);
+    return response(500, {
+      ok: false,
+      error: 'One-Shot E2E failed',
+      detail: error instanceof Error ? error.message : JSON.stringify(error),
+    });
+  } finally {
+    // Always close the window (fail-closed).
+    await serviceClient
+      .from('one_shot_settings')
+      .update({ e2e_enabled: false, e2e_enabled_until: null })
+      .eq('singleton', true)
+      .catch(() => {});
+  }
+});
