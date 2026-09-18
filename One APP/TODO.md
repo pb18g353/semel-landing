@@ -21,9 +21,13 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 ## Prioritaet 1 - Kleine UI-Bereinigung
 
 - [x] `WORLDWIDE`-Label: bewusst BEHALTEN (Nutzerentscheid 16.09.2026, FOMO-Effekt). Kein Entfernen.
-- [ ] Header auf Android, Web und kleinen Displays pruefen; keine Verschiebung, kein horizontaler Overflow.
-- [ ] Gallery, Market, My Shot und Profile visuell auf das Niveau des Live-Screens bringen; native Standardbuttons schrittweise durch konsistente App-Komponenten ersetzen.
-- [ ] Texte auf Englisch vereinheitlichen und vor einem groesseren Test entscheiden, ob Deutsch zusaetzlich wieder aktiv angeboten wird.
+- [x] Header-Overflow-Schutz implementiert (18.09.2026): `flexShrink` + `numberOfLines` auf dem Titel, `flexShrink: 0` auf den Aktionen; Web-Check bestanden.
+- [ ] Header auf Android und kleinen Displays (320px) nativ pruefen; keine Verschiebung, kein horizontaler Overflow.
+- [x] Konsistente App-Komponenten eingefuehrt (18.09.2026): zentrale `Button`-Komponente (Primary/Secondary, Pressed-State, Icons), Karten-Design (surface, Radius 12, Padding 16) ueber alle Tabs, Market-Kauf-Button durch klaren Text-Hinweis ersetzt, Account-Inputs mit Labels und Fokus-Zustand.
+- [x] Texte auf Englisch vereinheitlicht (18.09.2026): Audit bestaetigt, dass alle UI-Texte bereits Englisch sind.
+- [ ] Vor einem groesseren Test entscheiden, ob Deutsch zusaetzlich wieder aktiv angeboten wird (Produktentscheidung).
+
+**P1-Status (18.09.2026): Kern ABGESCHLOSSEN** (Commit `2b1b6ff`): 60 Unit-Tests + 8 DB-Vertraege + typecheck gruen, visueller Web-Check (Queue, Market, Account) bestanden. Offen: nativer Header-Check auf kleinen Displays und die Deutsch-Entscheidung.
 
 ## Prioritaet 2 - SMS-Login echt abnehmen
 
