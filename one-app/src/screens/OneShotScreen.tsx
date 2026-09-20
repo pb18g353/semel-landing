@@ -6,8 +6,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Globe2, Grid2X2, Trophy, UserRound, ArrowUpDown } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import LiveMoment from '../components/LiveMoment';
 import { StatusBar } from 'expo-status-bar';
+import { SUPPORTED_LANGUAGES, changeLanguage } from '../i18n';
 import {
   buyOneShotPosition, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotGallery,
   getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getOneShotTestTradeEnabled, getTimedOneShotState, getOneShotLatestPhoto, getOneShotPhoto,
@@ -21,7 +23,14 @@ import { oneShotColors as colors } from '../theme';
 type Tab = 'Queue' | 'Gallery' | 'Top 100' | 'My photos' | 'Market' | 'Account';
 const tabs: Tab[] = ['Queue', 'Gallery', 'My photos', 'Market'];
 const tabIcons = { Queue: Globe2, Gallery: Grid2X2, 'Top 100': Trophy, 'My photos': Grid2X2, Market: ArrowUpDown, Account: UserRound };
-const tabLabels = { Queue: 'Live', Gallery: 'Gallery', 'Top 100': 'Top 100', 'My photos': 'My shot', Market: 'Market', Account: 'Profile' };
+const tabLabelKeys: Record<Tab, string> = { Queue: 'tabs.live', Gallery: 'tabs.gallery', 'Top 100': 'tabs.top100', 'My photos': 'tabs.myShot', Market: 'tabs.market', Account: 'tabs.profile' };
+
+function formatDateTime(value: string | null, language: string): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleString(language, { dateStyle: 'medium', timeStyle: 'short' });
+}
 
 function Button({ title, onPress, disabled = false, variant = 'primary', icon: Icon, flex = false }: {
   title: string; onPress: () => void; disabled?: boolean;
@@ -65,6 +74,7 @@ function Field({ label, value, onChangeText, placeholder, secure = false, keyboa
 }
 
 function PhotoImage({ path, large = false }: { path: string; large?: boolean }) {
+  const { t } = useTranslation();
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
@@ -84,7 +94,7 @@ function PhotoImage({ path, large = false }: { path: string; large?: boolean }) 
           setError(null);
           expiry = setTimeout(() => {
             setUrl(null);
-            setError('Photo link expired. Retry to refresh it.');
+            setError(t('photo.expired'));
           }, image.validForMs);
         }
       } catch (failure) {
@@ -100,21 +110,23 @@ function PhotoImage({ path, large = false }: { path: string; large?: boolean }) 
       if (state === 'active') void load();
     });
     return () => { alive = false; clearTimeout(expiry); clearInterval(interval); listener.remove(); };
-  }, [path, retry]);
+  }, [path, retry, t]);
   return (
     <View>
-      {url ? <Image source={{ uri: url }} accessibilityLabel="One-shot photograph"
+      {url ? <Image source={{ uri: url }} accessibilityLabel={t('photo.label')}
         style={[styles.photo, large && styles.largePhoto]} resizeMode="contain"
-        onError={() => { setUrl(null); setError('Photo link expired or unavailable. Retry to refresh it.'); }} />
+        onError={() => { setUrl(null); setError(t('photo.unavailable')); }} />
         : error ? <Text accessibilityRole="alert" style={styles.muted}>{error}</Text>
           : <ActivityIndicator color={colors.accent} />}
-      {error && <Button title="Retry photo" onPress={() => setRetry((value) => value + 1)} />}
+      {error && <Button title={t('photo.retry')} onPress={() => setRetry((value) => value + 1)} />}
     </View>
   );
 }
 
 export default function OneShotScreen({ userId }: { userId: string | null }) {
+  const { t, i18n } = useTranslation();
   const [tab, setTab] = useState<Tab>('Queue');
+  const [language, setLanguage] = useState<string>(i18n.language);
   const [galleryView, setGalleryView] = useState<'latest' | 'top'>('latest');
   const [state, setState] = useState<OneShotState | null>(null);
   const [photos, setPhotos] = useState<OneShotPhoto[]>([]);
@@ -264,6 +276,15 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
     return () => clearInterval(clock);
   }, []);
 
+  async function switchLanguage(code: string) {
+    try {
+      await changeLanguage(code);
+      setLanguage(i18n.language);
+    } catch (failure) {
+      setError(oneShotErrorMessage(failure));
+    }
+  }
+
   const entry = state?.entry;
   const account = state?.account;
   const until = entry?.deadline ?? null;
@@ -290,11 +311,11 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
     const active = state?.entry;
     if (!active || active.status !== 'active' || !userId) return;
     if (remainingSeconds(active.deadline, Date.now(), offset) === 0) {
-      throw new Error('Your 60 seconds have ended. The server will advance the queue.');
+      throw new Error(t('errors.timeEndedQueue'));
     }
     const permission = camera ? await ImagePicker.requestCameraPermissionsAsync()
       : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) throw new Error('Photo permission was denied. You can try the other photo option while time remains.');
+    if (!permission.granted) throw new Error(t('errors.permissionDenied'));
     const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
     const result = camera ? await ImagePicker.launchCameraAsync(options)
       : await ImagePicker.launchImageLibraryAsync(options);
@@ -302,11 +323,11 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
     try {
       await uploadAndPublishOneShot(result.assets[0].uri, userId, active, offset);
       setPendingEntry(null);
-      setNotice('Published! Your photo is in the gallery for 24 hours. The next turn starts now.');
+      setNotice(t('queue.publishedNotice'));
     } catch (failure) {
       if (failure instanceof OneShotUploadError && failure.stage !== 'prepare') {
         setPendingEntry(active.id);
-        setNotice('Upload/publication was not confirmed. No photo was deleted or overwritten. Retry publication to reconcile the stored photo; the server decides whether it arrived in time.');
+        setNotice(t('queue.uploadUnconfirmed'));
       }
       throw failure;
     }
@@ -331,14 +352,14 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
   function photoList() {
     const visible = tab === 'My photos' ? photos : photos.filter((photo) => !isExpired(photo));
     return <>
-      {visible.length === 0 && !loading && <Text style={styles.muted}>No photos to show yet.</Text>}
+      {visible.length === 0 && !loading && <Text style={styles.muted}>{t('photoCard.empty')}</Text>}
       {visible.map((photo, index) => (
         <View style={styles.card} key={photo.id}>
-          <Text style={styles.label}>{tab === 'Top 100' ? `#${index + 1} · ` : ''}{photo.is_own ? 'Your photo' : 'One shot'}</Text>
+          <Text style={styles.label}>{tab === 'Top 100' ? t('photoCard.rank', { rank: index + 1 }) : ''}{photo.is_own ? t('photoCard.own') : t('photoCard.oneShot')}</Text>
           <PhotoImage path={photo.storage_path} />
-          <Text style={styles.text}>{photo.votes} votes · {photo.views} views</Text>
-          <Text style={styles.muted}>{isExpired(photo) ? 'Gallery ended · yours in My shot' : `Visible to everyone until ${new Date(photo.visible_until).toLocaleString()}`}</Text>
-          <Button title="Open photo details" disabled={busy} onPress={() => openPhoto(photo)} />
+          <Text style={styles.text}>{t('photoCard.votesViews', { votes: photo.votes, views: photo.views })}</Text>
+          <Text style={styles.muted}>{isExpired(photo) ? t('photoCard.ended') : t('photoCard.visibleUntil', { date: formatDateTime(photo.visible_until, language) })}</Text>
+          <Button title={t('photoCard.open')} disabled={busy} onPress={() => openPhoto(photo)} />
         </View>
       ))}
     </>;
@@ -350,8 +371,8 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
       <View style={styles.header}>
         <Text numberOfLines={1} style={styles.heading}>one shot<Text style={styles.brandDot}>.</Text></Text>
         <View style={styles.headerActions}>
-          <View style={styles.worldLabel}><Globe2 size={15} color={colors.textMuted} /><Text style={styles.caption}>WORLDWIDE</Text></View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Open profile" onPress={() => setTab('Account')} style={styles.profileButton}>
+          <View style={styles.worldLabel}><Globe2 size={15} color={colors.textMuted} /><Text style={styles.caption}>{t('header.worldwide')}</Text></View>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('header.openProfile')} onPress={() => setTab('Account')} style={styles.profileButton}>
             <UserRound size={21} color={tab === 'Account' ? colors.accent : colors.text} strokeWidth={1.8} />
           </Pressable>
         </View>
@@ -359,28 +380,26 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
       <ScrollView contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void refresh()} tintColor={colors.accent} />}>
         {(stateError || contentError || latestError) && <View style={styles.card}>
-          <Text style={styles.warning}>{stateError && `Account/queue unavailable: ${stateError}\n`}{contentError}{latestError && `\nLatest photo unavailable: ${latestError}`}</Text>
-          <Text style={styles.muted}>Public browsing does not require an eligible account.</Text>
-          <Button title="Retry connection" onPress={() => void refresh()} />
+          <Text style={styles.warning}>{stateError && `${t('connection.accountUnavailable', { error: stateError })}\n`}{contentError}{latestError && `\n${t('connection.latestUnavailable', { error: latestError })}`}</Text>
+          <Text style={styles.muted}>{t('connection.publicBrowsing')}</Text>
+          <Button title={t('connection.retry')} onPress={() => void refresh()} />
         </View>}
         {error && <Text accessibilityRole="alert" style={styles.warning}>{error}</Text>}
         {notice && <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text>}
-        {busy && <ActivityIndicator accessibilityLabel="Working" color={colors.accent} />}
+        {busy && <ActivityIndicator accessibilityLabel={t('app.working')} color={colors.accent} />}
 
         {tab === 'Gallery' && <View style={styles.galleryHeader}>
           <View style={styles.segmented}>
             <Pressable accessibilityRole="tab" accessibilityState={{ selected: galleryView === 'latest' }}
               onPress={() => setGalleryView('latest')} style={[styles.segment, galleryView === 'latest' && styles.segmentSelected]}>
-              <Text style={[styles.segmentText, galleryView === 'latest' && styles.segmentTextSelected]}>Latest</Text>
+              <Text style={[styles.segmentText, galleryView === 'latest' && styles.segmentTextSelected]}>{t('gallery.latest')}</Text>
             </Pressable>
             <Pressable accessibilityRole="tab" accessibilityState={{ selected: galleryView === 'top' }}
               onPress={() => setGalleryView('top')} style={[styles.segment, galleryView === 'top' && styles.segmentSelected]}>
-              <Text style={[styles.segmentText, galleryView === 'top' && styles.segmentTextSelected]}>Top 100</Text>
+              <Text style={[styles.segmentText, galleryView === 'top' && styles.segmentTextSelected]}>{t('gallery.top')}</Text>
             </Pressable>
           </View>
-          <Text style={styles.muted}>{galleryView === 'latest'
-            ? 'Every published photo, newest first.'
-            : 'The 100 most voted photos. Views are shown as a statistic only.'}</Text>
+          <Text style={styles.muted}>{galleryView === 'latest' ? t('gallery.latestInfo') : t('gallery.topInfo')}</Text>
         </View>}
 
         {tab === 'Queue' && <>

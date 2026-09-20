@@ -1,5 +1,6 @@
 import * as ImageManipulator from 'expo-image-manipulator';
 import { decode } from 'base64-arraybuffer';
+import i18n from '../i18n';
 import { supabase } from './supabase';
 import { registerForPushNotifications } from './notifications';
 
@@ -63,9 +64,7 @@ async function withNetworkDeadline<T>(request: PromiseLike<T>): Promise<T> {
     return await Promise.race([
       request,
       new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => reject(new Error(
-          'Connection timed out. The server may still have received your action; refresh or retry to check.',
-        )), 15_000);
+        timer = setTimeout(() => reject(new Error(i18n.t('errors.timeout'))), 15_000);
       }),
     ]);
   } finally {
@@ -90,7 +89,7 @@ export async function restoreOneShotSession() {
 function e164(phone: string): string {
   const value = phone.trim();
   if (!/^\+[1-9]\d{7,14}$/.test(value)) {
-    throw new Error('Enter your phone in international E.164 format, for example +491701234567.');
+    throw new Error(i18n.t('errors.invalidPhone'));
   }
   return value;
 }
@@ -105,7 +104,7 @@ export async function sendOneShotOtp(phone: string): Promise<void> {
 }
 
 export async function verifyOneShotOtp(phone: string, token: string): Promise<void> {
-  if (!/^\d{6,10}$/.test(token.trim())) throw new Error('Enter the SMS verification code.');
+  if (!/^\d{6,10}$/.test(token.trim())) throw new Error(i18n.t('errors.invalidCode'));
   const { error } = await withNetworkDeadline(supabase.auth.verifyOtp({
     phone: normalizeOneShotPhone(phone), token: token.trim(), type: 'sms',
   }));
@@ -131,7 +130,7 @@ export async function getTimedOneShotState() {
   const state = await getOneShotState();
   const receivedAt = Date.now();
   const offset = Date.parse(state.server_now) - (started + receivedAt) / 2;
-  if (!Number.isFinite(offset)) throw new Error('Invalid server time. Refresh to try again.');
+  if (!Number.isFinite(offset)) throw new Error(i18n.t('errors.invalidServerTime'));
   return { state, offset, receivedAt };
 }
 export const leaveOneShot = () => rpc<void>('leave_one_shot');
@@ -151,7 +150,7 @@ export async function joinOneShot(): Promise<{ notificationWarning: string | nul
   try {
     if (!await registerForPushNotifications()) throw new Error('Push unavailable');
   } catch {
-    notificationWarning = 'Push notifications are unavailable. Stay in the queue screen: your 60 seconds start automatically, and missing your turn consumes your shot.';
+    notificationWarning = i18n.t('errors.pushUnavailable');
   }
   await rpc<void>('join_one_shot');
   return { notificationWarning };
@@ -188,7 +187,7 @@ export class OneShotUploadError extends Error {
 export function oneShotErrorMessage(error: unknown): string {
   return typeof error === 'object' && error !== null && 'message' in error
     ? String(error.message)
-    : 'Something went wrong. Please retry.';
+    : i18n.t('errors.generic');
 }
 
 export async function uploadAndPublishOneShot(
@@ -196,7 +195,7 @@ export async function uploadAndPublishOneShot(
 ): Promise<string> {
   const assertActive = () => {
     if (entry.status !== 'active' || remainingSeconds(entry.deadline, Date.now(), serverOffset) === 0) {
-      throw new OneShotUploadError('Your 60 seconds have ended. Refresh the queue to see the outcome.', 'prepare');
+      throw new OneShotUploadError(i18n.t('errors.timeEnded'), 'prepare');
     }
   };
   assertActive();
@@ -206,7 +205,7 @@ export async function uploadAndPublishOneShot(
       uri, [{ resize: { width: 1080 } }],
       { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true },
     );
-    if (!image.base64) throw new Error('Could not prepare this photo. Please choose another image.');
+    if (!image.base64) throw new Error(i18n.t('errors.prepareFailed'));
     base64 = image.base64;
   } catch (error) {
     throw new OneShotUploadError(oneShotErrorMessage(error), 'prepare');
@@ -237,7 +236,7 @@ export async function getOneShotPhotoUrl(path: string): Promise<{ signedUrl: str
   if (error) throw error;
   const validForMs = Math.min(60_000, Number(data?.validForMs)) - (Date.now() - started);
   if (!data?.signedUrl || !Number.isFinite(validForMs) || validForMs <= 0) {
-    throw new Error('Photo is no longer available. Refresh to try again.');
+    throw new Error(i18n.t('errors.photoUnavailable'));
   }
   return { signedUrl: data.signedUrl, validForMs };
 }

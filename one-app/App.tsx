@@ -2,13 +2,16 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { useTranslation } from 'react-i18next';
 import { supabase, supabaseConfigurationError } from './src/lib/supabase';
 import { oneShotErrorMessage, restoreOneShotSession } from './src/lib/oneShot';
 import OneShotScreen from './src/screens/OneShotScreen';
 import { oneShotColors as colors } from './src/theme';
 import { useFonts, DMSans_400Regular, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
+import { initI18n } from './src/i18n';
 
 export default function App() {
+  const { t } = useTranslation();
   const [fontsLoaded, fontError] = useFonts({ DMSans_400Regular, DMSans_600SemiBold, DMSans_700Bold });
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
@@ -28,6 +31,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    void initI18n();
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUserId(session?.user.id ?? null);
     });
@@ -40,15 +44,15 @@ export default function App() {
       <StatusBar style="dark" />
       {loading || (!fontsLoaded && !fontError) || error ? (
         <View style={styles.loader}>
-          <Text style={styles.title}>ONE SHOT · WORLDWIDE</Text>
-          {loading || (!fontsLoaded && !fontError) ? <ActivityIndicator color={colors.accent} accessibilityLabel="Loading account" /> : (
+          <Text style={styles.title}>{t('app.brand')}</Text>
+          {loading || (!fontsLoaded && !fontError) ? <ActivityIndicator color={colors.accent} accessibilityLabel={t('app.loading')} /> : (
             <>
               <Text style={styles.text}>{error}</Text>
               <Pressable accessibilityRole="button" style={styles.button} onPress={() => void initialize()}>
-                <Text>Retry startup</Text>
+                <Text>{t('app.retryStartup')}</Text>
               </Pressable>
               {!supabaseConfigurationError && <Pressable accessibilityRole="button" style={styles.button} onPress={() => setError(null)}>
-                <Text>Browse without signing in</Text>
+                <Text>{t('app.browseAnonym')}</Text>
               </Pressable>}
             </>
           )}

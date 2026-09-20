@@ -1,5 +1,27 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: i18n (Deutsch) in Arbeit - 20.09.2026
+
+**Ziel des Arbeitspakets:** Alles perfekt machen, bevor reale Tests starten: P1-Header-Check (320px), Deutsch als Sprache anbieten, UI fertig, Design-Anpassungen, Pitch neu (einfach, neuer Look), Services-Auflistung.
+
+**WICHTIG: i18n ist HALB integriert. Der App-Code ist in diesem Commit NICHT lauffaehig (Typecheck/Tests wuerden rot sein) - bewusst als Checkpoint gesichert, Fortsetzung siehe unten.**
+
+Fertig:
+- `one-app/src/i18n/` neu: `en.ts` + `de.ts` (vollstaendige Bundles, alle UI-Strings, `{{...}}`-Interpolation) und `index.ts` (`SUPPORTED_LANGUAGES` en/de, `STORAGE_KEY='one_app_language'`, `resolveInitialLanguage()` via expo-localization + AsyncStorage, `changeLanguage()`, `initI18n()` mit i18next + react-i18next, fallback 'en').
+- `one-app/src/lib/oneShot.ts`: alle Fehlerstrings ueber `i18n.t('errors.*')` (timeout, invalidPhone, invalidCode, invalidServerTime, pushUnavailable, generic, timeEnded, prepareFailed, photoUnavailable).
+- `one-app/App.tsx`: `initI18n()` beim Start, Loader-Strings ueber `useTranslation` (`app.*`).
+- `one-app/tests/setup.ts` neu + `vitest.config.mts` (`setupFiles`): expo-localization + AsyncStorage gemockt, i18n wird vor den Tests initialisiert (englische Strings in Tests).
+- `one-app/src/screens/OneShotScreen.tsx` TEILWEISE konvertiert: Imports, `tabLabelKeys`, `formatDateTime()`, `PhotoImage`, `choosePhoto`, `photoList()`, Header, Fehlerkarte, Galerie-Header, `switchLanguage()`-Helfer.
+
+Noch offen (naechste Schritte, in dieser Reihenfolge):
+1. `OneShotScreen.tsx` fertig konvertieren: Queue-Notices (joined/left), pendingEntry-Karte, Gallery/Top100/MyPhotos-Sektionen, Market-Sektion (Titel, Warnungen, Regeln, Buttons, Listings), Account-Sektion (Kontokarte, SMS-Login, Firmen-Login) + **Sprachumschalter-Karte im Account-Tab** (`SUPPORTED_LANGUAGES` + `changeLanguage`, Keys `account.languageTitle`/`languageInfo`), Detail-Modal, Buy-Modal, Tab-Leiste (`tabLabels[name]` -> `t(tabLabelKeys[name])`), alle `toLocaleString()`-Datumsangaben -> `formatDateTime(..., language)`.
+2. `src/components/LiveMoment.tsx` konvertieren: alle Strings ueber `t()`, `formatLaunchDate` mit sprachspezifischen Monatsnamen (bzw. `toLocaleDateString`).
+3. Tests anpassen: `tests/oneShot.test.ts` - `vi.mock('react-i18next')` (useTranslation liefert `t` aus dem en-Bundle mit einfacher `{{var}}`-Interpolation + `i18n: { language: 'en' }`); Quelltext-Vertraege, die englische UI-Strings in `.tsx` pruefen, auf `src/i18n/en.ts` umstellen ('Payments are disabled — interest only.', 'after the first successful buy they can never sell', 'companies may buy and publish, but can never list or sell'). `tests/databaseContracts.test.ts`: LiveMoment-Vertrag 'joining starts your 60 seconds immediately' -> en.ts `queue.rule1`; OneShotScreen-Vertrag "Gallery: 'Gallery'" -> neue Tab-Struktur anpassen; Negativ-Checks ('acceptOneShot', '5 minutes') beibehalten.
+4. `npm run test:all` gruen (60 Unit + 8 DB-Vertraege + Typecheck).
+5. Danach: P1-Header-Check 320px (Web-Export + Browser), UI/Design-Polish, Pitch-Deck neu (weiss/blau #246BFD/DM Sans, einfach, 8 Slides, PDF via Edge headless), Services-Doku (Markdown in `One APP/`), TODO.md aktualisieren.
+
+**Umgebung (neue Terminal-Sitzung):** Node v24.19.0 als ZIP unter `%LOCALAPPDATA%\nodejs\node-v24.19.0-win-x64\` (kein Admin). Vor npm: `$env:Path = "$env:LOCALAPPDATA\nodejs\node-v24.19.0-win-x64;" + $env:Path`, dann `Set-Location "C:\Users\default.admin\Github Copilot Projekte\ONE-APP-Projekt\one-app"`, Befehle ueber `cmd /c "npm run test:all 2>&1"` ausfuehren.
+
 ## Aktueller Stand: direkte Uebergabe mit Vorwarnung - 15.09.2026
 
 **In der bestehenden Cloud-Entwicklungsumgebung ausgerollt und SQL-getestet.** Eine aktuelle Preview-APK und die externe Webversion wurden am 16.09.2026 erstellt. Der Cloud-Stand vom 14.09. wurde ueber PR #2 gemerged; den genauen Commit-/Push-Stand zeigt der Git-Verlauf. Die priorisierte Restarbeit steht in `TODO.md`.
