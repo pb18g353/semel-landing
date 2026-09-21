@@ -8,6 +8,14 @@ Stand: 21.09.2026
 
 Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Kreislauf mit zwei echten mobilen Konten: SMS-Anmeldung, Queue, Foto, Vote, View und ein simulierter Positionskauf ohne Bank oder Echtgeld. Die bestehende Cloud bleibt Entwicklungsumgebung. Echtgeld bleibt technisch gesperrt.
 
+## Decks fuer die aktuelle ONE SHOT App (Stand 21.09.2026)
+
+**Entscheidung (21.09.2026):** Das bestehende Sponsor-MVP-Deck (`ONE-APP-SPONSOR-MVP.html/.pdf`) basiert auf dem alten regionalen Konzept (SPONSOR-MVP.md: regionale Queue, CHF 12/Min) und bleibt als solches archiviert. Das Pitch-Deck (`ONE-APP-ONE-SHOT-PITCH.html/.pdf`) ist bereits fuer die aktuelle ONE SHOT App und bleibt unveraendert. Neu benoetigt werden zwei Decks fuer die **aktuelle** App (weltweite Queue, 1 Person, 60 Sekunden, Start 01.01.2027 00:01):
+
+- [ ] **MVP-Deck (neu):** 8 Slides, 16:9, App-Look (weiss, #246BFD, DM Sans, abgerundete Karten). Inhalt: aktuelle ONE SHOT App — globale Queue, 60 Sekunden, Galerie 24h, Top 100, Market mit simuliertem Test-Trade, Launch 01.01.2027. Screenshots: bestehende `assets/oneshot-*.png` (helles, aktuelles Design).
+- [ ] **Sponsor-Deck (neu):** 8 Slides, gleicher Look. Sponsoring-Konzept fuer die aktuelle ONE SHOT App (Konzept morgen festlegen, z. B. Marken-Moment / gesponserter Slot in der globalen Queue — nicht das alte regionale Konzept).
+- [ ] Beide Decks im Browser verifizieren (1600x900), PDFs exportieren (Edge headless, Temp-Pfad ohne Leerzeichen + Move-Item), `canva-pitch/README.md` aktualisieren, commit + push.
+
 ## Prioritaet 0 - Testbasis schaffen
 
 - [x] Geschuetzten E2E-Testmodus implementiert (18.09.2026): Edge Function `one-shot-e2e` mit 5-Gate-Autorisierung (Operator-JWT + `x-e2e-secret` + Dev-Projekt + DB-Flag + Zeitfenster), fail-closed. Laeuft nie ueber einen Service-Role-Key im Client.

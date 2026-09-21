@@ -1,5 +1,30 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Sponsor-MVP-Deck mit Light-Mockups + Entscheidung neue Decks - 21.09.2026
+
+**Ziel des Arbeitspakets:** Das Sponsor-MVP-Deck soll das aktuelle App-Design (hell) zeigen, nicht die alten dunklen Screenshots.
+
+Fertig:
+- **3 neue Light-Mockups** (`canva-pitch/mockups-light.html`, Masterdatei): Gesponserter Moment (Gold-Karte, Challenge, Belohnung, Queue-Position), Regionale Queue (Tabs + Moment-Karte), Sponsor Studio (Formular, 5 Tarifstufen, serverseitige Offerte). Per Playwright als PNG 390x844 exportiert: `assets/sponsor-moment.png`, `assets/sponsor-queue.png`, `assets/sponsor-studio-light.png`.
+- **Deck-HTML aktualisiert:** Slide 01 (Cover: `sponsor-moment.png`, doppeltes Badge entfernt), Slide 04 (`sponsor-moment.png` + `sponsor-queue.png`), Slide 05 (`sponsor-studio-light.png` im Browser-Rahmen). Alle Slides im Browser verifiziert (1600x900), kein Overflow.
+- **PDF neu exportiert:** `ONE-APP-SPONSOR-MVP.pdf` (8 Seiten, 953 KB, Edge headless).
+- **README.md** aktualisiert (Asset-Liste + Mockup-Masterdatei).
+- Committed `53f4e64` + gepusht (7 Dateien).
+
+**Entscheidung (Nutzer, 21.09.2026):** Das Sponsor-MVP-Deck basiert auf dem alten regionalen Konzept (SPONSOR-MVP.md). Gesucht sind Decks fuer die **aktuelle ONE SHOT App** (weltweit, 1 Person, 60 Sekunden, Start 01.01.2027):
+- **MVP-Deck** (neu) — zur aktuellen ONE SHOT App
+- **Sponsor-Deck** (neu) — zur aktuellen ONE SHOT App
+- **Pitch-Deck** — bleibt unveraendert (`ONE-APP-ONE-SHOT-PITCH.html/.pdf` ist bereits fuer die aktuelle App)
+
+**Plan fuer morgen (in dieser Reihenfolge):**
+1. MVP-Deck bauen: 8 Slides, 16:9, App-Look (weiss, #246BFD, DM Sans). Inhalt = aktuelle ONE SHOT App (globale Queue, 60 Sekunden, Galerie 24h, Top 100, Market/Test-Trade, Launch 01.01.2027 00:01). Screenshots: bestehende `assets/oneshot-*.png` (hell, aktuelles Design).
+2. Sponsor-Deck bauen: 8 Slides, gleicher Look. Sponsoring-Konzept fuer die aktuelle ONE SHOT App (Konzept festlegen, z. B. Marken-Moment / gesponserter Slot in der globalen Queue — bewusst NICHT das alte regionale Konzept).
+3. Beide Decks im Browser verifizieren (1600x900), PDFs exportieren (Edge headless, Temp-Pfad ohne Leerzeichen + Move-Item), `canva-pitch/README.md` aktualisieren, commit + push.
+
+**Nicht veraendert (bewusst):** Launch-Gate 01.01.2027 00:01 Europe/Zurich, Payment-Gate bleibt deaktiviert (Interest-only + simulierter Test-Trade).
+
+**Umgebung (neue Terminal-Sitzung):** Node v24.19.0 als ZIP unter `%LOCALAPPDATA%\nodejs\node-v24.19.0-win-x64\` (kein Admin). Vor npm: `$env:Path = "$env:LOCALAPPDATA\nodejs\node-v24.19.0-win-x64;" + $env:Path`, dann `Set-Location "C:\Users\default.admin\Github Copilot Projekte\ONE-APP-Projekt\one-app"`, Befehle ueber `cmd /c "npm run test:all 2>&1"` ausfuehren.
+
 ## Checkpoint: i18n fertig, 320px-Header, Pitch neu, Services-Doku - 21.09.2026
 
 **Ziel des Arbeitspakets:** Alles perfekt machen, bevor reale Tests starten. Alle Punkte aus dem 20.09.-Checkpoint sind jetzt **abgeschlossen und grün**.
