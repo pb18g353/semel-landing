@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ONE APP · Sponsor-MVP — Ein Moment, den eine Marke möglich macht</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #FFFFFF;
+        --surface: #F5F6F8;
+        --border: #E6E8EC;
+        --text: #181A20;
+        --muted: #656B76;
+        --subtle: #9AA0AB;
+        --accent: #246BFD;
+        --accent-pressed: #1554D4;
+        --accent-soft: #EDF3FF;
+        --live: #16836B;
+        --gold: #B98A2E;
+        --gold-soft: #F7F0DF;
+        --gold-pressed: #9A7222;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: #E9EBEF; color: var(--text); font-family: "DM Sans", system-ui, sans-serif; letter-spacing: -0.01em; }
+      .slide { position: relative; width: 1600px; height: 900px; overflow: hidden; margin: 0 auto 32px; padding: 84px 96px; background: var(--bg); page-break-after: always; }
+      h1, h2, h3, p { margin-top: 0; }
+      h1 { font-size: 100px; line-height: 0.98; font-weight: 900; letter-spacing: -0.03em; }
+      h2 { font-size: 64px; line-height: 1.02; font-weight: 900; letter-spacing: -0.025em; margin-bottom: 0; }
+      h3 { font-size: 26px; line-height: 1.1; font-weight: 700; margin-bottom: 0; }
+      p { font-size: 25px; line-height: 1.45; font-weight: 400; }
+      .eyebrow { display: inline-flex; align-items: center; gap: 12px; margin-bottom: 30px; font-size: 19px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+      .eyebrow::before { content: ""; width: 34px; height: 3px; border-radius: 2px; background: var(--accent); }
+      .eyebrow.gold { color: var(--gold); }
+      .eyebrow.gold::before { background: var(--gold); }
+      .muted { color: var(--muted); }
+      .accent { color: var(--accent); }
+      .gold { color: var(--gold); }
+      .slide-no { position: absolute; right: 96px; bottom: 52px; font-size: 17px; font-weight: 700; letter-spacing: 0.08em; color: var(--subtle); }
+      .brand { position: absolute; left: 96px; bottom: 52px; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; color: var(--text); }
+      .brand span { color: var(--accent); }
+      .lead { max-width: 780px; margin-top: 30px; font-size: 30px; line-height: 1.4; color: var(--muted); font-weight: 500; }
+      .lead strong { color: var(--text); font-weight: 700; }
+
+      /* Cover */
+      .cover { display: grid; grid-template-columns: 1fr 440px; gap: 80px; height: 100%; align-items: center; }
+      .cover h1 { max-width: 720px; }
+      .cover .lead { max-width: 640px; }
+
+      /* Phone mockup */
+      .phone { position: relative; width: 340px; height: 720px; border-radius: 44px; overflow: hidden; border: 10px solid var(--text); background: var(--text); box-shadow: 0 48px 90px -30px rgba(36, 107, 253, 0.35); }
+      .phone img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .phone.small { width: 300px; height: 640px; border-radius: 38px; border-width: 8px; box-shadow: 0 34px 64px -26px rgba(36, 107, 253, 0.3); }
+      .phone .badge { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); padding: 10px 20px; border-radius: 999px; background: var(--gold); color: #fff; font-size: 16px; font-weight: 700; letter-spacing: 0.04em; box-shadow: 0 10px 24px -8px rgba(185, 138, 46, 0.6); }
+
+      /* Equation */
+      .equation { display: flex; align-items: center; gap: 26px; margin: 44px 0 48px; }
+      .equation .chip { padding: 22px 34px; border-radius: 18px; background: var(--accent-soft); color: var(--accent-pressed); font-size: 38px; font-weight: 900; letter-spacing: -0.02em; }
+      .equation .chip.gold { background: var(--gold-soft); color: var(--gold-pressed); }
+      .equation .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+
+      /* Cards */
+      .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
+      .card { padding: 38px 34px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border); }
+      .card .num { display: grid; place-items: center; width: 62px; height: 62px; margin-bottom: 26px; border-radius: 16px; background: var(--accent); color: #fff; font-size: 28px; font-weight: 900; }
+      .card.gold .num { background: var(--gold); }
+      .card h3 { margin-bottom: 14px; }
+      .card p { margin-bottom: 0; font-size: 22px; color: var(--muted); }
+      .card p strong { color: var(--text); font-weight: 700; }
+
+      /* Steps */
+      .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; margin-top: 54px; }
+      .step { position: relative; min-height: 380px; padding: 32px 26px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border); }
+      .step .n { font-size: 54px; font-weight: 900; color: var(--accent); line-height: 1; margin-bottom: 24px; letter-spacing: -0.03em; }
+      .step h3 { font-size: 24px; margin-bottom: 14px; }
+      .step p { font-size: 19px; color: var(--muted); }
+
+      /* Journey */
+      .journey { display: grid; grid-template-columns: 460px 1fr; gap: 70px; height: 100%; align-items: center; }
+      .journey .screens { display: flex; gap: 30px; align-items: flex-end; }
+      .journey-list { display: grid; gap: 22px; }
+      .journey-item { display: grid; grid-template-columns: 60px 1fr; gap: 22px; align-items: start; padding: 26px 30px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); }
+      .journey-item span { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; background: var(--accent); color: #fff; font-size: 24px; font-weight: 900; }
+      .journey-item p { margin: 0; font-size: 22px; color: var(--muted); }
+      .journey-item p strong { color: var(--text); font-weight: 700; }
+
+      /* Browser mockup */
+      .browser { overflow: hidden; border-radius: 22px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 40px 80px -34px rgba(24, 26, 32, 0.35); }
+      .browser-bar { height: 46px; display: flex; gap: 10px; align-items: center; padding: 0 20px; border-bottom: 1px solid var(--border); background: #fff; }
+      .browser-bar .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--border); }
+      .browser-bar .url { margin-left: 14px; font-size: 15px; font-weight: 600; color: var(--subtle); }
+      .browser img { display: block; width: 100%; height: 420px; object-fit: cover; object-position: top center; }
+      .caption { margin-top: 24px; font-size: 20px; text-align: center; color: var(--muted); max-width: 1000px; margin-left: auto; margin-right: auto; }
+
+      /* Funnel */
+      .funnel { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; margin-top: 54px; }
+      .funnel-box { min-height: 300px; padding: 30px 26px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border); }
+      .funnel-box .n { font-size: 20px; font-weight: 900; color: var(--accent); letter-spacing: 0.06em; margin-bottom: 18px; }
+      .funnel-box h3 { font-size: 24px; margin-bottom: 14px; }
+      .funnel-box p { margin: 0; font-size: 19px; color: var(--muted); }
+      .funnel-box.hl { background: var(--accent-soft); border-color: #D6E4FF; }
+      .funnel-box.hl .n { color: var(--accent-pressed); }
+      .footnote { margin-top: 34px; font-size: 19px; color: var(--subtle); }
+
+      /* Pricing */
+      .pricing { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; margin-top: 50px; }
+      .price-tier { min-height: 300px; padding: 30px 26px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border); }
+      .price-tier .when { font-size: 20px; font-weight: 700; color: var(--muted); margin-bottom: 20px; }
+      .price-tier .factor { font-size: 56px; font-weight: 900; letter-spacing: -0.03em; color: var(--text); margin-bottom: 16px; }
+      .price-tier p { margin: 0; font-size: 19px; color: var(--muted); }
+      .price-tier.featured { background: var(--accent-soft); border-color: #D6E4FF; }
+      .price-tier.featured .factor { color: var(--accent-pressed); }
+      .price-tier.urgent { background: var(--gold-soft); border-color: #EAD9B4; }
+      .price-tier.urgent .factor { color: var(--gold-pressed); }
+      .price-footer { display: flex; justify-content: space-between; margin-top: 34px; font-size: 20px; font-weight: 600; color: var(--muted); }
+      .price-footer strong { color: var(--text); }
+
+      /* Pilot + CTA */
+      .pilot { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 50px; }
+      .pilot-block { padding: 40px 38px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border); }
+      .pilot-block h3 { font-size: 28px; margin-bottom: 26px; }
+      .metric { display: flex; align-items: baseline; gap: 18px; margin: 22px 0; }
+      .metric strong { color: var(--accent); font-size: 52px; font-weight: 900; letter-spacing: -0.03em; }
+      .metric span { font-size: 22px; color: var(--muted); }
+      .pilot-block ul { margin: 0; padding: 0; list-style: none; }
+      .pilot-block li { position: relative; padding-left: 34px; margin: 18px 0; font-size: 22px; color: var(--muted); }
+      .pilot-block li::before { content: ""; position: absolute; left: 0; top: 10px; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); }
+      .pilot-block li strong { color: var(--text); font-weight: 700; }
+
+      /* CTA */
+      .cta { display: grid; grid-template-columns: 1fr 480px; gap: 80px; height: 100%; align-items: center; }
+      .cta h1 { font-size: 88px; max-width: 640px; }
+      .contact { padding: 46px; border-radius: 26px; background: var(--text); color: #fff; }
+      .contact .tag { display: inline-block; padding: 10px 18px; border-radius: 999px; background: var(--gold); color: #fff; font-size: 16px; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 28px; }
+      .contact .big { font-size: 32px; font-weight: 900; letter-spacing: -0.02em; margin-bottom: 26px; }
+      .contact .big span { color: var(--accent); }
+      .contact .row { padding: 18px 0; border-top: 1px solid rgba(255, 255, 255, 0.14); }
+      .contact .row:first-of-type { border-top: 0; }
+      .contact .k { font-size: 15px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255, 255, 255, 0.5); margin-bottom: 6px; }
+      .contact .v { font-size: 23px; font-weight: 700; }
+
+      @page { size: 16.667in 9.375in; margin: 0; }
+      @media print {
+        html, body { background: none; }
+        .slide { width: 1600px; height: 900px; margin: 0; padding: 84px 96px; break-after: page; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 01 · Cover -->
+    <section class="slide">
+      <div class="cover">
+        <div>
+          <p class="eyebrow gold">ONE APP · SPONSOR-MVP</p>
+          <h1>Ein Moment.<br />Eine Region.<br />Eine Marke.</h1>
+          <p class="lead">Lokale Unternehmen finanzieren einen <strong>gemeinsamen Live-Moment</strong> — statt klassische Bannerwerbung einzukaufen.</p>
+        </div>
+        <div class="phone"><span class="badge">Gesponserter Moment</span><img src="assets/app-current.png" alt="ONE APP mit gesponsertem Moment" /></div>
+      </div>
+      <span class="brand">one app<span>.</span></span>
+      <span class="slide-no">01 / 08</span>
+    </section>
+
+    <!-- 02 · Die Idee -->
+    <section class="slide">
+      <p class="eyebrow">Die Idee</p>
+      <h2>Aus Werbung wird ein gemeinsamer Moment.</h2>
+      <div class="equation">
+        <div class="chip">1 Region</div><span class="dot"></span>
+        <div class="chip">1 Zeitfenster</div><span class="dot"></span>
+        <div class="chip gold">1 Partner</div>
+      </div>
+      <div class="cards">
+        <div class="card"><div class="num">1</div><h3>Freiwillig</h3><p>Nutzer entscheiden sich <strong>aktiv</strong> für den Moment — keine aufgedrängte Anzeige.</p></div>
+        <div class="card"><div class="num">2</div><h3>Lokal</h3><p>Ein klar begrenzter Ort: <strong>Campus, Stadtfest oder Festival</strong>.</p></div>
+        <div class="card gold"><div class="num">3</div><h3>Messbar</h3><p>Teilnahmen, Beiträge und <strong>reale Einlösungen</strong> — keine hochgerechneten Reichweiten.</p></div>
+      </div>
+      <span class="brand">one app<span>.</span></span>
+      <span class="slide-no">02 / 08</span>
+    </section>
+
+    <!-- 03 · So funktioniert's -->
+    <section class="slide">
+      <p class="eyebrow">So funktioniert's</p>
+      <h2>Fünf Schritte. Ein gesponserter Moment.</h2>
+      <div class="steps">
+        <div class="step"><div class="n">1</div><h3>Öffnen</h3><p>Eine Marke startet ein exklusives Zeitfenster von 5 bis 15 Minuten.</p></div>
+        <div class="step"><div class="n">2</div><h3>Beitreten</h3><p>Menschen in der Region entscheiden sich freiwillig zur Teilnahme.</p></div>
+        <div class="step"><div class="n">3</div><h3>Erleben</h3><p>Die Queue gibt jeder Person ihren Moment — mit Push-Benachrichtigung.</p></div>
+        <div class="step"><div class="n">4</div><h3>Gestalten</h3><p>Eine einfache Foto-Challenge erzeugt echten lokalen Content.</p></div>
+        <div class="step"><div class="n">5</div><h3>Einlösen</h3><p>Eine begrenzte Belohnung schliesst den Kreis beim lokalen Partner.</p></div>
+      </div>
+      <span class="brand">one app<span>.</span></span>
+      <span class="slide-no">03 / 08</span>
+    </section>
+
+    <!-- 04 · Nutzererlebnis -->
+    <section class="slide">
+      <div class="journey">
+        <div class="screens">
+          <div class="phone small"><span class="badge">Gesponserter Moment</span><img src="assets/app-current.png" alt="Gesponserter Moment" /></div>
+          <div class="phone small"><img src="assets/app-queue.png" alt="Regionale Warteschlange" /></div>
+        </div>
+        <div>
+          <p class="eyebrow">Nutzererlebnis</p>
+          <h2>Einfach genug für einen Moment.</h2>
+          <div class="journey-list" style="margin-top: 40px;">
+            <div class="journey-item"><span>1</span><p><strong>Entdecken</strong> — klar als „Gesponserter Moment" in der Region oder am Event.</p></div>
+            <div class="journey-item"><span>2</span><p><strong>Mitmachen</strong> — ein Fingertipp führt in die lokale Queue.</p></div>
+            <div class="journey-item"><span>3</span><p><strong>Gestalten</strong> — Push, Kamera und Upload in einem geführten Flow.</p></div>
+            <div class="journey-item"><span>4</span><p><strong>Belohnung</strong> — ein einmaliger Code mit lokaler Einlösung.</p></div>
+          </div>
+        </div>
+      </div>
+      <span class="brand">one app<span>.</span></span>
+      <span class="slide-no">04 / 08</span>
+    </section>
+
+    <!-- 05 · Sponsor Self-Service -->
+    <section class="slide">
+      <p class="eyebrow">Sponsor Self-Service</p>
+      <h2>Planen. Preis sehen. Einreichen.</h2>
+      <div class="browser" style="margin-top: 30px;">
+        <div class="browser-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">one-app/admin/sponsor.html</span></div>
+        <img src="assets/sponsor-studio.png" alt="ONE Sponsor Studio" />
+      </div>
+      <p class="caption">Sponsoren planen Kampagnen im <strong>ONE Sponsor Studio</strong>, sehen den serverseitig berechneten Preis und reichen eine Offerte ein — der Browser kann keinen Preis vorgeben.</p>
+      <span class="brand">one app<span>.</span></span>
+      <span class="slide-no">05 / 08</span>
+    </section>
+
+    <!-- 06 · Messbare Wirkung -->
+    <section class="slide">
+      <p class="eyebrow">Messbare Wirkung</p>
+      <h2>Vom Interesse bis zur lokalen Einlösung.</h2>
+      <div class="funnel">
+        <div class="funnel-box"><div class="n">01</div><h3>Beitritt</h3><p>Wer entscheidet sich aktiv für den Moment?</p></div>
+        <div class="funnel-box"><div class="n">02</div><h3>Queue</h3><p>Wartezeit, Abbruch und Benachrichtigung.</p></div>
+        <div class="funnel-box hl"><div class="n">03</div><h3>Beitrag</h3><p>Abschlussrate und veröffentlichte Inhalte.</p></div>
+        <div class="funnel-box"><div class="n">04</div><h3>Claim</h3><p>Ausgestellte, eindeutige Belohnungscodes.</p></div>
+        <div class="funnel-box hl"><div class="n">05</div><h3>Einlösung</h3><p>Vom Partner bestätigte lokale Conversion.</p></div>
+      </div>
+      <p class="footnote">Keine hochgerechneten Reichweiten. Der Pilot misst reale Handlungen — serverseitig eingefroren pro Queue-Beitritt.</p>
+      <span class="brand">one app<span>.</span></span>
+      <span class="slide-no">06 / 08</span>
+    </section>
+
+    <!-- 07 · Pilot-Preismodell -->
+    <section class="slide">
+      <p class="eyebrow">Pilot-Preismodell</p>
+      <h2>Planbarkeit wird belohnt. Kurzfrist bleibt möglich.</h2>
+      <div class="pricing">
+        <div class="price-tier featured"><div class="when">60+ Tage</div><div class="factor">0.80×</div><p>20 % Vorausbuchungsrabatt</p></div>
+        <div class="price-tier"><div class="when">30+ Tage</div><div class="factor">0.90×</div><p>10 % Vorausbuchungsrabatt</p></div>
+        <div class="price-tier"><div class="when">7+ Tage</div><div class="factor">1.00×</div><p>Standardtarif</p></div>
+        <div class="price-tier"><div class="when">24h–7 Tage</div><div class="factor">1.25×</div><p>Kurzfristaufschlag</p></div>
+        <div class="price-tier urgent"><div class="when">&lt; 24h</div><div class="factor">1.50×</div><p>Expressbuchung</p></div>
+      </div>
+      <div class="price-footer"><span><strong>CHF 12 / Minute</strong> · Minimum CHF 60</span><span>5–60 Minuten · serverseitig berechnet</span></div>
+      <span class="brand">one app<span>.</span></span>
+      <span class="slide-no">07 / 08</span>
+    </section>
+
+    <!-- 08 · Pilotangebot + CTA -->
+    <section class="slide">
+      <div class="cta">
+        <div>
+          <p class="eyebrow gold">Unser Pilotangebot</p>
+          <h1>Klein starten. Echte Wirkung lernen.</h1>
+          <p class="lead">Ein Pilot mit <strong>einem Veranstalter</strong> und <strong>zwei bis fünf lokalen Partnern</strong> reicht aus. Entscheidend ist nicht die Zahl verkaufter Anzeigen, sondern ob Nutzer freiwillig teilnehmen.</p>
+          <div class="pilot" style="margin-top: 44px;">
+            <div class="pilot-block">
+              <h3>Gesucht</h3>
+              <div class="metric"><strong>1</strong><span>Veranstalter oder Location-Partner</span></div>
+              <div class="metric"><strong>2–5</strong><span>lokale Marken</span></div>
+              <div class="metric"><strong>1</strong><span>klarer Zeitraum und Ort</span></div>
+            </div>
+            <div class="pilot-block">
+              <h3>ONE APP übernimmt</h3>
+              <ul>
+                <li>Technische Einrichtung und Monitoring</li>
+                <li>Markenidee in eine <strong>einfache Challenge</strong></li>
+                <li>Klare Kennzeichnung, Limits und Auswertung</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="contact">
+          <span class="tag">Pilotpartner gesucht</span>
+          <div class="big">Beweisen wir<br />einen <span>lokalen Moment</span>.</div>
+          <div class="row"><div class="k">Kontakt</div><div class="v">Philippe Boillat</div></div>
+          <div class="row"><div class="k">E-Mail</div><div class="v">philippe.boillat@unibe.ch</div></div>
+          <div class="row"><div class="k">Rahmen</div><div class="v">Region · Ziel · Challenge · Belohnung</div></div>
+        </div>
+      </div>
+      <span class="brand">one app<span>.</span></span>
+      <span class="slide-no">08 / 08</span>
+    </section>
+  </body>
+</html>
