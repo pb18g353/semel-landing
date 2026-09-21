@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ArrowRight, ArrowUpRight, Camera, ChevronDown, Clock3, Eye, Globe2, Heart, ImagePlus, LogOut, Users } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import type { OneShotPhoto, OneShotState } from '../lib/oneShot';
 import { canJoinOneShot } from '../lib/oneShot';
 import { oneShotColors as colors } from '../theme';
@@ -18,11 +19,11 @@ function formatLaunchCountdown(totalSeconds: number): string {
   return `${days}:${pad(hours)}:${pad(minutes)}:${pad(remainder)}`;
 }
 
-function formatLaunchDate(value: string | null): string {
+function formatLaunchDate(value: string | null, language: string): string {
   if (!value) return '--.--.----';
   const date = new Date(value);
-  const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][date.getMonth()];
-  return `${pad(date.getDate())} ${month} ${date.getFullYear()}`;
+  if (Number.isNaN(date.getTime())) return '--.--.----';
+  return date.toLocaleDateString(language, { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 type Props = {
@@ -46,6 +47,7 @@ type Props = {
 };
 
 export default function LiveMoment(props: Props) {
+  const { t, i18n } = useTranslation();
   const [rulesOpen, setRulesOpen] = useState(false);
   const { state, photo, busy, seconds } = props;
   const entry = state?.entry;
@@ -57,69 +59,69 @@ export default function LiveMoment(props: Props) {
   const canVote = !!account?.eligible && !!photo && !photo.is_own && !photo.has_voted && props.visibleSeconds > 0;
   const beforeLaunch = props.launchSeconds > 0;
   const remaining = props.visibleSeconds >= 3600
-    ? `${Math.ceil(props.visibleSeconds / 3600)}h left`
-    : `${Math.ceil(props.visibleSeconds / 60)}m left`;
+    ? t('live.hoursLeft', { count: Math.ceil(props.visibleSeconds / 3600) })
+    : t('live.minutesLeft', { count: Math.ceil(props.visibleSeconds / 60) });
 
   const queue = <View style={styles.queue}>
     <View style={styles.sectionLabel}>
-      <View style={styles.inline}><Users size={16} color={colors.textMuted} /><Text style={styles.eyebrow}>YOUR TURN</Text></View>
-      <Text style={styles.small}>{state ? `${state.waiting_count.toLocaleString()} waiting` : 'Connecting...'}</Text>
+      <View style={styles.inline}><Users size={16} color={colors.textMuted} /><Text style={styles.eyebrow}>{t('queue.yourTurn')}</Text></View>
+      <Text style={styles.small}>{state ? t('queue.waiting', { count: state.waiting_count }) : t('queue.connecting')}</Text>
     </View>
     {active ? <>
       <View style={styles.timerRow}>
-        <View style={styles.flex}><Text style={styles.queueTitle}>{seconds > 0 ? 'Make it yours.' : 'Time is up.'}</Text>
-          <Text style={styles.muted}>{seconds > 0 ? 'Capture or choose. Publish before zero.' : 'Checking your final result...'}</Text></View>
+        <View style={styles.flex}><Text style={styles.queueTitle}>{seconds > 0 ? t('queue.activeTitle') : t('queue.timeUpTitle')}</Text>
+          <Text style={styles.muted}>{seconds > 0 ? t('queue.activeSubtitle') : t('queue.timeUpSubtitle')}</Text></View>
         <Text accessibilityLabel={`${seconds} seconds remaining`} style={[styles.timer, seconds <= 10 && styles.urgent]}>{String(seconds).padStart(2, '0')}<Text style={styles.timerUnit}>s</Text></Text>
       </View>
       <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 60, now: Math.min(seconds, 60) }} style={styles.track}>
         <View style={[styles.progress, { width: `${Math.min(100, Math.max(0, seconds / 60 * 100))}%` }, seconds <= 10 && styles.urgentTrack]} />
       </View>
       <View style={styles.captureActions}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Take photo and publish" disabled={busy || !seconds}
+        <Pressable accessibilityRole="button" accessibilityLabel={t('queue.takePhoto')} disabled={busy || !seconds}
           onPress={props.onCamera} style={[styles.capture, (busy || !seconds) && styles.dim]}>
-          <Camera size={24} color="#FFFFFF" /><Text style={styles.actionText}>Take photo</Text>
+          <Camera size={24} color="#FFFFFF" /><Text style={styles.actionText}>{t('queue.takePhoto')}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Choose photo and publish" disabled={busy || !seconds}
+        <Pressable accessibilityRole="button" accessibilityLabel={t('queue.upload')} disabled={busy || !seconds}
           onPress={props.onUpload} style={[styles.capture, styles.secondary, (busy || !seconds) && styles.dim]}>
-          <ImagePlus size={24} color={colors.text} /><Text style={styles.secondaryText}>Upload</Text>
+          <ImagePlus size={24} color={colors.text} /><Text style={styles.secondaryText}>{t('queue.upload')}</Text>
         </Pressable>
       </View>
     </> : waiting ? <>
       <View style={styles.timerRow}><View style={styles.flex}>
-        <Text style={styles.queueTitle}>{entry.position === 1 ? "You're next." : 'Your moment is coming.'}</Text>
-        <Text style={styles.muted}>{entry.position === 1 ? 'Stay ready. Your 60 seconds can start any moment.' : 'We will notify you when you are next.'}</Text>
+        <Text style={styles.queueTitle}>{entry.position === 1 ? t('queue.nextTitle') : t('queue.comingTitle')}</Text>
+        <Text style={styles.muted}>{entry.position === 1 ? t('queue.nextSubtitle') : t('queue.comingSubtitle')}</Text>
       </View><Text style={styles.position}>#{entry.position ?? '-'}</Text></View>
       <Pressable accessibilityRole="button" disabled={busy} onPress={props.onLeave} style={styles.leave}>
-        <LogOut size={16} color={colors.textMuted} /><Text style={styles.small}>Leave queue</Text>
+        <LogOut size={16} color={colors.textMuted} /><Text style={styles.small}>{t('queue.leave')}</Text>
       </Pressable>
-    </> : entry ? <Text style={styles.muted}>Your queue status is updating. Pull down to refresh.</Text> : <>
-      <Text style={styles.queueTitle}>{consumed ? 'You had your moment.' : 'One chance. All yours.'}</Text>
-      <Text style={styles.muted}>{consumed ? 'Your shot lives on in your personal history.'
-        : account?.kind === 'business' ? 'Your next moment starts in the worldwide queue.'
-          : 'One lifetime shot. 60 seconds to publish.'}</Text>
+    </> : entry ? <Text style={styles.muted}>{t('queue.updating')}</Text> : <>
+      <Text style={styles.queueTitle}>{consumed ? t('queue.consumedTitle') : t('queue.newTitle')}</Text>
+      <Text style={styles.muted}>{consumed ? t('queue.consumedSubtitle')
+        : account?.kind === 'business' ? t('queue.businessSubtitle')
+          : t('queue.newSubtitle')}</Text>
       {!consumed && <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || !state || beforeLaunch }}
         disabled={busy || !state || beforeLaunch} onPress={eligible ? props.onJoin : props.onAccount}
         style={({ pressed }) => [styles.action, (busy || !state || pressed) && styles.dim]}>
-        <Text style={styles.actionText}>{beforeLaunch ? 'Launch is coming' : eligible ? 'Join the queue' : 'Sign in to join'}</Text><ArrowRight size={18} color="#FFFFFF" />
+        <Text style={styles.actionText}>{beforeLaunch ? t('queue.launchComing') : eligible ? t('queue.join') : t('queue.signInToJoin')}</Text><ArrowRight size={18} color="#FFFFFF" />
       </Pressable>}
       {!consumed && <>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: rulesOpen }} onPress={() => setRulesOpen(!rulesOpen)} style={styles.rulesToggle}>
-          <Text style={styles.small}>Before you join</Text><ChevronDown size={16} color={colors.textMuted} style={rulesOpen && styles.rotated} />
+          <Text style={styles.small}>{t('queue.beforeJoin')}</Text><ChevronDown size={16} color={colors.textMuted} style={rulesOpen && styles.rotated} />
         </Pressable>
         {beforeLaunch ? <View style={styles.launchBlock}>
-          <Text style={styles.launch}>Launch {formatLaunchDate(props.launchAt)} / 00:01:00</Text>
+          <Text style={styles.launch}>{t('queue.launchAt', { date: formatLaunchDate(props.launchAt, i18n.language) })}</Text>
           <Text accessibilityLabel="Time until launch in days, hours, minutes and seconds" style={styles.launchCountdown}>
             {formatLaunchCountdown(props.launchSeconds)}
           </Text>
-          <Text style={styles.small}>Days : Hours : Minutes : Seconds</Text>
+          <Text style={styles.small}>{t('queue.countdownUnits')}</Text>
         </View>
-          : <Text style={styles.small}>Your turn starts automatically. Missing it ends this turn; you can rejoin at the back.</Text>}
-        {state?.waiting_count === 0 && <Text style={styles.small}>An empty queue can start your shot immediately.</Text>}
+          : <Text style={styles.small}>{t('queue.autoStart')}</Text>}
+        {state?.waiting_count === 0 && <Text style={styles.small}>{t('queue.emptyQueue')}</Text>}
         {rulesOpen && <View style={styles.rules}>
-          <Text style={styles.muted}>If the queue is empty, joining starts your 60 seconds immediately. Preparation, upload and publication must finish before zero.</Text>
-          <Text style={styles.muted}>Your turn starts when the previous shot ends. A heads-up is not a guaranteed preparation minute. A late or missing push does not pause your timer.</Text>
-          <Text style={styles.muted}>If you miss your 60-second slot, this turn expires and the queue moves on. You may join again at the back; your lifetime participation claim is not consumed by a miss.</Text>
-          <Text style={styles.muted}>You can leave while waiting without using your shot. Approved companies may participate again.</Text>
+          <Text style={styles.muted}>{t('queue.rule1')}</Text>
+          <Text style={styles.muted}>{t('queue.rule2')}</Text>
+          <Text style={styles.muted}>{t('queue.rule3')}</Text>
+          <Text style={styles.muted}>{t('queue.rule4')}</Text>
         </View>}
       </>}
     </>}
@@ -128,40 +130,40 @@ export default function LiveMoment(props: Props) {
   return <View style={styles.content}>
     {active && queue}
     <View style={styles.sectionLabel}>
-      <View style={styles.inline}><View style={styles.liveDot} /><Text style={styles.eyebrow}>THE LATEST MOMENT</Text></View>
-      <View style={styles.inline}><Globe2 size={14} color={colors.textMuted} /><Text style={styles.small}>Worldwide</Text></View>
+      <View style={styles.inline}><View style={styles.liveDot} /><Text style={styles.eyebrow}>{t('live.latestMoment')}</Text></View>
+      <View style={styles.inline}><Globe2 size={14} color={colors.textMuted} /><Text style={styles.small}>{t('live.worldwide')}</Text></View>
     </View>
     {photo ? <View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Open latest photo details" disabled={busy} onPress={props.onOpen}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('live.openLatest')} disabled={busy} onPress={props.onOpen}>
         {props.image}
       </Pressable>
       <View style={styles.photoActions}>
         <View style={styles.inline}>
-          <Pressable accessibilityRole="button" accessibilityLabel={photo.is_own ? 'Your photo' : photo.has_voted ? 'Already liked' : 'Like photo'}
+          <Pressable accessibilityRole="button" accessibilityLabel={photo.is_own ? t('live.yourPhoto') : photo.has_voted ? t('live.alreadyLiked') : t('live.likePhoto')}
             accessibilityState={{ disabled: busy || !canVote }} disabled={busy || !canVote} onPress={props.onVote} style={styles.iconAction}>
             <Heart size={25} color={photo.has_voted ? '#E04466' : colors.text} fill={photo.has_voted ? '#E04466' : 'none'} />
             <Text style={styles.count}>{photo.votes.toLocaleString()}</Text>
           </Pressable>
           <View style={styles.iconAction}><Eye size={23} color={colors.textMuted} /><Text style={styles.count}>{photo.views.toLocaleString()}</Text></View>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Open photo details" onPress={props.onOpen} disabled={busy} style={styles.iconAction}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('live.openDetails')} onPress={props.onOpen} disabled={busy} style={styles.iconAction}>
           <ArrowUpRight size={25} color={colors.text} />
         </Pressable>
       </View>
       <View style={styles.sectionLabel}>
-        <Text style={styles.photoByline}>{photo.is_own ? 'Your moment' : 'One person. One shot.'}</Text>
+        <Text style={styles.photoByline}>{photo.is_own ? t('live.yourMoment') : t('live.onePersonOneShot')}</Text>
         <View style={styles.inline}><Clock3 size={13} color={colors.textMuted} /><Text style={styles.small}>{remaining}</Text></View>
       </View>
-      {!account?.eligible && <Pressable accessibilityRole="button" onPress={props.onAccount} style={styles.signInLink}><Text style={styles.link}>Sign in to like</Text><ArrowRight size={14} color={colors.accent} /></Pressable>}
+      {!account?.eligible && <Pressable accessibilityRole="button" onPress={props.onAccount} style={styles.signInLink}><Text style={styles.link}>{t('live.signInToLike')}</Text><ArrowRight size={14} color={colors.accent} /></Pressable>}
     </View> : <View style={styles.empty}>
       <View style={styles.emptyFrame}><Camera size={38} strokeWidth={1.2} color={colors.textMuted} /></View>
       {props.loading ? <ActivityIndicator color={colors.accent} /> : <>
-        <Text style={styles.emptyTitle}>{props.photoError ? 'A little out of focus.' : 'The next moment is unwritten.'}</Text>
-        <Text style={styles.emptyText}>{props.photoError ? 'Pull down to reconnect.' : 'No public shot right now.'}</Text>
+        <Text style={styles.emptyTitle}>{props.photoError ? t('live.errorTitle') : t('live.emptyTitle')}</Text>
+        <Text style={styles.emptyText}>{props.photoError ? t('live.errorText') : t('live.emptyText')}</Text>
       </>}
     </View>}
     {!active && queue}
-    <View style={styles.footer}><Clock3 size={14} color={colors.textSubtle} /><Text style={styles.small}>Visible to everyone for 24 hours. Yours to remember.</Text></View>
+    <View style={styles.footer}><Clock3 size={14} color={colors.textSubtle} /><Text style={styles.small}>{t('live.footer')}</Text></View>
   </View>;
 }
 

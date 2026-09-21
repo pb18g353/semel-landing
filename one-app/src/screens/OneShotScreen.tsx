@@ -9,7 +9,7 @@ import { Globe2, Grid2X2, Trophy, UserRound, ArrowUpDown } from 'lucide-react-na
 import { useTranslation } from 'react-i18next';
 import LiveMoment from '../components/LiveMoment';
 import { StatusBar } from 'expo-status-bar';
-import { SUPPORTED_LANGUAGES, changeLanguage } from '../i18n';
+import { SUPPORTED_LANGUAGES, changeLanguage, type AppLanguage } from '../i18n';
 import {
   buyOneShotPosition, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotGallery,
   getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getOneShotTestTradeEnabled, getTimedOneShotState, getOneShotLatestPhoto, getOneShotPhoto,
@@ -276,10 +276,12 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
     return () => clearInterval(clock);
   }, []);
 
-  async function switchLanguage(code: string) {
+  async function switchLanguage(code: AppLanguage) {
     try {
       await changeLanguage(code);
-      setLanguage(i18n.language);
+      // Set the requested code directly: i18n.language can lag behind the
+      // awaited change, which would leave the switcher highlight out of sync.
+      setLanguage(code);
     } catch (failure) {
       setError(oneShotErrorMessage(failure));
     }
@@ -411,100 +413,119 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
             onAccount={() => setTab('Account')}
             onJoin={() => void act(async () => {
               const result = await joinOneShot();
-              setNotice(result.notificationWarning ?? 'Joined. Stay ready: your 60 seconds start automatically.');
+              setNotice(result.notificationWarning ?? t('queue.joined'));
             })}
-            onLeave={() => void act(async () => { await leaveOneShot(); setNotice('You left the waiting queue.'); })}
+            onLeave={() => void act(async () => { await leaveOneShot(); setNotice(t('queue.left')); })}
             onCamera={() => void act(() => choosePhoto(true))}
             onUpload={() => void act(() => choosePhoto(false))}
             onOpen={() => { if (latestPhoto) openPhoto(latestPhoto); }}
             onVote={() => void act(async () => { if (latestPhoto) await engageOneShotPhoto(latestPhoto.id, 'vote'); })}
           />
           {pendingEntry && <View style={styles.card}>
-            <Text style={styles.muted}>Already uploaded? Retry only the publication, even after reconnecting. This never purchases, overwrites, or deletes anything.</Text>
-            <Button title="Retry publication of stored photo" disabled={busy} onPress={() => void act(async () => {
+            <Text style={styles.muted}>{t('queue.retryPublishInfo')}</Text>
+            <Button title={t('queue.retryPublish')} disabled={busy} onPress={() => void act(async () => {
               await publishOneShot(pendingEntry); setPendingEntry(null);
-              setNotice('Publication confirmed. Check My photos for your photo.');
+              setNotice(t('queue.publishedCheck'));
             })} />
           </View>}
           {entry?.status === 'active' && pendingEntry !== entry.id && <Button
-            title="Recover an already uploaded photo" disabled={busy}
+            title={t('queue.recoverUpload')} disabled={busy}
             onPress={() => void act(async () => {
-              await publishOneShot(entry.id); setNotice('Publication confirmed.'); setPendingEntry(null);
+              await publishOneShot(entry.id); setNotice(t('queue.published')); setPendingEntry(null);
             })} />}
         </>}
 
         {tab === 'Gallery' && <>
-          <Text style={styles.title}>{galleryView === 'latest' ? 'Latest gallery' : 'Top 100 · votes'}</Text>
+          <Text style={styles.title}>{galleryView === 'latest' ? t('gallery.latestTitle') : t('gallery.topTitle')}</Text>
           {photoList()}
         </>}
         {tab === 'Top 100' && <>
-          <Text style={styles.title}>Global Top 100 · votes</Text>
-          <Text style={styles.muted}>Every published photo is visible to everyone for 24 hours. Voting ends at the same time. Verified accounts can vote once per photo (not their own). Views are statistics only: a deliberate detail opening counts at most one view per account, not each list impression.</Text>
+          <Text style={styles.title}>{t('top100.title')}</Text>
+          <Text style={styles.muted}>{t('top100.info')}</Text>
           {photoList()}
         </>}
         {tab === 'My photos' && <>
-          <Text style={styles.title}>Your photo history</Text>
-          <Text style={styles.muted}>Your own photos remain accessible here after their public 24 hours end, with their vote and view counts.</Text>
-          <Text style={styles.muted}>After 24 hours, the photo leaves the shared gallery and voting ends. Your photo remains in My shot. The image is not deleted automatically.</Text>
-          {!userId ? <Button title="Sign in to see your history" onPress={() => setTab('Account')} /> : photoList()}
+          <Text style={styles.title}>{t('myPhotos.title')}</Text>
+          <Text style={styles.muted}>{t('myPhotos.info1')}</Text>
+          <Text style={styles.muted}>{t('myPhotos.info2')}</Text>
+          {!userId ? <Button title={t('myPhotos.signIn')} onPress={() => setTab('Account')} /> : photoList()}
         </>}
         {tab === 'Market' && <>
-          <Text style={styles.title}>{testTradeEnabled ? 'Queue position market' : 'Queue interest listings'}</Text>
+          <Text style={styles.title}>{testTradeEnabled ? t('market.titleTest') : t('market.titleInterest')}</Text>
           {testTradeEnabled
-            ? <View style={styles.testTradeNotice}><Text style={styles.testTradeNoticeText}>Test trade is active: simulated position swap. No payment, no price, no charge.</Text></View>
+            ? <View style={styles.testTradeNotice}><Text style={styles.testTradeNoticeText}>{t('market.testActive')}</Text></View>
             : <>
-              <Text style={styles.warning}>Payments and buying are DISABLED. These are provisional expressions of interest only: no price, charge, purchase, or queue transfer.</Text>
-              <View style={styles.disabledNotice}><Text style={styles.disabledNoticeText}>Payments are disabled — interest only. No price, charge, or transfer.</Text></View>
+              <Text style={styles.warning}>{t('market.disabledWarning')}</Text>
+              <View style={styles.disabledNotice}><Text style={styles.disabledNoticeText}>{t('market.disabledNotice')}</Text></View>
             </>}
-          <Text style={styles.muted}>Purchases swap exactly two existing waiting positions. The first ten positions are protected and cannot be sold or auctioned; position 11 is the first tradable place. Buyers may buy repeatedly to improve their one waiting spot, but after the first successful buy they can never sell. Approved companies may buy and publish, but can never list or sell. Selling changes your position, not your right to take your photo.</Text>
-          <Button title={testTradeEnabled ? 'List my waiting position' : 'List my waiting position (interest only)'} variant="secondary" disabled={busy || !account?.eligible || account.sold || (account.kind !== 'business' && account.bought) || account.kind === 'business' || entry?.status !== 'waiting' || listings.some((listing) => listing.is_own)}
+          <Text style={styles.muted}>{t('market.rules')}</Text>
+          <Button title={testTradeEnabled ? t('market.list') : t('market.listInterest')} variant="secondary" disabled={busy || !account?.eligible || account.sold || (account.kind !== 'business' && account.bought) || account.kind === 'business' || entry?.status !== 'waiting' || listings.some((listing) => listing.is_own)}
             onPress={() => void act(async () => {
-              await listOneShotPosition(); setNotice(testTradeEnabled ? 'Position listed. It is now visible in the market.' : 'Interest listed. No payment or transfer has occurred.');
+              await listOneShotPosition(); setNotice(testTradeEnabled ? t('market.listed') : t('market.interestListed'));
             })} />
-          {listings.length === 0 && !loading && <Text style={styles.muted}>No current listings.</Text>}
+          {listings.length === 0 && !loading && <Text style={styles.muted}>{t('market.none')}</Text>}
           {listings.map((listing) => <View key={listing.id} style={styles.card}>
-            <Text style={styles.text}>Position {listing.position}{listing.is_own ? ' · yours' : ''}</Text>
-            <Text style={styles.muted}>Listed {new Date(listing.created_at).toLocaleString()}</Text>
+            <Text style={styles.text}>{t('market.position', { position: listing.position })}{listing.is_own ? t('market.yours') : ''}</Text>
+            <Text style={styles.muted}>{t('market.listedAt', { date: formatDateTime(listing.created_at, language) })}</Text>
             {listing.is_own
-              ? <Button title="Cancel my listing" variant="secondary" disabled={busy} onPress={() => void act(async () => {
-                  await cancelOneShotListing(); setNotice('Listing cancelled.');
+              ? <Button title={t('market.cancel')} variant="secondary" disabled={busy} onPress={() => void act(async () => {
+                  await cancelOneShotListing(); setNotice(t('market.cancelled'));
                 })} />
-              : testTradeEnabled && <Button title="Buy this position" disabled={busy || !account?.eligible || entry?.status !== 'waiting'} onPress={() => setPendingBuy(listing)} />}
+              : testTradeEnabled && <Button title={t('market.buy')} disabled={busy || !account?.eligible || entry?.status !== 'waiting'} onPress={() => setPendingBuy(listing)} />}
           </View>)}
         </>}
         {tab === 'Account' && <>
           <View style={styles.card}>
-            <Text style={styles.title}>{account?.kind === 'business' ? 'Approved company' : account?.eligible ? 'Verified private account' : 'Public browsing / unapproved account'}</Text>
-            <Text style={styles.muted}>{userId ? 'Signed in. Participation rights come only from the server.' : 'No sign-in is needed to browse current photos and listings.'}</Text>
-            {account && <Text style={styles.text}>Eligible: {account.eligible ? 'yes' : 'no'} · Shot consumed: {account.consumed ? 'yes' : 'no'} · Bought: {account.bought ? 'yes' : 'no'} · Sold: {account.sold ? 'yes' : 'no'}</Text>}
-            {userId && <Button title="Sign out to public browsing" disabled={busy} onPress={() => void act(signOutOneShot)} />}
+            <Text style={styles.title}>{account?.kind === 'business' ? t('account.business') : account?.eligible ? t('account.verified') : t('account.public')}</Text>
+            <Text style={styles.muted}>{userId ? t('account.signedIn') : t('account.noSignIn')}</Text>
+            {account && <Text style={styles.text}>{t('account.eligible', {
+              eligible: account.eligible ? t('account.yes') : t('account.no'),
+              consumed: account.consumed ? t('account.yes') : t('account.no'),
+              bought: account.bought ? t('account.yes') : t('account.no'),
+              sold: account.sold ? t('account.yes') : t('account.no'),
+            })}</Text>}
+            {userId && <Button title={t('account.signOut')} disabled={busy} onPress={() => void act(signOutOneShot)} />}
           </View>
           <View style={styles.card}>
-            <Text style={styles.title}>Private · SMS login</Text>
-            <Text style={styles.muted}>Use your real phone in E.164 format. Verification is required; private participation is once per lifetime.</Text>
-            <Field label="Phone number" accessibilityLabel="Phone number in E.164 format" placeholder="+491701234567"
+            <Text style={styles.title}>{t('account.languageTitle')}</Text>
+            <Text style={styles.muted}>{t('account.languageInfo')}</Text>
+            <View style={styles.row}>
+              {SUPPORTED_LANGUAGES.map((option) => (
+                <Pressable key={option.code} accessibilityRole="button"
+                  accessibilityState={{ selected: language === option.code }}
+                  disabled={busy} onPress={() => void switchLanguage(option.code)}
+                  style={[styles.languageOption, language === option.code && styles.languageOptionSelected]}>
+                  <Text style={[styles.languageOptionText, language === option.code && styles.languageOptionTextSelected]}>{option.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+          <View style={styles.card}>
+            <Text style={styles.title}>{t('account.smsTitle')}</Text>
+            <Text style={styles.muted}>{t('account.smsInfo')}</Text>
+            <Field label={t('account.phoneLabel')} accessibilityLabel={t('account.phoneLabel')} placeholder={t('account.phonePlaceholder')}
               value={phone} onChangeText={(value) => { setPhone(value); setSentPhone(null); setCode(''); }}
               keyboardType="phone-pad" autoComplete="tel" editable={!busy} />
-            <Button title={sentPhone ? 'Resend SMS code' : 'Send SMS code'} disabled={busy} onPress={() => void act(async () => {
+            <Button title={sentPhone ? t('account.resendCode') : t('account.sendCode')} disabled={busy} onPress={() => void act(async () => {
               const normalizedPhone = normalizeOneShotPhone(phone);
-              await sendOneShotOtp(normalizedPhone); setSentPhone(normalizedPhone); setNotice('SMS sent. Enter the verification code.');
+              await sendOneShotOtp(normalizedPhone); setSentPhone(normalizedPhone); setNotice(t('account.codeSent'));
             })} />
             {sentPhone && <>
-              <Field label="SMS code" accessibilityLabel="SMS verification code" placeholder="SMS code"
+              <Field label={t('account.codeLabel')} accessibilityLabel={t('account.codeLabel')} placeholder={t('account.codePlaceholder')}
                 value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="sms-otp" editable={!busy} />
-              <Button title="Verify phone and sign in" disabled={busy} onPress={() => void act(async () => {
-                await verifyOneShotOtp(sentPhone, code); setCode(''); setNotice('Phone verified.');
+              <Button title={t('account.verify')} disabled={busy} onPress={() => void act(async () => {
+                await verifyOneShotOtp(sentPhone, code); setCode(''); setNotice(t('account.verifiedNotice'));
               })} />
             </>}
           </View>
           <View style={styles.card}>
-            <Text style={styles.title}>Existing company · email login</Text>
-            <Text style={styles.muted}>Sign in with an existing email/password account. Only separately approved companies can repeat. This form never creates or approves a business.</Text>
-            <Field label="Company email" accessibilityLabel="Company email" placeholder="Email"
+            <Text style={styles.title}>{t('account.businessTitle')}</Text>
+            <Text style={styles.muted}>{t('account.businessInfo')}</Text>
+            <Field label={t('account.emailLabel')} accessibilityLabel={t('account.emailLabel')} placeholder={t('account.emailPlaceholder')}
               value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" editable={!busy} />
-            <Field label="Password" accessibilityLabel="Company password" placeholder="Password"
+            <Field label={t('account.passwordLabel')} accessibilityLabel={t('account.passwordLabel')} placeholder={t('account.passwordPlaceholder')}
               value={password} onChangeText={setPassword} secure autoComplete="current-password" editable={!busy} />
-            <Button title="Sign in (approval checked by server)" disabled={busy} onPress={() => void act(async () => {
+            <Button title={t('account.businessSignIn')} disabled={busy} onPress={() => void act(async () => {
               await signInOneShotBusiness(email, password); setPassword('');
             })} />
           </View>
@@ -513,30 +534,30 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
       <View style={styles.tabs}>{tabs.map((name) => {
         const Icon = tabIcons[name];
         const selected = tab === name;
-        return <Pressable key={name} accessibilityRole="tab" accessibilityLabel={tabLabels[name]}
+        return <Pressable key={name} accessibilityRole="tab" accessibilityLabel={t(tabLabelKeys[name])}
           accessibilityState={{ selected }} onPress={() => setTab(name)}
           style={[styles.tab, selected && styles.activeTab]}>
           <Icon size={22} strokeWidth={selected ? 2.4 : 1.7} color={selected ? colors.accent : colors.textMuted} />
-          <Text numberOfLines={1} style={[styles.tabText, selected && styles.selectedText]}>{tabLabels[name]}</Text>
+          <Text numberOfLines={1} style={[styles.tabText, selected && styles.selectedText]}>{t(tabLabelKeys[name])}</Text>
         </Pressable>;
       })}</View>
       <Modal visible={!!detail} animationType="slide" onRequestClose={closePhoto}>
         <SafeAreaView style={styles.container}><ScrollView contentContainerStyle={styles.content}>
-          <Button title="Close photo" onPress={closePhoto} />
+          <Button title={t('detail.close')} onPress={closePhoto} />
           {detail && <>
-            <Text style={styles.title}>Photo details</Text>
+            <Text style={styles.title}>{t('detail.title')}</Text>
             {!isExpired(detail) || detail.is_own ? <PhotoImage path={detail.storage_path} large />
-              : <Text style={styles.warning}>This photo's 24-hour gallery window has ended.</Text>}
-            <Text style={styles.text}>{detail.votes} votes · {detail.views} views</Text>
-            <Text style={styles.muted}>Published {new Date(detail.created_at).toLocaleString()}</Text>
-            <Text style={styles.muted}>{isExpired(detail) ? 'Expired · voting closed' : `Voting closes ${new Date(detail.visible_until).toLocaleString()}`}</Text>
+              : <Text style={styles.warning}>{t('detail.expired')}</Text>}
+            <Text style={styles.text}>{t('detail.votesViews', { votes: detail.votes, views: detail.views })}</Text>
+            <Text style={styles.muted}>{t('detail.publishedAt', { date: formatDateTime(detail.created_at, language) })}</Text>
+            <Text style={styles.muted}>{isExpired(detail) ? t('detail.votingClosed') : t('detail.votingCloses', { date: formatDateTime(detail.visible_until, language) })}</Text>
             {error && <Text accessibilityRole="alert" style={styles.warning}>{error}</Text>}
             {detailError && <>
               <Text accessibilityRole="alert" style={styles.warning}>{detailError}</Text>
-              <Button title="Retry photo details" onPress={() => void refresh()} />
+              <Button title={t('detail.retry')} onPress={() => void refresh()} />
             </>}
-            {!account?.eligible && <Text style={styles.muted}>Verify your phone or use an approved company account to record a view or vote.</Text>}
-            <Button title={detail.is_own ? 'Cannot vote for your own photo' : detail.has_voted ? 'Already voted' : 'Vote once'}
+            {!account?.eligible && <Text style={styles.muted}>{t('detail.verifyHint')}</Text>}
+            <Button title={detail.is_own ? t('detail.ownPhoto') : detail.has_voted ? t('detail.alreadyVoted') : t('detail.vote')}
               disabled={busy || !!detailError || !account?.eligible || detail.is_own || detail.has_voted || isExpired(detail)}
               onPress={() => void act(async () => { await engageOneShotPhoto(detail.id, 'vote'); })} />
           </>}
@@ -545,16 +566,16 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
       <Modal visible={!!pendingBuy} animationType="fade" transparent onRequestClose={() => setPendingBuy(null)}>
         <Pressable style={styles.modalBackdrop} onPress={() => !busy && setPendingBuy(null)}>
           <Pressable style={styles.modalCard} onPress={() => {}}>
-            <Text style={styles.modalTitle}>Buy position {pendingBuy?.position}?</Text>
-            <Text style={styles.modalText}>You will swap your waiting position {entry?.position ?? '—'} with position {pendingBuy?.position}. The seller moves to your old position. This is a simulated test trade: no payment, no price, no charge.</Text>
+            <Text style={styles.modalTitle}>{t('buy.title', { position: pendingBuy?.position ?? '—' })}</Text>
+            <Text style={styles.modalText}>{t('buy.text', { from: entry?.position ?? '—', to: pendingBuy?.position ?? '—' })}</Text>
             {error && <Text accessibilityRole="alert" style={styles.warning}>{error}</Text>}
             <View style={styles.modalActions}>
-              <Button title="Cancel" variant="secondary" flex disabled={busy} onPress={() => setPendingBuy(null)} />
-              <Button title="Confirm test trade" flex disabled={busy} onPress={() => void act(async () => {
+              <Button title={t('buy.cancel')} variant="secondary" flex disabled={busy} onPress={() => setPendingBuy(null)} />
+              <Button title={t('buy.confirm')} flex disabled={busy} onPress={() => void act(async () => {
                 if (!pendingBuy) return;
                 const result = await buyOneShotPosition(pendingBuy.id);
                 setPendingBuy(null);
-                setNotice(`Test trade complete. You are now at position ${result.new_position}.`);
+                setNotice(t('buy.complete', { position: result.new_position }));
               })} />
             </View>
           </Pressable>
@@ -566,8 +587,8 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, minHeight: 68, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 12 },
-  heading: { color: colors.text, fontSize: 30, fontFamily: 'DMSans_700Bold', letterSpacing: 0, flexShrink: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, minHeight: 68, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 10 },
+  heading: { color: colors.text, fontSize: 26, fontFamily: 'DMSans_700Bold', letterSpacing: 0, flexShrink: 1 },
   brandDot: { color: colors.accent },
   headerActions: { flexDirection: 'row', gap: 14, alignItems: 'center', flexShrink: 0 },
   worldLabel: { flexDirection: 'row', gap: 6, alignItems: 'center' },
@@ -604,6 +625,10 @@ const styles = StyleSheet.create({
   buttonTextSecondary: { color: colors.text },
   disabled: { opacity: 0.45 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  languageOption: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
+  languageOptionSelected: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  languageOptionText: { color: colors.textMuted, fontSize: 14, fontFamily: 'DMSans_600SemiBold' },
+  languageOptionTextSelected: { color: colors.accentPressed },
   countdown: { color: colors.accent, fontSize: 48, fontWeight: '900' },
   field: { gap: 6 },
   fieldLabel: { color: colors.text, fontSize: 13, fontWeight: '600', fontFamily: 'DMSans_600SemiBold' },

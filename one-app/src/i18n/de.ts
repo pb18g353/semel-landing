@@ -33,7 +33,7 @@ const de = {
     retry: 'Verbindung erneut versuchen',
   },
   queue: {
-    yourTurn: 'DEIN TUR',
+    yourTurn: 'DEIN TURN',
     waiting: '{{count}} warten',
     connecting: 'Verbinde...',
     activeTitle: 'Mach ihn zu deinem.',

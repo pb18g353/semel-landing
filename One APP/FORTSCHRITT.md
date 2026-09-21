@@ -1,5 +1,23 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: i18n fertig, 320px-Header, Pitch neu, Services-Doku - 21.09.2026
+
+**Ziel des Arbeitspakets:** Alles perfekt machen, bevor reale Tests starten. Alle Punkte aus dem 20.09.-Checkpoint sind jetzt **abgeschlossen und grün**.
+
+Fertig:
+- **i18n vollständig integriert:** `OneShotScreen.tsx` komplett konvertiert (alle Tabs, Queue/Live/Gallery/Top100/MyPhotos/Market/Account, Detail-Modal, Buy-Modal, Tab-Leiste, Datumsangaben via `formatDateTime(..., language)`), inkl. **Sprachumschalter-Karte im Account-Tab** (English/Deutsch, Auswahl pro Gerät via AsyncStorage, initiale Sprache aus Geräte-Lokalisierung). `LiveMoment.tsx` vollständig konvertiert.
+- **Bugfix Sprachumschalter:** `switchLanguage()` setzt jetzt `setLanguage(code)` direkt (statt `i18n.language`), weil `i18n.language` hinter dem awaited `changeLanguage` zurückbleiben kann — sonst war die Highlight-Markierung asynchron (Inhalt Deutsch, aber "English" markiert).
+- **Tippfehler behoben:** `de.ts` `queue.yourTurn` "DEIN TUR" → "DEIN TURN".
+- **P1 Header 320px:** Web-Check bei 320px Breite zeigte abgeschnittenen Titel ("one sh…"). Fix: Heading 30→26px, Header-Padding 20→16px, Gap 12→10px. Danach kein Overflow (Titel vollständig, Aktionen intakt).
+- **Tests grün:** `tests/oneShot.test.ts` (react-i18next-Mock mit en-Bundle + `{{var}}`-Interpolation, Quelltext-Verträge auf `src/i18n/en.ts` umgestellt), `tests/databaseContracts.test.ts` (LiveMoment-Vertrag → en.ts `queue.rule1`, OneShotScreen-Tab-Vertrag angepasst). `npm run test:all` = 60 Unit + 8 DB-Verträge + Typecheck **grün**.
+- **Pitch-Deck neu (neuer Look):** `One APP/canva-pitch/ONE-APP-ONE-SHOT-PITCH.html` neu geschrieben (8 Slides, 16:9, sehr einfach). Design passt exakt zur App: weiss, App-Blau `#246BFD`, DM Sans, abgerundete Karten, Phone-Mockups. PDF neu exportiert (8 Seiten). `canva-pitch/README.md` aktualisiert.
+- **Services-Doku:** `One APP/SERVICES.md` neu (Supabase Schweiz, Expo EAS, Push/FCM, Client-Abhängigkeiten inkl. i18n, Legacy/Inaktiv, Umgebungsvariablen, Test-Setup, Kern-Stack).
+- **TODO.md** aktualisiert (P1 abgeschlossen, Deutsch angeboten, Pitch neu, Services-Doku).
+
+**Nicht verändert (bewusst):** Launch-Gate 01.01.2027 00:01 Europe/Zurich, Payment-Gate bleibt deaktiviert (Interest-only + simulierter Test-Trade).
+
+**Umgebung (neue Terminal-Sitzung):** Node v24.19.0 als ZIP unter `%LOCALAPPDATA%\nodejs\node-v24.19.0-win-x64\` (kein Admin). Vor npm: `$env:Path = "$env:LOCALAPPDATA\nodejs\node-v24.19.0-win-x64;" + $env:Path`, dann `Set-Location "C:\Users\default.admin\Github Copilot Projekte\ONE-APP-Projekt\one-app"`, Befehle ueber `cmd /c "npm run test:all 2>&1"` ausfuehren.
+
 ## Checkpoint: i18n (Deutsch) in Arbeit - 20.09.2026
 
 **Ziel des Arbeitspakets:** Alles perfekt machen, bevor reale Tests starten: P1-Header-Check (320px), Deutsch als Sprache anbieten, UI fertig, Design-Anpassungen, Pitch neu (einfach, neuer Look), Services-Auflistung.

@@ -2,11 +2,13 @@
 
 ## Dateien
 
-### One-Shot-Pitch (aktuell, 18.09.2026)
+### One-Shot-Pitch (aktuell, 21.09.2026 — neuer Look)
 
-- `ONE-APP-ONE-SHOT-PITCH.pdf`: 8-Slide-Deck (16:9) fuer den direkten Canva-Import; erklaert das globale One-Shot-Produkt in einfacher Sprache. Druckflaeche und Designflaeche sind identisch, damit keine Inhalte abgeschnitten werden.
+- `ONE-APP-ONE-SHOT-PITCH.pdf`: 8-Slide-Deck (16:9) fuer den direkten Canva-Import; erklaert das globale One-Shot-Produkt in sehr einfacher Sprache. Druckflaeche und Designflaeche sind identisch, damit keine Inhalte abgeschnitten werden.
 - `ONE-APP-ONE-SHOT-PITCH.html`: editierbare Masterdatei fuer lokale Vorschau und erneuten PDF-Export (Edge/Chrome Headless `--print-to-pdf` oder Browser-Druck mit Hintergrundgrafiken).
 - `assets/oneshot-live.png`, `oneshot-gallery.png`, `oneshot-market.png`, `oneshot-account.png`: aktuelle App-Screenshots (390x844) fuer die Slides.
+
+**Design (passt exakt zur App):** weisser Hintergrund, App-Blau `#246BFD`, Schriftart DM Sans (wie in der App), abgerundete Karten in `#F5F6F8`, Phone-Mockups mit echtem App-Design.
 
 Slides: 01 Cover "Ein Foto. Ein Leben lang." · 02 Die Idee (1 Foto, 60 Sekunden, 1x im Leben) · 03 So funktioniert's (4 Schritte) · 04 Warum anders (Knappheit) · 05 Die Regeln (4 Regeln) · 06 Schon gebaut (3 Screenshots) · 07 Der Start (01.01.2027, 00:01) · 08 Bereit? (Kontakt).
 

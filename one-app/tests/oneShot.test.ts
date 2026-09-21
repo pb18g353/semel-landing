@@ -9,11 +9,41 @@ const mocks = vi.hoisted(() => ({
   manipulateAsync: vi.fn(), registerForPushNotifications: vi.fn(), invoke: vi.fn(),
 }));
 
+// react-i18next mock: useTranslation must not consume the manually-driven React
+// hook cursor, so it resolves keys from the English bundle with {{var}} interpolation.
+const i18nMocks = vi.hoisted(() => {
+  let resources: Record<string, unknown> = {};
+  const resolve = (key: string): unknown => {
+    let node: unknown = resources;
+    for (const part of key.split('.')) {
+      if (node && typeof node === 'object' && part in (node as Record<string, unknown>)) node = (node as Record<string, unknown>)[part];
+      else return undefined;
+    }
+    return node;
+  };
+  const t = (key: string, values?: Record<string, unknown>): string => {
+    const resolved = resolve(key);
+    if (typeof resolved !== 'string') return key;
+    let value: string = resolved;
+    if (values) for (const [name, val] of Object.entries(values)) value = value.split(`{{${name}}}`).join(String(val));
+    return value;
+  };
+  return {
+    setResources: (next: unknown) => { resources = next as Record<string, unknown>; },
+    useTranslation: () => ({ t, i18n: { language: 'en' } }),
+    initReactI18next: { type: '3rdParty', init: () => {} },
+  };
+});
+
 vi.mock('react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react')>();
   const hooks = { useState: vi.fn(), useRef: vi.fn(), useCallback: vi.fn(), useEffect: vi.fn() };
   return { ...actual, ...hooks, default: { ...actual, ...hooks } };
 });
+vi.mock('react-i18next', () => ({
+  useTranslation: i18nMocks.useTranslation,
+  initReactI18next: i18nMocks.initReactI18next,
+}));
 vi.mock('../src/lib/supabase', () => ({
   supabase: {
     rpc: mocks.rpc,
@@ -46,6 +76,9 @@ vi.mock('lucide-react-native', () => Object.fromEntries([
   'Camera', 'ChevronDown', 'Clock3', 'Eye', 'Heart', 'ImagePlus', 'LogOut', 'Users',
 ].map((name) => [name, name])));
 import OneShotScreen from '../src/screens/OneShotScreen';
+import en from '../src/i18n/en';
+
+i18nMocks.setResources(en);
 
 import {
   acceptOneShot, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotGallery,
@@ -471,10 +504,12 @@ describe('global one-shot mobile service', () => {
     const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
     expect(app).toContain('OneShotScreen');
     expect(app).not.toMatch(/RegionProvider|RegionSelector|ShopScreen|CurrentScreen|signInAnonymously|RevenueCat/);
+    // Payment/interest copy now lives in the English i18n bundle.
+    const enBundle = readFileSync(new URL('../src/i18n/en.ts', import.meta.url), 'utf8');
+    expect(enBundle).toContain('Payments are disabled — interest only');
+    expect(enBundle).toContain('after the first successful buy they can never sell');
+    expect(enBundle).toContain('companies may buy and publish, but can never list or sell');
     const screen = readFileSync(new URL('../src/screens/OneShotScreen.tsx', import.meta.url), 'utf8');
-    expect(screen).toContain('Payments are disabled — interest only');
-    expect(screen).toContain('after the first successful buy they can never sell');
-    expect(screen).toContain('companies may buy and publish, but can never list or sell');
     expect(screen).not.toMatch(/purchasePackage|purchaseProduct|swap_queue|buy_one_shot/);
   });
 });

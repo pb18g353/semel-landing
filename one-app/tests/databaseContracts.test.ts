@@ -36,8 +36,9 @@ describe('global database/mobile contracts', () => {
     const screen = readFileSync('src/screens/OneShotScreen.tsx', 'utf8');
     expect(screen).not.toContain('acceptOneShot');
     expect(screen).not.toContain('5 minutes');
-    const live = readFileSync('src/components/LiveMoment.tsx', 'utf8');
-    expect(live).toContain('joining starts your 60 seconds immediately');
+    // The queue rule copy now lives in the English i18n bundle (queue.rule1).
+    const enBundle = readFileSync('src/i18n/en.ts', 'utf8');
+    expect(enBundle).toContain('joining starts your 60 seconds immediately');
   });
 
   it('gates joining until launch and restores a missed private turn', () => {
@@ -62,7 +63,8 @@ describe('global database/mobile contracts', () => {
     expect(gallery).toContain("p_sort not in ('latest', 'votes', 'views')");
     expect(gallery).toContain('order by p.created_at desc, p.id');
     expect(gallery).toContain('limit 100');
-    expect(readFileSync('src/screens/OneShotScreen.tsx', 'utf8')).toContain("Gallery: 'Gallery'");
+    // The Gallery tab keeps its own (translated) label, separate from Top 100.
+    expect(readFileSync('src/screens/OneShotScreen.tsx', 'utf8')).toContain("Gallery: 'tabs.gallery'");
   });
 
   it('implements every global mobile RPC in the additive migration', () => {

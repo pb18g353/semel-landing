@@ -2,7 +2,7 @@
 
 <!-- markdownlint-disable MD013 -->
 
-Stand: 18.09.2026
+Stand: 21.09.2026
 
 ## Zielbild fuer die naechste Etappe
 
@@ -22,12 +22,12 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 
 - [x] `WORLDWIDE`-Label: bewusst BEHALTEN (Nutzerentscheid 16.09.2026, FOMO-Effekt). Kein Entfernen.
 - [x] Header-Overflow-Schutz implementiert (18.09.2026): `flexShrink` + `numberOfLines` auf dem Titel, `flexShrink: 0` auf den Aktionen; Web-Check bestanden.
-- [ ] Header auf Android und kleinen Displays (320px) nativ pruefen; keine Verschiebung, kein horizontaler Overflow.
+- [x] Header auf kleinen Displays (320px) geprueft und behoben (21.09.2026): Web-Check bei 320px Breite zeigte, dass der Titel "one shot." abgeschnitten wurde ("one sh…"). Fix: Heading-Größe 30→26px, Header-Padding 20→16px, Gap 12→10px. Danach kein Overflow mehr (Titel vollständig, Aktionen intakt). Nativer Android-Check bleibt Teil von P5.
 - [x] Konsistente App-Komponenten eingefuehrt (18.09.2026): zentrale `Button`-Komponente (Primary/Secondary, Pressed-State, Icons), Karten-Design (surface, Radius 12, Padding 16) ueber alle Tabs, Market-Kauf-Button durch klaren Text-Hinweis ersetzt, Account-Inputs mit Labels und Fokus-Zustand.
 - [x] Texte auf Englisch vereinheitlicht (18.09.2026): Audit bestaetigt, dass alle UI-Texte bereits Englisch sind.
-- [ ] Vor einem groesseren Test entscheiden, ob Deutsch zusaetzlich wieder aktiv angeboten wird (Produktentscheidung).
+- [x] Deutsch wird aktiv angeboten (21.09.2026): Vollständige i18n-Integration (i18next + react-i18next) mit Englisch und Deutsch; Sprachumschalter im Account-Tab (English/Deutsch), Auswahl wird pro Gerät gespeichert (AsyncStorage), initiale Sprache aus Geräte-Lokalisierung. Alle UI-Strings (App, Tabs, Header, Queue, Live, Gallery, Top 100, My Shot, Market, Account, Detail, Buy, Errors) in beiden Sprachen. Tippfehler im de-Bundle behoben ("DEIN TUR" → "DEIN TURN").
 
-**P1-Status (18.09.2026): Kern ABGESCHLOSSEN** (Commit `2b1b6ff`): 60 Unit-Tests + 8 DB-Vertraege + typecheck gruen, visueller Web-Check (Queue, Market, Account) bestanden. Offen: nativer Header-Check auf kleinen Displays und die Deutsch-Entscheidung.
+**P1-Status (21.09.2026): ABGESCHLOSSEN.** 60 Unit-Tests + 8 DB-Vertraege + typecheck gruen. Header-Check auf 320px bestanden (Fix: Heading 26px, Padding 16px). Deutsch wird angeboten und end-to-end im Web verifiziert (Sprachumschalter, Persistenz, alle Tabs). Offen: nativer Android-Header-Check (Teil von P5).
 
 ## Prioritaet 2 - SMS-Login echt abnehmen
 
@@ -101,10 +101,15 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 - [x] Installierbare Android-Preview-APK vom 16.09.2026 erstellt.
 - [x] Externe Webversion unter [one-shot-worldwide.expo.app](https://one-shot-worldwide.expo.app) bereitgestellt und mobil geprueft.
 
-## Pitch-Deck (Stand 18.09.2026)
+## Pitch-Deck (Stand 21.09.2026 — neuer Look)
 
-- [x] Neues One-Shot-Pitch-Deck als Canva-Import erstellt: `One APP/canva-pitch/ONE-APP-ONE-SHOT-PITCH.html` (8 Slides, 16:9, einfach erklaernd fuer das globale One-Shot-Produkt).
-- [x] PDF-Export erzeugt: `One APP/canva-pitch/ONE-APP-ONE-SHOT-PITCH.pdf` (Edge Headless `--print-to-pdf`).
+- [x] One-Shot-Pitch-Deck im **neuen Look** neu erstellt (21.09.2026): `One APP/canva-pitch/ONE-APP-ONE-SHOT-PITCH.html` (8 Slides, 16:9, sehr einfach erklaernd). Design passt exakt zur App: weisser Hintergrund, App-Blau `#246BFD`, Schriftart DM Sans, abgerundete Karten, Phone-Mockups mit echtem App-Design.
+- [x] PDF-Export neu erzeugt: `One APP/canva-pitch/ONE-APP-ONE-SHOT-PITCH.pdf` (Edge Headless `--print-to-pdf`, 8 Seiten, 1:1 mit dem HTML).
 - [x] 4 aktuelle App-Screenshots aufgenommen (390x844): `assets/oneshot-live.png`, `oneshot-gallery.png`, `oneshot-market.png`, `oneshot-account.png`.
-- [x] `canva-pitch/README.md` aktualisiert (neues Deck dokumentiert, altes Sponsor-Deck als archiviert markiert).
+- [x] `canva-pitch/README.md` aktualisiert (neuer Look dokumentiert, altes Sponsor-Deck als archiviert markiert).
 - Offen: Deck in Canva importieren und dort final anpassen (Schriften/Umbrueche pruefen, Kontaktdaten ergaenzen).
+
+## Services & Abhaengigkeiten (Stand 21.09.2026)
+
+- [x] Vollständige Services-/Abhängigkeits-Doku erstellt: `One APP/SERVICES.md` (Supabase Schweiz: Auth/Postgres/Storage/Edge Functions/Cron/Realtime, Expo EAS, Push/FCM, Client-Abhängigkeiten inkl. i18n, Legacy/Inaktiv, Umgebungsvariablen, Test-Setup, Kern-Stack-Übersicht).
+- [x] Bestätigt: Zahlungen bleiben deaktiviert (Interest-only + simulierter Test-Trade), Launch-Gate 01.01.2027 00:01 Europe/Zurich unverändert.
