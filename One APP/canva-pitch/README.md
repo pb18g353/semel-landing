@@ -16,7 +16,7 @@ Slides: 01 Cover "Ein Foto. Ein Leben lang." · 02 Die Idee (1 Foto, 60 Sekunden
 
 - `ONE-APP-SPONSOR-MVP.pdf`: 8-Slide-Deck (16:9) fuer den direkten Canva-Import; erklaert das regionale Sponsor-MVP (gesponserter Live-Moment, Self-Service, Preismodell, Pilot) in einfacher Sprache. Druckflaeche und Designflaeche sind identisch.
 - `ONE-APP-SPONSOR-MVP.html`: editierbare Masterdatei fuer lokale Vorschau und erneuten PDF-Export (Edge/Chrome Headless `--print-to-pdf` oder Browser-Druck mit Hintergrundgrafiken).
-- Nutzt die bestehenden Assets `assets/app-current.png`, `assets/app-queue.png` und `assets/sponsor-studio.png`.
+- `assets/sponsor-moment.png`, `assets/sponsor-queue.png`, `assets/sponsor-studio-light.png`: neue Light-Mockups (390x844) im aktuellen App-Design; Masterdatei `mockups-light.html` (drei Phone-Mockups, per Playwright als PNG exportiert).
 
 **Design (passt exakt zur App):** weisser Hintergrund, App-Blau `#246BFD`, Schriftart DM Sans, abgerundete Karten in `#F5F6F8`; der "Gesponserter Moment" ist in Champagne Gold (`#B98A2E`) gekennzeichnet.
 
