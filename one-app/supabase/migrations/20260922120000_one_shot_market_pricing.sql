@@ -376,7 +376,7 @@ begin
   select count(*) + 1 into new_pos
   from public.one_shot_entries
   where status = 'waiting' and ticket < seller_entry.ticket;
-  new_run_time := clock_timestamp() + make_interval(mins => new_pos - 1);
+  new_run_time := clock_timestamp() + make_interval(mins => (new_pos - 1)::int);
 
   -- Density rule 2: Hourly cap (best-effort, additional safety limit)
   select count(*) into hour_count
@@ -385,7 +385,7 @@ begin
     and date_trunc('hour', clock_timestamp() + make_interval(mins => (
       select count(*) + 1 from public.one_shot_entries ahead
       where ahead.status = 'waiting' and ahead.ticket < other.ticket
-    ) - 1)) = date_trunc('hour', new_run_time);
+    ) - 1)::int) = date_trunc('hour', new_run_time);
   if hour_count >= max_per_hour then
     raise exception 'Ad hourly limit reached; try again later' using errcode = '42501';
   end if;
@@ -397,7 +397,7 @@ begin
     and date_trunc('day', clock_timestamp() + make_interval(mins => (
       select count(*) + 1 from public.one_shot_entries ahead
       where ahead.status = 'waiting' and ahead.ticket < other.ticket
-    ) - 1)) = date_trunc('day', new_run_time);
+    ) - 1)::int) = date_trunc('day', new_run_time);
   if day_count >= max_per_day then
     raise exception 'Ad daily limit reached; try again later' using errcode = '42501';
   end if;
@@ -465,12 +465,12 @@ returns jsonb language sql volatile security definer set search_path = '' as $$
   ),
   ad_estimates as (
     select ep.id, ep.ticket, ep.position,
-      clock_timestamp() + make_interval(mins => ep.position - 1) as est_run_time
+      clock_timestamp() + make_interval(mins => (ep.position - 1)::int) as est_run_time
     from entry_positions ep
     join public.one_shot_entries e on e.id = ep.id
     where e.is_ad
   )
-  select coalesce(jsonb_agg(row_data order by e.ticket), '[]'::jsonb) from (
+  select coalesce(jsonb_agg(row_data order by ticket), '[]'::jsonb) from (
     select e.ticket, jsonb_build_object('id', l.id,
       'position', ep.position,
       'is_own', coalesce(l.seller_id = auth.uid(), false),
@@ -492,12 +492,12 @@ returns jsonb language sql volatile security definer set search_path = '' as $$
       -- Density rule 2: Hourly cap
       and (select count(*) from ad_estimates ae
         where date_trunc('hour', ae.est_run_time) = date_trunc('hour',
-          clock_timestamp() + make_interval(mins => ep.position - 1))
+          clock_timestamp() + make_interval(mins => (ep.position - 1)::int))
       ) < (select ad_max_per_hour from public.one_shot_settings where singleton)
       -- Density rule 3: Daily cap
       and (select count(*) from ad_estimates ae
         where date_trunc('day', ae.est_run_time) = date_trunc('day',
-          clock_timestamp() + make_interval(mins => ep.position - 1))
+          clock_timestamp() + make_interval(mins => (ep.position - 1)::int))
       ) < (select ad_max_per_day from public.one_shot_settings where singleton)
     order by e.ticket limit 100
   ) listings;
