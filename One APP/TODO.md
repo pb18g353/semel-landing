@@ -2,7 +2,7 @@
 
 <!-- markdownlint-disable MD013 -->
 
-Stand: 21.09.2026
+Stand: 22.09.2026
 
 ## Zielbild fuer die naechste Etappe
 
@@ -66,9 +66,12 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 - [x] Regeln pruefen: nur wartende Eintraege, kein Selbstkauf, Kaeufer muss hinter dem Verkaeufer stehen, Firmen duerfen kaufen aber nie verkaufen, privat nur ein Verkauf, nach erstem Kauf nie verkaufen.
 - [ ] Konkurrenzfaelle testen: zwei Kaeufer fuer dasselbe Inserat, Positionsaenderung waehrend Bestaetigung, Wiederholung nach Netzabbruch und idempotentes Settlement.
 - [x] Jede Testautorisierung sichtbar als Simulation markieren und revisionsfaehig protokollieren; Cleanup und Deaktivierung des Testmodus pruefen.
-- [ ] Erst spaeter fuer Echtgeld entscheiden: Preislogik, Mindestpreis, Provision, Zahlungsanbieter, Settlement, Refunds, Store-Regeln, Steuern und rechtliche Einordnung. Bis dahin bleibt das echte Payment-Gate gesperrt.
+- [x] Preislogik, Mindestpreis und Provision serverseitig umgesetzt (22.09.2026, **simuliert**): Verkaeufer setzt Preis selbst (kein Cap), Mindestpreis CHF 10, 10% Gebuehr (0–50% konfigurierbar), Abrechnung `seller_net = price - fee`. Migration `20260922120000_one_shot_market_pricing.sql` (NOCH NICHT cloud-deployed). UI mit Preis-Input + Fee-Aufstellung, i18n EN/DE.
+- [ ] Rest fuer Echtgeld entscheiden: Zahlungsanbieter, Settlement, Refunds, Store-Regeln, Steuern und rechtliche Einordnung. Bis dahin bleibt das echte Payment-Gate gesperrt.
 
 **P4-Status (18.09.2026): Kern ABGESCHLOSSEN.** Migration `20260918120000_one_shot_test_trade.sql` auf der Cloud deployed: `one_shot_settings.test_trade_enabled` (Default `false`, fail-closed), `test_trade_one_shot_position(p_listing_id)` (security definer, 10 Guardrails, simulierter 2er-Tausch ueber `swap_positions`, `provider_reference = 'sim-…'`) und `one_shot_test_trade_enabled()` (read-only, anon + authenticated). Client: `buyOneShotPosition` + `getOneShotTestTradeEnabled`. Market-UI: Buy-Button pro fremdem Inserat, Bestaetigungs-Modal, Test-Trade-Hinweis, konditionale Titel/Texte. 60 Unit-Tests + 8 DB-Vertraege + typecheck gruen, visueller Web-Check bestanden (Flag waehrend des Checks temporaer aktiv, danach wieder `false`). Offen: E2E-Erweiterung fuer den neuen user-scoped RPC, Konkurrenzfaelle (Advisory Lock in `swap_positions` vorhanden, Lasttest ausstehend) und die Echtgeld-Entscheidung.
+
+**P4-Preis-Status (22.09.2026):** Preis-/Gebuehrenlogik serverseitig umgesetzt (simuliert) — Migration `20260922120000_one_shot_market_pricing.sql`, Client `listOneShotPosition(price?)` + `getOneShotMarketPricing()`, UI mit Preis-Input und Fee-Aufstellung. 63 Unit + 8 DB-Vertraege + typecheck gruen. **NOCH NICHT cloud-deployed** (zusammen mit `20260922000000_one_shot_ad_slots.sql`). Kombi-Deck Slide 08 entsprechend aktualisiert (10%, Mindestpreis CHF 10).
 
 ## Prioritaet 5 - Kompletter mobiler Kernflow
 
