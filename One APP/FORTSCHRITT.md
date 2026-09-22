@@ -26,7 +26,7 @@ Fertig:
 
 **Nicht veraendert (bewusst):** Launch-Gate 01.01.2027 00:01 Europe/Zurich, Payment-Gate deaktiviert (simulierter Test-Trade, kein Echtgeld), `ONE-APP-ONE-SHOT-PITCH.html/.pdf`.
 
-**Noch offen:** Migration ist **nicht cloud-deployed** (zusammen mit `20260922000000_one_shot_ad_slots.sql` via `supabase db push evtqswcjkpleoianiztd` — erst nach Freigabe). pgTAP-SQL-Tests lokal nicht ausfuehrbar (kein Docker); DB-Vertraege (Vitest) decken die Migrations-Texte ab.
+**Cloud-Deploy (22.09.2026, nach Freigabe):** Beide Migrationen (`20260922000000_one_shot_ad_slots.sql` + `20260922120000_one_shot_market_pricing.sql`) erfolgreich via `supabase db push --project-ref evtqswcjkpleoianiztd` angewendet. Der erste Push-Versuch scheiterte an zwei SQL-Bugs, die nur die Cloud typgeprueft hat (PL/pgSQL-Koerper werden beim Erstellen nicht geprueft): (1) `make_interval(mins => bigint)` existiert nicht — `position`/`new_pos` sind bigint, Fix: explizite `::int`-Casts (6 Stellen pro Migration); (2) `jsonb_agg(row_data order by e.ticket)` referenzierte `e` ausserhalb des Subqueries, Fix: `order by ticket`. Fixes in Commit `8a33e81`. pgTAP-SQL-Tests lokal nicht ausfuehrbar (kein Docker); DB-Vertraege (Vitest) decken die Migrations-Texte ab.
 
 ## Checkpoint: Kombi-Deck (ganze App + Pitch) + alte Regional-Decks archiviert - 22.09.2026
 
