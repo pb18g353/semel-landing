@@ -22,6 +22,7 @@ Fertig:
   - Kauf-Buttons nur bei preisgebundenen Inseraten.
 - **Tests:** `tests/databaseContracts.test.ts` (neue Migration in die Migrationsliste), `tests/oneShot.test.ts` (neuer Test "lists a priced position and reads server-side market pricing", Ad-Market-/Trade-Result-Mocks mit Preis-Feldern). `npm run test:all` = **63 Unit + 8 DB-Vertraege + Typecheck gruen**.
 - **Doku:** `POSITIONSHANDEL.md` aktualisiert (Provisionshoehe 10% Default konfigurierbar 0–50%, Preis vom Verkaeufer ohne Obergrenze, Mindestpreis CHF 10, Abrechnung seller_net; Statusmatrix +1 Zeile).
+- **Kombi-Deck** (`ONE-APP-ONE-SHOT-DECK.html/.pdf` + `canva-pitch/README.md`): Slide 08 auf die beschlossene Logik aktualisiert — **10%** pro Transaktion (statt 5–10%), **Mindestpreis CHF 10** in der "Preis vom Nutzer"-Karte, konkretes Beispiel **CHF 100 → 90/10**. PDF per Edge Headless neu exportiert und per Textextraktion verifiziert.
 
 **Nicht veraendert (bewusst):** Launch-Gate 01.01.2027 00:01 Europe/Zurich, Payment-Gate deaktiviert (simulierter Test-Trade, kein Echtgeld), `ONE-APP-ONE-SHOT-PITCH.html/.pdf`.
 

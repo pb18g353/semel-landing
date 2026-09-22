@@ -10,13 +10,13 @@
 
 **Beide Use-Cases:** (1) **Nutzer ↔ Nutzer** — Positionen im Market tauschen (ab Position 11, Top 10 geschuetzt, Kauf tauscht genau 2 wartende Positionen, nach erstem Kauf nie wieder verkaufen). (2) **Marke → Nutzer** — eine Marke kauft die Position eines Nutzers als Werbe-Position; die Marke zahlt den Nutzer **direkt**, nie die Plattform.
 
-**Geschaeftsmodell (bewusst anpassbar, keine erfundenen Umsaetze):** Die Plattform nimmt **5–10% Gebuehr pro Transaktion** (sowohl Nutzer-Trade als auch Marken-Deal). Marken zahlen nie direkt die Plattform. **Der Nutzer setzt den Preis fuer seine Position selbst**; ein Mindestpreis schuetzt den Wert, eine harte Obergrenze gibt es bewusst nicht (der Markt reguliert sich selbst). Beispiel: Position fuer CHF 100 verkauft → Nutzer erhaelt CHF 90–95, ONE SHOT erhaelt CHF 5–10. Aktuell simuliert (ohne Echtgeld), echte Zahlungen ab Launch. Gebuehrensatz und Mindestpreis sind bewusst anpassbar.
+**Geschaeftsmodell (bewusst anpassbar, keine erfundenen Umsaetze):** Die Plattform nimmt **10% Gebuehr pro Transaktion** (sowohl Nutzer-Trade als auch Marken-Deal; serverseitig konfigurierbar, CHECK 0–50%). Marken zahlen nie direkt die Plattform. **Der Nutzer setzt den Preis fuer seine Position selbst**; ein Mindestpreis von **CHF 10** schuetzt den Wert, eine harte Obergrenze gibt es bewusst nicht (der Markt reguliert sich selbst). Beispiel: Position fuer CHF 100 verkauft → Nutzer erhaelt CHF 90, ONE SHOT erhaelt CHF 10. Aktuell simuliert (ohne Echtgeld), echte Zahlungen ab Launch. Gebuehrensatz und Mindestpreis sind bewusst anpassbar.
 
 **Prime-Time-Punkt (Slide 06):** Weil die Queue global ist, ist immer irgendwo auf der Welt Abend — die Zielgruppe ist in der Prime Time. Welche Zeiten/Regionen am aktivsten sind, wird ab Launch gemessen (bewusst keine erfundenen Zahlen).
 
 **Design (passt exakt zur App):** weisser Hintergrund, App-Blau `#246BFD`, Schriftart DM Sans, abgerundete Karten in `#F5F6F8`, Phone-Mockups mit echtem App-Design.
 
-Slides: 01 Cover "Ein Foto. Ein Leben lang." · 02 Die Idee (1 Foto, 60 Sekunden, 1x im Leben) · 03 So funktioniert's (4 Schritte) · 04 Galerie & Top 100 (24h, Top 100, 1 Vote) · 05 Market — zwei Use-Cases (Nutzer↔Nutzer, Marke→Nutzer) · 06 Fuer Marken (2/h, 24/Tag, 29 Abstand, FCFS) · 07 Schon gebaut (3 Screenshots) · 08 Das Geschaeftsmodell (5–10% pro Trade, Beispiel) · 09 Der Start (01.01.2027, 00:01) · 10 Bereit? (Roadmap + Kontakt).
+Slides: 01 Cover "Ein Foto. Ein Leben lang." · 02 Die Idee (1 Foto, 60 Sekunden, 1x im Leben) · 03 So funktioniert's (4 Schritte) · 04 Galerie & Top 100 (24h, Top 100, 1 Vote) · 05 Market — zwei Use-Cases (Nutzer↔Nutzer, Marke→Nutzer) · 06 Fuer Marken (2/h, 24/Tag, 29 Abstand, FCFS) · 07 Schon gebaut (3 Screenshots) · 08 Das Geschaeftsmodell (10% pro Trade, Mindestpreis CHF 10, Beispiel) · 09 Der Start (01.01.2027, 00:01) · 10 Bereit? (Roadmap + Kontakt).
 
 ### One-Shot-Pitch (aktuell, 21.09.2026 — neuer Look)
 
