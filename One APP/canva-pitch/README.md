@@ -2,6 +2,20 @@
 
 ## Dateien
 
+### One-Shot-Kombi-Deck (Haupt-Deck, 22.09.2026 — ganze App + Pitch)
+
+- `ONE-APP-ONE-SHOT-DECK.pdf`: 10-Slide-Deck (16:9) fuer den direkten Canva-Import; erklaert die **gesamte ONE SHOT App** und dient gleichzeitig als **Pitch**. Enthaelt **beide Use-Cases** (normale Nutzer und Marken/Sponsoren) sowie das **Geschaeftsmodell**. Druckflaeche und Designflaeche sind identisch.
+- `ONE-APP-ONE-SHOT-DECK.html`: editierbare Masterdatei fuer lokale Vorschau und erneuten PDF-Export (Edge/Chrome Headless `--print-to-pdf` oder Browser-Druck mit Hintergrundgrafiken).
+- Verwendet die bestehenden App-Screenshots `assets/oneshot-live.png`, `oneshot-gallery.png`, `oneshot-market.png` (hell, aktuelles Design).
+
+**Beide Use-Cases:** (1) **Nutzer ↔ Nutzer** — Positionen im Market tauschen (ab Position 11, Top 10 geschuetzt, Kauf tauscht genau 2 wartende Positionen, nach erstem Kauf nie wieder verkaufen). (2) **Marke → Nutzer** — eine Marke kauft die Position eines Nutzers als Werbe-Position; die Marke zahlt den Nutzer **direkt**, nie die Plattform.
+
+**Geschaeftsmodell (bewusst anpassbar, keine erfundenen Umsaetze):** Die Plattform nimmt **5–10% Gebuehr pro Transaktion** (sowohl Nutzer-Trade als auch Marken-Deal). Marken zahlen nie direkt die Plattform. Beispiel: Position fuer CHF 100 verkauft → Nutzer erhaelt CHF 90–95, ONE SHOT erhaelt CHF 5–10. Aktuell simuliert (ohne Echtgeld), echte Zahlungen ab Launch.
+
+**Design (passt exakt zur App):** weisser Hintergrund, App-Blau `#246BFD`, Schriftart DM Sans, abgerundete Karten in `#F5F6F8`, Phone-Mockups mit echtem App-Design.
+
+Slides: 01 Cover "Ein Foto. Ein Leben lang." · 02 Die Idee (1 Foto, 60 Sekunden, 1x im Leben) · 03 So funktioniert's (4 Schritte) · 04 Galerie & Top 100 (24h, Top 100, 1 Vote) · 05 Market — zwei Use-Cases (Nutzer↔Nutzer, Marke→Nutzer) · 06 Fuer Marken (2/h, 24/Tag, 29 Abstand, FCFS) · 07 Schon gebaut (3 Screenshots) · 08 Das Geschaeftsmodell (5–10% pro Trade, Beispiel) · 09 Der Start (01.01.2027, 00:01) · 10 Bereit? (Roadmap + Kontakt).
+
 ### One-Shot-Pitch (aktuell, 21.09.2026 — neuer Look)
 
 - `ONE-APP-ONE-SHOT-PITCH.pdf`: 8-Slide-Deck (16:9) fuer den direkten Canva-Import; erklaert das globale One-Shot-Produkt in sehr einfacher Sprache. Druckflaeche und Designflaeche sind identisch, damit keine Inhalte abgeschnitten werden.
@@ -34,10 +48,12 @@ Slides: 01 Cover "Ein Foto. Ein Leben lang." · 02 Das Produkt (1 Foto, 60 Sekun
 
 Slides: 01 Cover "Deine Marke. Ein Moment. Weltweit." · 02 Die Idee (1 Slot, 1 Marke, weltweite Sicht) · 03 So funktioniert's (4 Schritte) · 04 Die Regeln (2/h, 24/Tag, 29 Abstand, FCFS) · 05 Nutzererlebnis (24h, Top 100, einmalig) · 06 Warum wertvoll (Knappheit, Fokus, Reichweite) · 07 Schon gebaut (3 Screenshots) · 08 Bereit? (Roadmap + Kontakt).
 
-### Sponsor-MVP-Deck (aktuell, 21.09.2026 — neuer Look)
+### Sponsor-MVP-Deck (altes regionales Konzept, archiviert)
 
-- `ONE-APP-SPONSOR-MVP.pdf`: 8-Slide-Deck (16:9) fuer den direkten Canva-Import; erklaert das regionale Sponsor-MVP (gesponserter Live-Moment, Self-Service, Preismodell, Pilot) in einfacher Sprache. Druckflaeche und Designflaeche sind identisch.
-- `ONE-APP-SPONSOR-MVP.html`: editierbare Masterdatei fuer lokale Vorschau und erneuten PDF-Export (Edge/Chrome Headless `--print-to-pdf` oder Browser-Druck mit Hintergrundgrafiken).
+> **Archiviert (22.09.2026):** Alle Dateien dieses Decks liegen jetzt in `archiv/`. Das regionale Konzept wurde durch die globale ONE SHOT App ersetzt.
+
+- `archiv/ONE-APP-SPONSOR-MVP.pdf`: 8-Slide-Deck (16:9); erklaert das regionale Sponsor-MVP (gesponserter Live-Moment, Self-Service, Preismodell, Pilot) in einfacher Sprache.
+- `archiv/ONE-APP-SPONSOR-MVP.html`: editierbare Masterdatei fuer lokale Vorschau und erneuten PDF-Export (Edge/Chrome Headless `--print-to-pdf` oder Browser-Druck mit Hintergrundgrafiken).
 - `assets/sponsor-moment.png`, `assets/sponsor-queue.png`, `assets/sponsor-studio-light.png`: neue Light-Mockups (390x844) im aktuellen App-Design; Masterdatei `mockups-light.html` (drei Phone-Mockups, per Playwright als PNG exportiert).
 
 **Design (passt exakt zur App):** weisser Hintergrund, App-Blau `#246BFD`, Schriftart DM Sans, abgerundete Karten in `#F5F6F8`; der "Gesponserter Moment" ist in Champagne Gold (`#B98A2E`) gekennzeichnet.
@@ -46,15 +62,17 @@ Slides: 01 Cover "Ein Moment. Eine Region. Eine Marke." · 02 Die Idee (1 Region
 
 ### Sponsor-Deck (altes regionales Konzept, archiviert)
 
-- `ONE-APP-SPONSOR-DECK-FINAL.pdf`: 16:9-Version des Sponsor-Decks; Druckflaeche und Designflaeche sind identisch, damit keine Inhalte abgeschnitten werden.
-- `ONE-APP-SPONSOR-DECK-VOLLSTAENDIG.pdf` und `ONE-APP-SPONSOR-DECK.pdf`: vorherige Ausgaben, nur aus Kompatibilitaetsgruenden enthalten.
-- `ONE-APP-SPONSOR-DECK.html`: editierbare Masterdatei fuer lokale Vorschau und erneuten PDF-Export.
+> **Archiviert (22.09.2026):** Alle Dateien dieses Decks liegen jetzt in `archiv/`. Das regionale Konzept wurde durch die globale ONE SHOT App ersetzt.
+
+- `archiv/ONE-APP-SPONSOR-DECK-FINAL.pdf`: 16:9-Version des Sponsor-Decks; Druckflaeche und Designflaeche sind identisch, damit keine Inhalte abgeschnitten werden.
+- `archiv/ONE-APP-SPONSOR-DECK-VOLLSTAENDIG.pdf` und `archiv/ONE-APP-SPONSOR-DECK.pdf`: vorherige Ausgaben, nur aus Kompatibilitaetsgruenden enthalten.
+- `archiv/ONE-APP-SPONSOR-DECK.html`: editierbare Masterdatei fuer lokale Vorschau und erneuten PDF-Export.
 - `assets/`: weitere App-, Sponsor-Studio- und Backoffice-Screenshots (altes Konzept).
 
 ## Canva
 
 1. In Canva **Design erstellen** und **Datei importieren** waehlen.
-2. `ONE-APP-ONE-SHOT-PITCH.pdf` (oder `ONE-APP-SPONSOR-MVP.pdf`) hochladen.
+2. `ONE-APP-ONE-SHOT-DECK.pdf` (Kombi-Deck, ganze App + Pitch) oder `ONE-APP-ONE-SHOT-PITCH.pdf` hochladen.
 3. Nach dem Import Schriften und Umbrueche kurz kontrollieren.
 4. Optional echte Partnerlogos und finale Kontaktdaten ergaenzen.
 

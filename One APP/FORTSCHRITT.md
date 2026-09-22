@@ -1,5 +1,18 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Kombi-Deck (ganze App + Pitch) + alte Regional-Decks archiviert - 22.09.2026
+
+**Ziel des Arbeitspakets:** Ein einziges Deck, das die **gesamte ONE SHOT App** erklaert und gleichzeitig als **Pitch** dient — mit **beiden Use-Cases** (normale Nutzer und Marken/Sponsoren) und dem **Geschaeftsmodell** (wie verdient die Plattform Geld, was ist der Cut). Dazu: veraltete PDF-/HTML-Dateien aus `canva-pitch/` in einen Archiv-Ordner verschieben.
+
+Fertig:
+- **Kombi-Deck neu:** `canva-pitch/ONE-APP-ONE-SHOT-DECK.html` (10 Slides, 16:9, gleicher Design-Look wie die anderen Decks: weiss, App-Blau `#246BFD`, DM Sans, Phone-Mockups). PDF exportiert: `ONE-APP-ONE-SHOT-DECK.pdf` (10 Seiten, 817 KB, Edge headless). Alle Slides im Browser verifiziert (1600x900), kein Overflow.
+  - Slides: 01 Cover · 02 Die Idee (1 Foto, 60 Sekunden, 1x im Leben) · 03 So funktioniert's (4 Schritte) · 04 Galerie & Top 100 · 05 Market — zwei Use-Cases (Nutzer↔Nutzer, Marke→Nutzer) · 06 Fuer Marken (2/h, 24/Tag, 29 Abstand, FCFS) · 07 Schon gebaut (3 Screenshots) · 08 Das Geschaeftsmodell · 09 Der Start (01.01.2027, 00:01) · 10 Bereit? (Roadmap + Kontakt).
+- **Geschaeftsmodell (Nutzer-Entscheidung, 22.09.2026):** Die Plattform nimmt **5–10% Gebuehr pro Transaktion** — sowohl bei **Nutzer↔Nutzer** (Position tauschen) als auch bei **Marke→Nutzer** (Marke kauft die Position eines Nutzers). Die **Marke zahlt den Nutzer direkt, nie die Plattform** (das ist auch der Anreiz fuer Nutzer: eine Marke mochte evtl. genau ihre Position). Der Gebuehrensatz ist bewusst als **anpassbarer Bereich (5–10%)** formuliert, da der realistische Wert noch offen ist. Beispiel auf Slide 08: Position fuer CHF 100 → Nutzer erhaelt CHF 90–95, ONE SHOT erhaelt CHF 5–10. **Keine erfundenen Reichweiten/Umsaetze** (README-Prinzip).
+- **Archiv:** `canva-pitch/archiv/` neu angelegt. Alte Regional-Decks per `git mv` verschoben (Historie erhalten): `ONE-APP-SPONSOR-MVP.html/.pdf`, `ONE-APP-SPONSOR-DECK.html/.pdf`, `ONE-APP-SPONSOR-DECK-FINAL.pdf`, `ONE-APP-SPONSOR-DECK-VOLLSTAENDIG.pdf`.
+- **README.md** aktualisiert: Kombi-Deck als Haupt-Deck oben, beide alten Regional-Deck-Sektionen als "archiviert" markiert (Pfade auf `archiv/`), Canva-Anleitung referenziert jetzt das Kombi-Deck.
+
+**Nicht veraendert (bewusst):** `ONE-APP-ONE-SHOT-PITCH.html/.pdf` (Pitch-Deck bleibt unveraendert), Launch-Gate 01.01.2027 00:01 Europe/Zurich, Payment-Gate bleibt deaktiviert (Interest-only + simulierter Test-Trade).
+
 ## Checkpoint: Sponsor-MVP-Deck mit Light-Mockups + Entscheidung neue Decks - 21.09.2026
 
 **Ziel des Arbeitspakets:** Das Sponsor-MVP-Deck soll das aktuelle App-Design (hell) zeigen, nicht die alten dunklen Screenshots.
