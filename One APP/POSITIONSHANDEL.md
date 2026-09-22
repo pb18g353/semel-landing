@@ -46,7 +46,13 @@ ONE APP bleibt eine Foto-App. Der Positionshandel ist nur eine Zusatzfunktion, u
 ## CHF und Provision
 
 - **Beschlossen:** Startwährung CHF, Provision bei jedem erfolgreichen Verkauf.
-- **Offen:** Provisionshöhe, Preisregeln, Mindestpreis, Provider/Settlement/Refunds, Betreiber-/Store-Freigaben.
+- **Beschlossen (22.09.2026):**
+  - **Provisionshöhe:** Standard **10 %**, serverseitig konfigurierbar (`one_shot_settings.trade_fee_percent`, CHECK 0–50 %). Marktüblich für C2C-Plattformen (eBay/StockX/Depop/Discogs ≈ 10 %); da jeder Nutzer nur einmal im Leben verkauft, ist es eine einmalige Gebühr.
+  - **Preisregeln:** Der **Verkäufer setzt den Preis selbst** beim Inserieren. **Keine harte Obergrenze.**
+  - **Mindestpreis:** Serverseitig erzwungen (`one_shot_settings.trade_min_price`, Standard **CHF 10**), schützt den Wert der Position.
+  - **Abrechnung:** Käufer (Nutzer oder Marke) zahlt den vollen Preis; die Plattformgebühr wird vom **Netto des Verkäufers** abgezogen (`seller_net = price − fee`).
+  - **Interessens-Inserate:** Ohne Preis (`price = null`) sind Inserate nicht kaufbar (nur Interessensbekundung, solange Test-Trade deaktiviert ist).
+- **Offen:** Provider/Settlement/Refunds, Betreiber-/Store-Freigaben (Echtgeld-Pfad bleibt fail-closed hinter `one_shot_payment_gate`).
 
 ## Statusmatrix (Regeln 14.09.2026)
 
@@ -57,6 +63,7 @@ ONE APP bleibt eine Foto-App. Der Positionshandel ist nur eine Zusatzfunktion, u
 | Kauf mehrfach, aber Kauf→Verkauf gesperrt | Ja | Ja | Ja | - | Ja |
 | Verkauf→Kauf erlaubt | Ja | Ja | Ja | - | Ja |
 | Firmen dürfen nicht listen/verkaufen | Ja | Ja | Ja | Operator-Prozessabnahme | Ja |
+| Preis vom Verkäufer, Mindestpreis, 10 % Gebühr (simuliert) | Ja | Ja | Ja (Vitest + DB-Verträge; pgTAP lokal nicht ausführbar) | Echter Settlement-/Refund-Pfad | Ja |
 | Echtgeld-Fulfillment gesperrt | Ja | Ja | Ja | Provider-/Store-/Rechtsfreigaben vor Echtgeldstart | Ja |
 
 ## Branch-/PR-Kontext

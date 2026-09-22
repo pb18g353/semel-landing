@@ -82,7 +82,7 @@ i18nMocks.setResources(en);
 
 import {
   acceptOneShot, buyOneShotAdSlot, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotAdBuyingEnabled, getOneShotAdMarket, getOneShotGallery,
-  getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getOneShotState, getOneShotLatestPhoto, getTimedOneShotState, getOneShotPhoto,
+  getOneShotHistory, getOneShotMarket, getOneShotMarketPricing, getOneShotPhotoUrl, getOneShotState, getOneShotLatestPhoto, getTimedOneShotState, getOneShotPhoto,
   joinOneShot, leaveOneShot, listOneShotPosition, OneShotEntry, OneShotPhoto, publishOneShot,
   remainingSeconds, restoreOneShotSession, sendOneShotOtp, signInOneShotBusiness,
   signOutOneShot, uploadAndPublishOneShot, verifyOneShotOtp,
@@ -363,21 +363,30 @@ describe('global one-shot mobile service', () => {
     await cancelOneShotListing();
     expect(mocks.rpc.mock.calls).toEqual([
       ['one_shot_my_photos'], ['one_shot_market'],
-      ['list_one_shot_position'], ['cancel_one_shot_listing'],
+      ['list_one_shot_position', { p_price: null }], ['cancel_one_shot_listing'],
     ]);
   });
 
+  it('lists a priced position and reads server-side market pricing', async () => {
+    await listOneShotPosition(100);
+    expect(mocks.rpc).toHaveBeenLastCalledWith('list_one_shot_position', { p_price: 100 });
+
+    mocks.rpc.mockResolvedValue({ data: { currency: 'CHF', fee_percent: 10, min_price: 10 }, error: null });
+    expect(await getOneShotMarketPricing()).toEqual({ currency: 'CHF', fee_percent: 10, min_price: 10 });
+    expect(mocks.rpc).toHaveBeenLastCalledWith('one_shot_market_pricing');
+  });
+
   it('reads the ad market, ad-buying flag, and buys an ad slot via dedicated RPCs', async () => {
-    mocks.rpc.mockResolvedValue({ data: [{ id: 'ad-1', position: 11, is_own: false, created_at: '2026-01-01T00:00:00Z' }], error: null });
-    expect(await getOneShotAdMarket()).toEqual([{ id: 'ad-1', position: 11, is_own: false, created_at: '2026-01-01T00:00:00Z' }]);
+    mocks.rpc.mockResolvedValue({ data: [{ id: 'ad-1', position: 11, is_own: false, price: 100, created_at: '2026-01-01T00:00:00Z' }], error: null });
+    expect(await getOneShotAdMarket()).toEqual([{ id: 'ad-1', position: 11, is_own: false, price: 100, created_at: '2026-01-01T00:00:00Z' }]);
     expect(mocks.rpc).toHaveBeenLastCalledWith('one_shot_ad_market');
 
     mocks.rpc.mockResolvedValue({ data: true, error: null });
     expect(await getOneShotAdBuyingEnabled()).toBe(true);
     expect(mocks.rpc).toHaveBeenLastCalledWith('one_shot_ad_buying_enabled');
 
-    mocks.rpc.mockResolvedValue({ data: { new_position: 11, seller_new_position: 42, authorization_id: 'auth-1', simulated: true }, error: null });
-    expect(await buyOneShotAdSlot('ad-1')).toMatchObject({ new_position: 11, simulated: true });
+    mocks.rpc.mockResolvedValue({ data: { new_position: 11, seller_new_position: 42, authorization_id: 'auth-1', simulated: true, currency: 'CHF', price: 100, fee: 10, seller_net: 90 }, error: null });
+    expect(await buyOneShotAdSlot('ad-1')).toMatchObject({ new_position: 11, simulated: true, fee: 10, seller_net: 90 });
     expect(mocks.rpc).toHaveBeenLastCalledWith('buy_one_shot_ad_slot', { p_listing_id: 'ad-1' });
   });
 

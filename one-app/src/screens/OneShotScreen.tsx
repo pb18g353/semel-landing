@@ -12,9 +12,9 @@ import { StatusBar } from 'expo-status-bar';
 import { SUPPORTED_LANGUAGES, changeLanguage, type AppLanguage } from '../i18n';
 import {
   buyOneShotAdSlot, buyOneShotPosition, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotAdBuyingEnabled, getOneShotAdMarket, getOneShotGallery,
-  getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getOneShotTestTradeEnabled, getTimedOneShotState, getOneShotLatestPhoto, getOneShotPhoto,
+  getOneShotHistory, getOneShotMarket, getOneShotMarketPricing, getOneShotPhotoUrl, getOneShotTestTradeEnabled, getTimedOneShotState, getOneShotLatestPhoto, getOneShotPhoto,
   joinOneShot, leaveOneShot, listOneShotPosition, normalizeOneShotPhone, oneShotErrorMessage,
-  OneShotAdListing, OneShotListing, OneShotPhoto, OneShotState, OneShotUploadError, publishOneShot,
+  OneShotAdListing, OneShotListing, OneShotMarketPricing, OneShotPhoto, OneShotState, OneShotUploadError, publishOneShot,
   remainingSeconds, sendOneShotOtp, signInOneShotBusiness, signOutOneShot,
   uploadAndPublishOneShot, verifyOneShotOtp,
 } from '../lib/oneShot';
@@ -133,6 +133,8 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
   const [latestPhoto, setLatestPhoto] = useState<OneShotPhoto | null>(null);
   const [latestError, setLatestError] = useState<string | null>(null);
   const [listings, setListings] = useState<OneShotListing[]>([]);
+  const [pricing, setPricing] = useState<OneShotMarketPricing | null>(null);
+  const [priceInput, setPriceInput] = useState('');
   const [testTradeEnabled, setTestTradeEnabled] = useState(false);
   const [pendingBuy, setPendingBuy] = useState<OneShotListing | null>(null);
   const [adBuyingEnabled, setAdBuyingEnabled] = useState(false);
@@ -243,6 +245,13 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           if (current !== request.current) return;
           setTestTradeEnabled(false);
         }));
+        work.push(getOneShotMarketPricing().then((info) => {
+          if (current !== request.current) return;
+          setPricing(info);
+        }, () => {
+          if (current !== request.current) return;
+          setPricing(null);
+        }));
         if (accountKindRef.current === 'business') {
           work.push(getOneShotAdBuyingEnabled().then((enabled) => {
             if (current !== request.current) return;
@@ -318,6 +327,11 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
   const launchSeconds = remainingSeconds(state?.launch_at ?? null, now, offset);
   const isExpired = (photo: OneShotPhoto) => remainingSeconds(photo.visible_until, now, offset) === 0;
   const eligibleToJoin = canJoinOneShot(account ?? null);
+  const formatChf = (value: number | null) =>
+    value == null || !Number.isFinite(value) ? '—' : value.toLocaleString(language, { style: 'currency', currency: 'CHF' });
+  const priceValue = Number(priceInput.trim().replace(',', '.'));
+  const priceValid = priceInput.trim() !== '' && Number.isFinite(priceValue) && priceValue > 0
+    && (pricing == null || priceValue >= pricing.min_price);
 
   async function act(work: () => Promise<void>) {
     if (busyRef.current) return;
@@ -483,8 +497,9 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           {adBuyingEnabled && adListings.length === 0 && !loading && <Text style={styles.muted}>{t('adMarket.none')}</Text>}
           {adBuyingEnabled && adListings.map((listing) => <View key={listing.id} style={styles.card}>
             <Text style={styles.text}>{t('adMarket.position', { position: listing.position })}</Text>
+            <Text style={styles.text}>{t('market.price', { price: formatChf(listing.price) })}</Text>
             <Text style={styles.muted}>{t('market.listedAt', { date: formatDateTime(listing.created_at, language) })}</Text>
-            <Button title={t('adMarket.buy')} disabled={busy || !account?.eligible || entry?.status !== 'waiting'} onPress={() => setPendingAdBuy(listing)} />
+            <Button title={t('adMarket.buy')} disabled={busy || !account?.eligible || entry?.status !== 'waiting' || listing.price == null} onPress={() => setPendingAdBuy(listing)} />
           </View>)}
         </>}
         {tab === 'Market' && account?.kind !== 'business' && <>
@@ -496,19 +511,29 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
               <View style={styles.disabledNotice}><Text style={styles.disabledNoticeText}>{t('market.disabledNotice')}</Text></View>
             </>}
           <Text style={styles.muted}>{t('market.rules')}</Text>
-          <Button title={testTradeEnabled ? t('market.list') : t('market.listInterest')} variant="secondary" disabled={busy || !account?.eligible || account.sold || account.bought || entry?.status !== 'waiting' || listings.some((listing) => listing.is_own)}
+          {testTradeEnabled && !listings.some((listing) => listing.is_own) && <>
+            <Field label={t('market.priceLabel')} value={priceInput} onChangeText={setPriceInput}
+              placeholder={t('market.pricePlaceholder')} keyboardType="number-pad" accessibilityLabel={t('market.priceLabel')} />
+            <Text style={styles.muted}>{t('market.priceHint', { min: formatChf(pricing?.min_price ?? null), fee: pricing?.fee_percent ?? '—' })}</Text>
+            <Button title={t('market.list')} variant="secondary" disabled={busy || !account?.eligible || account.sold || account.bought || entry?.status !== 'waiting' || !priceValid}
+              onPress={() => void act(async () => {
+                await listOneShotPosition(priceValue); setPriceInput(''); setNotice(t('market.listed'));
+              })} />
+          </>}
+          {!testTradeEnabled && <Button title={t('market.listInterest')} variant="secondary" disabled={busy || !account?.eligible || account.sold || account.bought || entry?.status !== 'waiting' || listings.some((listing) => listing.is_own)}
             onPress={() => void act(async () => {
-              await listOneShotPosition(); setNotice(testTradeEnabled ? t('market.listed') : t('market.interestListed'));
-            })} />
+              await listOneShotPosition(); setNotice(t('market.interestListed'));
+            })} />}
           {listings.length === 0 && !loading && <Text style={styles.muted}>{t('market.none')}</Text>}
           {listings.map((listing) => <View key={listing.id} style={styles.card}>
             <Text style={styles.text}>{t('market.position', { position: listing.position })}{listing.is_own ? t('market.yours') : ''}</Text>
+            <Text style={styles.text}>{t('market.price', { price: formatChf(listing.price) })}</Text>
             <Text style={styles.muted}>{t('market.listedAt', { date: formatDateTime(listing.created_at, language) })}</Text>
             {listing.is_own
               ? <Button title={t('market.cancel')} variant="secondary" disabled={busy} onPress={() => void act(async () => {
                   await cancelOneShotListing(); setNotice(t('market.cancelled'));
                 })} />
-              : testTradeEnabled && <Button title={t('market.buy')} disabled={busy || !account?.eligible || entry?.status !== 'waiting'} onPress={() => setPendingBuy(listing)} />}
+              : testTradeEnabled && listing.price != null && <Button title={t('market.buy')} disabled={busy || !account?.eligible || entry?.status !== 'waiting'} onPress={() => setPendingBuy(listing)} />}
           </View>)}
         </>}
         {tab === 'Account' && <>
@@ -605,6 +630,10 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           <Pressable style={styles.modalCard} onPress={() => {}}>
             <Text style={styles.modalTitle}>{t('buy.title', { position: pendingBuy?.position ?? '—' })}</Text>
             <Text style={styles.modalText}>{t('buy.text', { from: entry?.position ?? '—', to: pendingBuy?.position ?? '—' })}</Text>
+            {pendingBuy?.price != null && <>
+              <Text style={styles.modalText}>{t('buy.priceLine', { price: formatChf(pendingBuy.price) })}</Text>
+              <Text style={styles.modalText}>{t('buy.feeLine', { fee: formatChf(pendingBuy.price * ((pricing?.fee_percent ?? 0) / 100)), net: formatChf(pendingBuy.price * (1 - (pricing?.fee_percent ?? 0) / 100)) })}</Text>
+            </>}
             {error && <Text accessibilityRole="alert" style={styles.warning}>{error}</Text>}
             <View style={styles.modalActions}>
               <Button title={t('buy.cancel')} variant="secondary" flex disabled={busy} onPress={() => setPendingBuy(null)} />
@@ -623,6 +652,10 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           <Pressable style={styles.modalCard} onPress={() => {}}>
             <Text style={styles.modalTitle}>{t('adMarket.buyTitle', { position: pendingAdBuy?.position ?? '—' })}</Text>
             <Text style={styles.modalText}>{t('adMarket.buyText', { from: entry?.position ?? '—', to: pendingAdBuy?.position ?? '—' })}</Text>
+            {pendingAdBuy?.price != null && <>
+              <Text style={styles.modalText}>{t('buy.priceLine', { price: formatChf(pendingAdBuy.price) })}</Text>
+              <Text style={styles.modalText}>{t('buy.feeLine', { fee: formatChf(pendingAdBuy.price * ((pricing?.fee_percent ?? 0) / 100)), net: formatChf(pendingAdBuy.price * (1 - (pricing?.fee_percent ?? 0) / 100)) })}</Text>
+            </>}
             {error && <Text accessibilityRole="alert" style={styles.warning}>{error}</Text>}
             <View style={styles.modalActions}>
               <Button title={t('buy.cancel')} variant="secondary" flex disabled={busy} onPress={() => setPendingAdBuy(null)} />

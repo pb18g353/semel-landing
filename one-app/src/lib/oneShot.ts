@@ -45,6 +45,7 @@ export type OneShotListing = {
   id: string;
   position: number;
   is_own: boolean;
+  price: number | null;
   created_at: string;
 };
 
@@ -53,13 +54,24 @@ export type OneShotTradeResult = {
   seller_new_position: number;
   authorization_id: string;
   simulated: boolean;
+  currency: string;
+  price: number;
+  fee: number;
+  seller_net: number;
 };
 
 export type OneShotAdListing = {
   id: string;
   position: number;
   is_own: boolean;
+  price: number | null;
   created_at: string;
+};
+
+export type OneShotMarketPricing = {
+  currency: string;
+  fee_percent: number;
+  min_price: number;
 };
 
 export function canJoinOneShot(account: OneShotAccount | null): boolean {
@@ -145,7 +157,9 @@ export const leaveOneShot = () => rpc<void>('leave_one_shot');
 export const acceptOneShot = () => rpc<void>('accept_one_shot');
 export const getOneShotHistory = () => rpc<OneShotPhoto[]>('one_shot_my_photos');
 export const getOneShotMarket = () => rpc<OneShotListing[]>('one_shot_market');
-export const listOneShotPosition = () => rpc<string>('list_one_shot_position');
+export const getOneShotMarketPricing = () => rpc<OneShotMarketPricing>('one_shot_market_pricing');
+export const listOneShotPosition = (price?: number) =>
+  rpc<string>('list_one_shot_position', { p_price: price ?? null });
 export const cancelOneShotListing = () => rpc<void>('cancel_one_shot_listing');
 export const buyOneShotPosition = (listingId: string) =>
   rpc<OneShotTradeResult>('test_trade_one_shot_position', { p_listing_id: listingId });

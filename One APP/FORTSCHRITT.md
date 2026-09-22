@@ -1,5 +1,32 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Serverseitige Preis- und Gebuehrenlogik im Market (simuliert) - 22.09.2026
+
+**Ziel des Arbeitspakets:** Die im Kombi-Deck versprochene Preis-/Gebuehrenlogik serverseitig umsetzen (Nutzer setzt Preis selbst, Mindestpreis, 10% Gebuehr) — weiterhin **simuliert, ohne Echtgeld** (Payment-Gate bleibt deaktiviert).
+
+Fertig:
+- **Neue Migration** `one-app/supabase/migrations/20260922120000_one_shot_market_pricing.sql` (additiv, fail-closed):
+  - `one_shot_settings`: `trade_fee_percent` (Default **10.00**, CHECK 0–50) + `trade_min_price` (Default **10.00 CHF**, CHECK >= 0) — nur Operator/service_role kann sie aendern.
+  - `one_shot_listings.price` (nullable, CHECK >= 0): `null` = Interessens-Inserat (nicht kaufbar), Wert = preisgebundenes Inserat.
+  - `one_shot_trade_authorizations`: `price`, `fee`, `seller_net` (Audit-Spalten, CHECK >= 0).
+  - `list_one_shot_position(p_price numeric default null)`: Preisvalidierung gegen Mindestpreis (22023), idempotent, alle bestehenden Guardrails (Top-10, 1x Verkauf, Kauf-Sperre, Firmen) erhalten.
+  - `one_shot_market()` / `one_shot_ad_market()`: geben jetzt `price` aus.
+  - `test_trade_one_shot_position()` + `buy_one_shot_ad_slot()`: verlangen ein **preisgebundenes** Inserat, berechnen die simulierte Gebuehr (`fee = round(price * fee_percent/100, 2)`, `seller_net = price - fee`), speichern sie in der Authorization und geben sie im Ergebnis zurueck (`currency`, `price`, `fee`, `seller_net`).
+  - Neuer Read-only-RPC `one_shot_market_pricing()` (anon + authenticated): `{ currency: 'CHF', fee_percent, min_price }` fuer die UI.
+  - **Payment-Gate bleibt deaktiviert** (CHECK `enabled = false`), `fulfill_one_shot_trade` bleibt fail-closed.
+- **Client** (`src/lib/oneShot.ts`): `OneShotListing`/`OneShotAdListing` + `price`, `OneShotTradeResult` + `currency/price/fee/seller_net`, neuer Typ `OneShotMarketPricing`, `listOneShotPosition(price?)` (sendet `p_price`, Default `null`), `getOneShotMarketPricing()`.
+- **UI** (`src/screens/OneShotScreen.tsx` + i18n EN/DE):
+  - Market-Tab (Test-Trade aktiv): **Preis-Eingabefeld** (CHF, Komma/Punkt) mit Mindestpreis- und Gebuehren-Hinweis; Button erst bei gueltigem Preis aktiv.
+  - Alle Inserate zeigen den **Preis** (Nutzer- und Ad-Market).
+  - Kauf-Modals (Nutzer + Marke) zeigen **Preis, Plattformgebuehr und Netto fuer den Verkaeufer**.
+  - Kauf-Buttons nur bei preisgebundenen Inseraten.
+- **Tests:** `tests/databaseContracts.test.ts` (neue Migration in die Migrationsliste), `tests/oneShot.test.ts` (neuer Test "lists a priced position and reads server-side market pricing", Ad-Market-/Trade-Result-Mocks mit Preis-Feldern). `npm run test:all` = **63 Unit + 8 DB-Vertraege + Typecheck gruen**.
+- **Doku:** `POSITIONSHANDEL.md` aktualisiert (Provisionshoehe 10% Default konfigurierbar 0–50%, Preis vom Verkaeufer ohne Obergrenze, Mindestpreis CHF 10, Abrechnung seller_net; Statusmatrix +1 Zeile).
+
+**Nicht veraendert (bewusst):** Launch-Gate 01.01.2027 00:01 Europe/Zurich, Payment-Gate deaktiviert (simulierter Test-Trade, kein Echtgeld), `ONE-APP-ONE-SHOT-PITCH.html/.pdf`.
+
+**Noch offen:** Migration ist **nicht cloud-deployed** (zusammen mit `20260922000000_one_shot_ad_slots.sql` via `supabase db push evtqswcjkpleoianiztd` — erst nach Freigabe). pgTAP-SQL-Tests lokal nicht ausfuehrbar (kein Docker); DB-Vertraege (Vitest) decken die Migrations-Texte ab.
+
 ## Checkpoint: Kombi-Deck (ganze App + Pitch) + alte Regional-Decks archiviert - 22.09.2026
 
 **Ziel des Arbeitspakets:** Ein einziges Deck, das die **gesamte ONE SHOT App** erklaert und gleichzeitig als **Pitch** dient — mit **beiden Use-Cases** (normale Nutzer und Marken/Sponsoren) und dem **Geschaeftsmodell** (wie verdient die Plattform Geld, was ist der Cut). Dazu: veraltete PDF-/HTML-Dateien aus `canva-pitch/` in einen Archiv-Ordner verschieben.

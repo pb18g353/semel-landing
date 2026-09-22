@@ -140,6 +140,10 @@ const en = {
     cancel: 'Cancel my listing',
     cancelled: 'Listing cancelled.',
     buy: 'Buy this position',
+    priceLabel: 'Your price (CHF)',
+    pricePlaceholder: 'e.g. 100',
+    priceHint: 'Minimum {{min}} · platform fee {{fee}}% (deducted from your net).',
+    price: 'Price: {{price}}',
   },
   account: {
     business: 'Approved company',
@@ -192,6 +196,8 @@ const en = {
     cancel: 'Cancel',
     confirm: 'Confirm test trade',
     complete: 'Test trade complete. You are now at position {{position}}.',
+    priceLine: 'Price: {{price}} (you pay the full amount).',
+    feeLine: 'Platform fee: {{fee}} · seller receives: {{net}}.',
   },
   adMarket: {
     title: 'Ad slots',

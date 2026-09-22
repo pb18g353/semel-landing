@@ -14,7 +14,8 @@ describe('global database/mobile contracts', () => {
     + readFileSync('supabase/migrations/20260915030000_protect_top_ten_positions.sql', 'utf8')
     + readFileSync('supabase/migrations/20260915040000_latest_gallery_feed.sql', 'utf8')
     + readFileSync('supabase/migrations/20260918120000_one_shot_test_trade.sql', 'utf8')
-    + readFileSync('supabase/migrations/20260922000000_one_shot_ad_slots.sql', 'utf8');
+    + readFileSync('supabase/migrations/20260922000000_one_shot_ad_slots.sql', 'utf8')
+    + readFileSync('supabase/migrations/20260922120000_one_shot_market_pricing.sql', 'utf8');
   const service = readFileSync('src/lib/oneShot.ts', 'utf8');
 
   it('blocks legacy storage writers even when old permissive policies remain', () => {

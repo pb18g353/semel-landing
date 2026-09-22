@@ -140,6 +140,10 @@ const de = {
     cancel: 'Mein Inserat stornieren',
     cancelled: 'Inserat storniert.',
     buy: 'Diese Position kaufen',
+    priceLabel: 'Dein Preis (CHF)',
+    pricePlaceholder: 'z. B. 100',
+    priceHint: 'Mindestens {{min}} · Plattformgebühr {{fee}}% (wird von deinem Netto abgezogen).',
+    price: 'Preis: {{price}}',
   },
   account: {
     business: 'Freigegebene Firma',
@@ -192,6 +196,8 @@ const de = {
     cancel: 'Abbrechen',
     confirm: 'Test-Trade bestätigen',
     complete: 'Test-Trade abgeschlossen. Du bist jetzt an Position {{position}}.',
+    priceLine: 'Preis: {{price}} (du zahlst den vollen Betrag).',
+    feeLine: 'Plattformgebühr: {{fee}} · Verkäufer erhält: {{net}}.',
   },
   adMarket: {
     title: 'Werbepositionen',
