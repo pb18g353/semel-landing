@@ -11,10 +11,10 @@ import LiveMoment from '../components/LiveMoment';
 import { StatusBar } from 'expo-status-bar';
 import { SUPPORTED_LANGUAGES, changeLanguage, type AppLanguage } from '../i18n';
 import {
-  buyOneShotPosition, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotGallery,
+  buyOneShotAdSlot, buyOneShotPosition, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotAdBuyingEnabled, getOneShotAdMarket, getOneShotGallery,
   getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getOneShotTestTradeEnabled, getTimedOneShotState, getOneShotLatestPhoto, getOneShotPhoto,
   joinOneShot, leaveOneShot, listOneShotPosition, normalizeOneShotPhone, oneShotErrorMessage,
-  OneShotListing, OneShotPhoto, OneShotState, OneShotUploadError, publishOneShot,
+  OneShotAdListing, OneShotListing, OneShotPhoto, OneShotState, OneShotUploadError, publishOneShot,
   remainingSeconds, sendOneShotOtp, signInOneShotBusiness, signOutOneShot,
   uploadAndPublishOneShot, verifyOneShotOtp,
 } from '../lib/oneShot';
@@ -135,6 +135,9 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
   const [listings, setListings] = useState<OneShotListing[]>([]);
   const [testTradeEnabled, setTestTradeEnabled] = useState(false);
   const [pendingBuy, setPendingBuy] = useState<OneShotListing | null>(null);
+  const [adBuyingEnabled, setAdBuyingEnabled] = useState(false);
+  const [adListings, setAdListings] = useState<OneShotAdListing[]>([]);
+  const [pendingAdBuy, setPendingAdBuy] = useState<OneShotAdListing | null>(null);
   const [detail, setDetail] = useState<OneShotPhoto | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
   const detailSelection = useRef<{ id: string } | null>(null);
@@ -158,6 +161,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
   const inFlight = useRef<number | null>(null);
   const stateInFlight = useRef<number | null>(null);
   const latestInFlight = useRef<number | null>(null);
+  const accountKindRef = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
     const current = ++request.current;
@@ -239,6 +243,22 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           if (current !== request.current) return;
           setTestTradeEnabled(false);
         }));
+        if (accountKindRef.current === 'business') {
+          work.push(getOneShotAdBuyingEnabled().then((enabled) => {
+            if (current !== request.current) return;
+            setAdBuyingEnabled(enabled);
+          }, () => {
+            if (current !== request.current) return;
+            setAdBuyingEnabled(false);
+          }));
+          work.push(getOneShotAdMarket().then((result) => {
+            if (current !== request.current) return;
+            setAdListings((result ?? []) as OneShotAdListing[]);
+          }, () => {
+            if (current !== request.current) return;
+            setAdListings([]);
+          }));
+        }
       }
     }
     await Promise.allSettled(work);
@@ -275,6 +295,10 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
     const clock = setInterval(() => setNow(Date.now()), 1_000);
     return () => clearInterval(clock);
   }, []);
+
+  useEffect(() => {
+    accountKindRef.current = state?.account?.kind ?? null;
+  }, [state?.account?.kind]);
 
   async function switchLanguage(code: AppLanguage) {
     try {
@@ -450,7 +474,20 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           <Text style={styles.muted}>{t('myPhotos.info2')}</Text>
           {!userId ? <Button title={t('myPhotos.signIn')} onPress={() => setTab('Account')} /> : photoList()}
         </>}
-        {tab === 'Market' && <>
+        {tab === 'Market' && account?.kind === 'business' && <>
+          <Text style={styles.title}>{t('adMarket.title')}</Text>
+          <Text style={styles.muted}>{t('adMarket.info')}</Text>
+          {adBuyingEnabled
+            ? <View style={styles.testTradeNotice}><Text style={styles.testTradeNoticeText}>{t('adMarket.rules')}</Text></View>
+            : <Text style={styles.warning}>{t('adMarket.disabled')}</Text>}
+          {adBuyingEnabled && adListings.length === 0 && !loading && <Text style={styles.muted}>{t('adMarket.none')}</Text>}
+          {adBuyingEnabled && adListings.map((listing) => <View key={listing.id} style={styles.card}>
+            <Text style={styles.text}>{t('adMarket.position', { position: listing.position })}</Text>
+            <Text style={styles.muted}>{t('market.listedAt', { date: formatDateTime(listing.created_at, language) })}</Text>
+            <Button title={t('adMarket.buy')} disabled={busy || !account?.eligible || entry?.status !== 'waiting'} onPress={() => setPendingAdBuy(listing)} />
+          </View>)}
+        </>}
+        {tab === 'Market' && account?.kind !== 'business' && <>
           <Text style={styles.title}>{testTradeEnabled ? t('market.titleTest') : t('market.titleInterest')}</Text>
           {testTradeEnabled
             ? <View style={styles.testTradeNotice}><Text style={styles.testTradeNoticeText}>{t('market.testActive')}</Text></View>
@@ -459,7 +496,7 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
               <View style={styles.disabledNotice}><Text style={styles.disabledNoticeText}>{t('market.disabledNotice')}</Text></View>
             </>}
           <Text style={styles.muted}>{t('market.rules')}</Text>
-          <Button title={testTradeEnabled ? t('market.list') : t('market.listInterest')} variant="secondary" disabled={busy || !account?.eligible || account.sold || (account.kind !== 'business' && account.bought) || account.kind === 'business' || entry?.status !== 'waiting' || listings.some((listing) => listing.is_own)}
+          <Button title={testTradeEnabled ? t('market.list') : t('market.listInterest')} variant="secondary" disabled={busy || !account?.eligible || account.sold || account.bought || entry?.status !== 'waiting' || listings.some((listing) => listing.is_own)}
             onPress={() => void act(async () => {
               await listOneShotPosition(); setNotice(testTradeEnabled ? t('market.listed') : t('market.interestListed'));
             })} />
@@ -576,6 +613,24 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
                 const result = await buyOneShotPosition(pendingBuy.id);
                 setPendingBuy(null);
                 setNotice(t('buy.complete', { position: result.new_position }));
+              })} />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+      <Modal visible={!!pendingAdBuy} animationType="fade" transparent onRequestClose={() => setPendingAdBuy(null)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => !busy && setPendingAdBuy(null)}>
+          <Pressable style={styles.modalCard} onPress={() => {}}>
+            <Text style={styles.modalTitle}>{t('adMarket.buyTitle', { position: pendingAdBuy?.position ?? '—' })}</Text>
+            <Text style={styles.modalText}>{t('adMarket.buyText', { from: entry?.position ?? '—', to: pendingAdBuy?.position ?? '—' })}</Text>
+            {error && <Text accessibilityRole="alert" style={styles.warning}>{error}</Text>}
+            <View style={styles.modalActions}>
+              <Button title={t('buy.cancel')} variant="secondary" flex disabled={busy} onPress={() => setPendingAdBuy(null)} />
+              <Button title={t('adMarket.buyConfirm')} flex disabled={busy} onPress={() => void act(async () => {
+                if (!pendingAdBuy) return;
+                const result = await buyOneShotAdSlot(pendingAdBuy.id);
+                setPendingAdBuy(null);
+                setNotice(t('adMarket.buyComplete', { position: result.new_position }));
               })} />
             </View>
           </Pressable>

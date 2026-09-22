@@ -81,7 +81,7 @@ import en from '../src/i18n/en';
 i18nMocks.setResources(en);
 
 import {
-  acceptOneShot, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotGallery,
+  acceptOneShot, buyOneShotAdSlot, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotAdBuyingEnabled, getOneShotAdMarket, getOneShotGallery,
   getOneShotHistory, getOneShotMarket, getOneShotPhotoUrl, getOneShotState, getOneShotLatestPhoto, getTimedOneShotState, getOneShotPhoto,
   joinOneShot, leaveOneShot, listOneShotPosition, OneShotEntry, OneShotPhoto, publishOneShot,
   remainingSeconds, restoreOneShotSession, sendOneShotOtp, signInOneShotBusiness,
@@ -90,7 +90,7 @@ import {
 
 const activeEntry: OneShotEntry = {
   id: 'entry-1', status: 'active', position: null, offered_until: null,
-  deadline: '2099-01-01T00:01:00.000Z',
+  deadline: '2099-01-01T00:01:00.000Z', is_ad: false,
 };
 
 describe('global one-shot mobile service', () => {
@@ -365,6 +365,27 @@ describe('global one-shot mobile service', () => {
       ['one_shot_my_photos'], ['one_shot_market'],
       ['list_one_shot_position'], ['cancel_one_shot_listing'],
     ]);
+  });
+
+  it('reads the ad market, ad-buying flag, and buys an ad slot via dedicated RPCs', async () => {
+    mocks.rpc.mockResolvedValue({ data: [{ id: 'ad-1', position: 11, is_own: false, created_at: '2026-01-01T00:00:00Z' }], error: null });
+    expect(await getOneShotAdMarket()).toEqual([{ id: 'ad-1', position: 11, is_own: false, created_at: '2026-01-01T00:00:00Z' }]);
+    expect(mocks.rpc).toHaveBeenLastCalledWith('one_shot_ad_market');
+
+    mocks.rpc.mockResolvedValue({ data: true, error: null });
+    expect(await getOneShotAdBuyingEnabled()).toBe(true);
+    expect(mocks.rpc).toHaveBeenLastCalledWith('one_shot_ad_buying_enabled');
+
+    mocks.rpc.mockResolvedValue({ data: { new_position: 11, seller_new_position: 42, authorization_id: 'auth-1', simulated: true }, error: null });
+    expect(await buyOneShotAdSlot('ad-1')).toMatchObject({ new_position: 11, simulated: true });
+    expect(mocks.rpc).toHaveBeenLastCalledWith('buy_one_shot_ad_slot', { p_listing_id: 'ad-1' });
+  });
+
+  it('propagates ad-slot purchase failures without inventing a result', async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: new Error('Ad slot no longer available') });
+    await expect(buyOneShotAdSlot('ad-1')).rejects.toThrow('Ad slot no longer available');
+    mocks.rpc.mockResolvedValue({ data: null, error: new Error('Ad buying is not enabled') });
+    await expect(getOneShotAdBuyingEnabled()).rejects.toThrow('Ad buying is not enabled');
   });
 
   it('requests server-controlled image links without client storage signing or expiry input', async () => {

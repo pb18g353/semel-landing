@@ -19,6 +19,7 @@ export type OneShotEntry = {
   position: number | null;
   offered_until: string | null;
   deadline: string | null;
+  is_ad: boolean;
 };
 
 export type OneShotState = {
@@ -52,6 +53,13 @@ export type OneShotTradeResult = {
   seller_new_position: number;
   authorization_id: string;
   simulated: boolean;
+};
+
+export type OneShotAdListing = {
+  id: string;
+  position: number;
+  is_own: boolean;
+  created_at: string;
 };
 
 export function canJoinOneShot(account: OneShotAccount | null): boolean {
@@ -142,6 +150,10 @@ export const cancelOneShotListing = () => rpc<void>('cancel_one_shot_listing');
 export const buyOneShotPosition = (listingId: string) =>
   rpc<OneShotTradeResult>('test_trade_one_shot_position', { p_listing_id: listingId });
 export const getOneShotTestTradeEnabled = () => rpc<boolean>('one_shot_test_trade_enabled');
+export const getOneShotAdMarket = () => rpc<OneShotAdListing[]>('one_shot_ad_market');
+export const buyOneShotAdSlot = (listingId: string) =>
+  rpc<OneShotTradeResult>('buy_one_shot_ad_slot', { p_listing_id: listingId });
+export const getOneShotAdBuyingEnabled = () => rpc<boolean>('one_shot_ad_buying_enabled');
 
 export async function joinOneShot(): Promise<{ notificationWarning: string | null }> {
   // State initializes the verified account before push-token registration.
