@@ -65,7 +65,22 @@ interface E2eResult {
   fixtures: number;
   published: number;
   engagements: number;
-  market: { sellerId: string; buyerId: string; authorizationId: string; settled: boolean };
+  market: {
+    sellerId: string;
+    buyerId: string;
+    authorizationId: string;
+    settled: boolean;
+    pricing: {
+      currency: string;
+      feePercent: number;
+      minPrice: number;
+      price: number;
+      fee: number;
+      sellerNet: number;
+      simulated: boolean;
+    };
+    interestOnlyNotBuyable: boolean;
+  };
   business: { userId: string; kind: string; listBlocked: boolean };
   inventory: {
     entriesBefore: number;
@@ -214,45 +229,61 @@ async function runE2e(
   try {
     await joinAndReadState(fixtures);
 
-    // --- Market settlement (positions 11/12, before any photo is published) ---
+    // --- Market pricing + settlement (positions 11/12, before any photo is published) ---
     // p1 is active, so waiting positions are p2..p13 = 1..12.
     const seller = fixtures[11]; // p12 -> waiting position 11
     const buyer = fixtures[12]; // p13 -> waiting position 12
     if (!seller.entryId || !buyer.entryId) throw new Error('market: seller/buyer entry missing');
-    const listingId = await rpcOrThrow<string>(seller.client, 'list_one_shot_position');
-    const market = await rpcOrThrow<Array<{ id: string; position: number }>>(buyer.client, 'one_shot_market');
+
+    // Pricing info RPC (read-only, anon+authenticated): verify the configured
+    // fee and minimum price that the UI displays.
+    const pricing = await rpcOrThrow<{ currency: string; fee_percent: number; min_price: number }>(
+      buyer.client, 'one_shot_market_pricing');
+    if (pricing.currency !== 'CHF') throw new Error(`market: expected currency CHF, got ${pricing.currency}`);
+    if (pricing.fee_percent !== 10) throw new Error(`market: expected fee_percent 10, got ${pricing.fee_percent}`);
+    if (pricing.min_price !== 10) throw new Error(`market: expected min_price 10, got ${pricing.min_price}`);
+
+    // Negative check: an interest-only listing (no price) must NOT be buyable.
+    const interestOnlyListingId = await rpcOrThrow<string>(seller.client, 'list_one_shot_position');
+    let interestOnlyNotBuyable = false;
+    try {
+      await rpcOrThrow(buyer.client, 'test_trade_one_shot_position', { p_listing_id: interestOnlyListingId });
+    } catch (error) {
+      interestOnlyNotBuyable = error instanceof Error && error.message.includes('no price');
+    }
+    if (!interestOnlyNotBuyable) throw new Error('market: interest-only listing was unexpectedly buyable');
+    // Cancel the interest-only listing so the seller can list a priced one.
+    await rpcOrThrow(seller.client, 'cancel_one_shot_listing');
+
+    // Positive check: seller lists with a price, buyer buys via the real
+    // test-trade RPC (simulated fee: buyer pays full price, seller nets price - fee).
+    const tradePrice = 100;
+    const listingId = await rpcOrThrow<string>(seller.client, 'list_one_shot_position', { p_price: tradePrice });
+    const market = await rpcOrThrow<Array<{ id: string; position: number; price: number | null }>>(
+      buyer.client, 'one_shot_market');
     const ownListing = market.find((l) => l.id === listingId);
     if (!ownListing) throw new Error('market: seller listing not visible in market');
-
-    // Simulated, provider-free authorization (the real provider path is P4).
-    const sellerEntry = await rpcOrThrow<{ entry: { id: string } | null }>(seller.client, 'one_shot_state');
-    const buyerEntry = await rpcOrThrow<{ entry: { id: string } | null }>(buyer.client, 'one_shot_state');
-    const { data: sellerPos, error: sellerPosError } = await serviceClient
-      .from('one_shot_entries').select('ticket').eq('id', seller.entryId).single();
-    const { data: buyerPos, error: buyerPosError } = await serviceClient
-      .from('one_shot_entries').select('ticket').eq('id', buyer.entryId).single();
-    if (sellerPosError || buyerPosError || !sellerPos || !buyerPos) {
-      throw new Error(`market: ticket lookup failed (${sellerPosError?.message ?? ''} ${buyerPosError?.message ?? ''})`);
+    if (ownListing.price !== tradePrice) {
+      throw new Error(`market: listing price mismatch (expected ${tradePrice}, got ${ownListing.price})`);
     }
-    const providerReference = `e2e-sim-${crypto.randomUUID()}`;
-    const { data: authRow, error: authError } = await serviceClient
-      .from('one_shot_trade_authorizations')
-      .insert({
-        listing_id: listingId,
-        buyer_id: buyer.userId,
-        buyer_entry_id: buyerEntry.entry?.id,
-        seller_ticket: sellerPos.ticket,
-        buyer_ticket: buyerPos.ticket,
-        provider_reference: providerReference,
-        verified_at: new Date().toISOString(),
-      })
-      .select('id')
-      .single();
-    if (authError || !authRow) throw new Error(`market: authorization insert: ${authError?.message ?? 'no row'}`);
 
-    await rpcOrThrow(serviceClient, 'e2e_fulfill_one_shot_trade', { p_authorization_id: authRow.id });
+    const trade = await rpcOrThrow<{
+      authorization_id: string;
+      simulated: boolean;
+      currency: string;
+      price: number;
+      fee: number;
+      seller_net: number;
+    }>(buyer.client, 'test_trade_one_shot_position', { p_listing_id: listingId });
+    if (trade.simulated !== true) throw new Error('market: trade was not marked simulated');
+    if (trade.currency !== 'CHF') throw new Error(`market: expected currency CHF, got ${trade.currency}`);
+    if (trade.price !== tradePrice) throw new Error(`market: expected price ${tradePrice}, got ${trade.price}`);
+    if (trade.fee !== 10) throw new Error(`market: expected fee 10, got ${trade.fee}`);
+    if (trade.seller_net !== 90) throw new Error(`market: expected seller_net 90, got ${trade.seller_net}`);
+
+    // Settlement proof: the authorization row must be fulfilled.
     const { data: settled, error: settledError } = await serviceClient
-      .from('one_shot_trade_authorizations').select('fulfilled_at').eq('id', authRow.id).single();
+      .from('one_shot_trade_authorizations').select('fulfilled_at').eq('id', trade.authorization_id).single();
     if (settledError || !settled?.fulfilled_at) {
       throw new Error(`market: settlement not recorded (${settledError?.message ?? 'null fulfilled_at'})`);
     }
@@ -318,7 +349,22 @@ async function runE2e(
       fixtures: fixtures.length,
       published: 2,
       engagements: 2,
-      market: { sellerId: seller.userId, buyerId: buyer.userId, authorizationId: authRow.id, settled: true },
+      market: {
+        sellerId: seller.userId,
+        buyerId: buyer.userId,
+        authorizationId: trade.authorization_id,
+        settled: true,
+        pricing: {
+          currency: trade.currency,
+          feePercent: pricing.fee_percent,
+          minPrice: pricing.min_price,
+          price: trade.price,
+          fee: trade.fee,
+          sellerNet: trade.seller_net,
+          simulated: trade.simulated,
+        },
+        interestOnlyNotBuyable,
+      },
       business: { userId: business.userId, kind: bizState.account?.kind ?? 'unknown', listBlocked },
       inventory: {
         entriesBefore: entriesBefore ?? 0,
@@ -394,7 +440,7 @@ Deno.serve(async (request) => {
   // Gate 5: open the DB E2E window (auto-expires if this run crashes).
   const windowEnd = new Date(Date.now() + E2E_WINDOW_MINUTES * 60_000).toISOString();
   const { error: flagError } = await serviceClient
-    .from('one_shot_settings').update({ e2e_enabled: true, e2e_enabled_until: windowEnd })
+    .from('one_shot_settings').update({ e2e_enabled: true, e2e_enabled_until: windowEnd, test_trade_enabled: true })
     .eq('singleton', true);
   if (flagError) {
     return response(500, { error: `Could not open E2E window: ${flagError.message}` });
@@ -416,7 +462,7 @@ Deno.serve(async (request) => {
     try {
       await serviceClient
         .from('one_shot_settings')
-        .update({ e2e_enabled: false, e2e_enabled_until: null })
+        .update({ e2e_enabled: false, e2e_enabled_until: null, test_trade_enabled: false })
         .eq('singleton', true);
     } catch {
       // best effort — never mask the real result

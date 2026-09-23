@@ -79,7 +79,11 @@ Der Runner (`scripts/e2e-cloud.mjs`) ist fail-closed: Er bricht ab, wenn eines d
 ### Abdeckung
 
 - 13 private Fixtures treten der Queue bei; p1 wird sofort aktiv (60s-Slot).
-- Market: p12 (Position 11) listet, p13 (Position 12) kauft; simulierte, provider-freie Autorisierung (`e2e-sim-<uuid>`) und Settlement ueber `e2e_fulfill_one_shot_trade`.
+- **Market-Pricing (23.09.2026):**
+  - `one_shot_market_pricing()`-RPC-Check: `currency='CHF'`, `fee_percent=10`, `min_price=10`.
+  - **Negativ-Check:** p12 listet ohne Preis (Interest-only); p13 versucht zu kaufen → wird blockiert ("no price"). Listing wird danach storniert.
+  - **Positiv-Check:** p12 (Position 11) listet mit `p_price=100`; p13 (Position 12) kauft via `test_trade_one_shot_position`. Verifiziert: `fee=10.00` (10% von 100), `seller_net=90.00`, `currency='CHF'`, `simulated=true`, Settlement (`fulfilled_at` gesetzt).
+  - `test_trade_enabled` wird im E2E-Fenster gesetzt und in `finally` wieder auf `false` gestellt (fail-closed).
 - p1 und p2 veroeffentlichen ein Foto (1x1-JPEG ueber Storage + `publish_one_shot`).
 - p3 gibt View + Vote auf das Foto von p1 ab; Zaehler werden geprueft.
 - Business-Konto: kann beitreten, aber nicht verkaufen (wird blockiert).

@@ -120,6 +120,11 @@ if (inventory.fixtureUsersAfter !== 0) {
   fail(`Inventory mismatch: ${inventory.fixtureUsersAfter} fixture accounts remain`);
 }
 if (body.market?.settled !== true) fail('Market settlement was not confirmed.');
+if (body.market?.pricing?.currency !== 'CHF') fail('Market currency was not CHF.');
+if (body.market?.pricing?.fee !== 10) fail(`Market fee was not 10 (got ${body.market?.pricing?.fee}).`);
+if (body.market?.pricing?.sellerNet !== 90) fail(`Market seller_net was not 90 (got ${body.market?.pricing?.sellerNet}).`);
+if (body.market?.pricing?.simulated !== true) fail('Market trade was not marked simulated.');
+if (body.market?.interestOnlyNotBuyable !== true) fail('Interest-only listing was not blocked as expected.');
 if (body.business?.listBlocked !== true) fail('Business listing was not blocked as expected.');
 
 console.log('[e2e:cloud] Inventory proof passed: queue and storage are back to baseline.');

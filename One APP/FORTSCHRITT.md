@@ -1,5 +1,23 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: E2E um Pricing-Logik erweitert + Cloud-Lauf gruen - 23.09.2026
+
+**Ziel des Arbeitspakets:** Die Edge Function `one-shot-e2e` um die neue Pricing-Logik erweitern (genehmigter Plan, Schritt 5 vom 22.09.) und den Cloud-E2E erfolgreich durchlaufen lassen.
+
+Fertig:
+- **E2E-Function** (`supabase/functions/one-shot-e2e/index.ts`) um Pricing-E2E erweitert:
+  - `one_shot_market_pricing()`-RPC-Check: `currency='CHF'`, `fee_percent=10`, `min_price=10`.
+  - **Negativ-Check:** Interest-only-Listing (p12 listet ohne Preis) ist NICHT kaufbar (p13 → "no price"). Listing wird danach storniert.
+  - **Positiv-Check:** p12 listet mit `p_price=100`, p13 kauft via `test_trade_one_shot_position` (statt manuellem Authorization-Insert + `e2e_fulfill_one_shot_trade`). Verifiziert: `fee=10.00`, `seller_net=90.00`, `currency='CHF'`, `simulated=true`, Settlement (`fulfilled_at` gesetzt).
+  - `test_trade_enabled` wird im E2E-Fenster gesetzt (zusammen mit `e2e_enabled`) und in `finally` wieder auf `false` gestellt (fail-closed).
+  - Return-Objekt erweitert um `market.pricing` (currency, feePercent, minPrice, price, fee, sellerNet, simulated) + `market.interestOnlyNotBuyable`.
+- **Runner** (`scripts/e2e-cloud.mjs`): neue Verifikationen — `pricing.currency='CHF'`, `pricing.fee=10`, `pricing.sellerNet=90`, `pricing.simulated=true`, `interestOnlyNotBuyable=true`.
+- **Tests:** `npm run test:all` = **63 Unit + 8 DB-Vertraege + typecheck gruen**.
+- **Deploy:** `one-shot-e2e` via `supabase functions deploy --project-ref evtqswcjkpleoianiztd`.
+- **Cloud-E2E (23.09.2026):** `npm run e2e:cloud` erfolgreich — alle Pricing-Checks bestanden, Inventory-Proof bestanden (Queue/Storage vor = nach, 0 Fixture-Konten).
+
+**Nicht veraendert (bewusst):** Payment-Gate bleibt deaktiviert (simuliert, kein Echtgeld). Ad-Slot-E2E-Check (Business-Fixture) bewusst uebersprungen: nach dem User-Trade sind alle sellbaren Positionen verbraucht (`sold_at`/`bought_at` gesetzt); die Fee-Mathematik ist in `test_trade_one_shot_position` und `buy_one_shot_ad_slot` identisch.
+
 ## Checkpoint: Serverseitige Preis- und Gebuehrenlogik im Market (simuliert) - 22.09.2026
 
 **Ziel des Arbeitspakets:** Die im Kombi-Deck versprochene Preis-/Gebuehrenlogik serverseitig umsetzen (Nutzer setzt Preis selbst, Mindestpreis, 10% Gebuehr) — weiterhin **simuliert, ohne Echtgeld** (Payment-Gate bleibt deaktiviert).
