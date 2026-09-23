@@ -1,5 +1,26 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: P5 nativer Android-Geraetetest - Build-Umgebung steht, App laeuft auf echtem Geraet - 23.09.2026
+
+**Ziel des Arbeitspakets:** ONE SHOT Dev-Client auf einem echten Android-Geraet (SM_S921B) bauen, installieren und den Kernflow testbar machen.
+
+Fertig:
+- **Build-Umgebung (4 Fehler geloesst):**
+  1. `JAVA_HOME`/`ANDROID_HOME` fehlten im PATH → setzen.
+  2. Android-Studio-JBR ist OpenJDK 25 → JEP-491-Warnung, die AGP als CMake-Fehler wertet (`IllegalStateException` bei `configureCMakeDebug`). Fix: Temurin JDK 17 lokal installiert (`%LOCALAPPDATA%\jdk17\jdk-17.0.20.1+1`, ZIP, ohne Admin). `--enable-native-access=ALL-UNNAMED` in den Daemon-jvmargs half NICHT (Warnung kommt aus forked Worker-Prozess) — Flag wieder rueckgaengig gemacht.
+  3. Windows-260-Zeichen-Pfadlimit brach Ninja ab (`Filename longer than 260 characters`). Fix: Junction `C:\o` → Projekt, Build von dort (spart 59 Zeichen).
+  4. `INSTALL_FAILED_UPDATE_INCOMPATIBLE` (alte App-Version mit anderer Signatur auf dem Geraet). Fix: `adb uninstall com.enaff.oneapp` + Neuinstallation.
+- **Metro-Netzwerk:** Uni-Netz blockiert Gerat→PC (Ping 100% Loss) → App haengte im Dev-Launcher. Fix: `adb reverse tcp:8081 tcp:8081` (USB-Tunnel) + Deep Link mit `localhost:8081`. Bundle laedt (2813 Module, 34 s), MainActivity aktiv, keine JS-Fehler im Logcat.
+- **Setup-Skript idempotent gefixt** (`scripts/device-test-setup.mjs`): Regex `/already registered/` passte nicht auf Supabases Meldung "has already been registered" → bestehende Konten wurden als Fehler gewertet. Jetzt `/already (been )?registered/`.
+- **Geratetest-Setup ausgefuehrt:** 2 Business-Konten (`device-test-a/b@one-app.local`) + 120-Min-E2E-Fenster aktiv.
+- **APK:** `app-debug.apk` 82.6 MB, SHA256 `363F3531FD65C20C0F8D43ECD827E7A36C410D79A294C1AF504A0869A3DFB1CF` (23.09.2026, Debug-Build; nummerierte Release-APK bleibt ein P5-Punkt).
+- **Doku:** `P5-GERAETETEST.md` um Build-Umgebung (JDK 17, ANDROID_HOME, Junction `C:\o`, `adb reverse`, Signatur-Fix) ergaenzt; `TODO.md` P5-Status aktualisiert.
+- **Sicherheit:** Service-Role-Key nach Sichtbarkeit im Terminal-Log rotiert (23.09.2026).
+
+**Nicht veraendert (bewusst):** Payment-Gate deaktiviert (simuliert), Launch-Gate 01.01.2027 00:01 Europe/Zurich, E2E-Fenster laeuft automatisch ab.
+
+**Offen:** Test-Checkliste (9 Sektionen) auf dem Geraet abarbeiten, Cleanup, Zwei-Geraete-Ablauf, Timeout, Storage-HTTP-E2E, nummerierte APK + Hash auf zwei Geraetegroessen.
+
 ## Checkpoint: E2E um Market-Konkurrenzfaelle (P4) erweitert + Cloud-Lauf gruen - 23.09.2026
 
 **Ziel des Arbeitspakets:** Die letzten offenen P4-Punkte (Konkurrenzfaelle: zwei Kaeufer fuer dasselbe Inserat, Positionsaenderung waehrend Bestaetigung, Wiederholung nach Netzabbruch, idempotentes Settlement) als Teil der Cloud-E2E automatisieren.

@@ -63,17 +63,42 @@ Ergebnis: Zwei Business-Konten (`device-test-a@one-app.local`,
 `device-test-b@one-app.local`) mit frischen Passwörtern (werden ausgegeben)
 + E2E-Fenster für **120 Minuten** geöffnet.
 
-## App auf dem Gerät installieren
+## App auf dem Gerät installieren (Build-Umgebung, 23.09.2026 erprobt)
+
+**Voraussetzungen (alle vier sind nötig — ohne sie scheitert der Build):**
+
+1. **JDK 17, NICHT die Android-Studio-JBR:** Die JBR ist OpenJDK 25 und löst
+   eine JEP-491-Warnung aus, die AGP als CMake-Fehler wertet
+   (`IllegalStateException: WARNING: A restricted method in java.lang.System
+   has been called` bei `configureCMakeDebug`). Temurin JDK 17 liegt lokal:
+   `%LOCALAPPDATA%\jdk17\jdk-17.0.20.1+1` (ZIP-Install, ohne Admin).
+2. **ANDROID_HOME:** `%LOCALAPPDATA%\Android\Sdk`.
+3. **Kurzer Projekt-Pfad:** Das Windows-Pfadlimit (260 Zeichen) bricht Ninja
+   ab (`Filename longer than 260 characters`). Junction `C:\o` zeigt auf das
+   Projekt (einmalig): `cmd /c mklink /J C:\o "C:\Users\pb18g353\Github Copilot Projekte\ONE-APP-Projekt\one-app"`.
+   Build immer von `C:\o` aus.
+4. **Node.js im PATH:** `$env:Path = "$env:Path;$env:LOCALAPPDATA\nodejs"`.
+
+**Build-Befehl:**
 
 ```powershell
 $env:Path = "$env:Path;$env:LOCALAPPDATA\nodejs"
-Set-Location "c:\Users\pb18g353\Github Copilot Projekte\ONE-APP-Projekt\one-app"
+$env:JAVA_HOME = "$env:LOCALAPPDATA\jdk17\jdk-17.0.20.1+1"
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+Set-Location "C:\o"
 npx expo run:android
 ```
 
 - Baut den Dev-Client (Hermes, arm64) und installiert ihn per USB.
-- Erster Build dauert einige Minuten (Gradle-Download).
+  Erster Build ~5 min, danach up-to-date (~7 s).
 - App-Name: `one-app`, Paket `com.enaff.oneapp`.
+- **Signatur-Konflikt** (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`): eine ältere
+  App-Version mit anderer Signatur liegt auf dem Gerät →
+  `adb -s <SERIAL> uninstall com.enaff.oneapp`, dann neu installieren.
+- **Metro-Netzwerk:** Das Uni-Netz blockiert Gerät→PC (Ping 100% Loss), die
+  App hängt dann im Dev-Launcher. Fix: `adb -s <SERIAL> reverse tcp:8081
+  tcp:8081` (USB-Tunnel) und Deep Link mit `localhost:8081`. USB-Kabel und
+  Metro-Terminal bleiben während des Tests offen.
 - Falls der Build an `google-services.json` scheitert: Datei liegt bereits im
   Repo (`one-app/google-services.json` + `android/app/google-services.json`).
 

@@ -64,7 +64,7 @@ for (const { email, label } of accounts) {
   if (created?.user?.id) {
     userId = created.user.id;
     console.log(`[device-test] Auth-Konto erstellt: ${email}`);
-  } else if (createError && /already registered/i.test(createError.message)) {
+  } else if (createError && /already (been )?registered/i.test(createError.message)) {
     const { data: found, error: findError } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
     if (findError) fail(`Bestehendes Konto nicht auffindbar: ${findError.message}`);
     const existing = (found?.users ?? []).find((u) => u.email === email);
