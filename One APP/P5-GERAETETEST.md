@@ -102,6 +102,42 @@ npx expo run:android
 - Falls der Build an `google-services.json` scheitert: Datei liegt bereits im
   Repo (`one-app/google-services.json` + `android/app/google-services.json`).
 
+## Eigenständige APK ohne Metro/PC (Release-Build)
+
+**Wichtig:** Die Debug-APK (`app-debug.apk`) ist ein Dev-Client — sie lädt den
+JS-Bundle zur Laufzeit von Metro (PC) und braucht USB + `adb reverse tcp:8081`.
+**Ohne PC/Metro startet sie nicht.** Für einen Test unterwegs (ohne PC) wird
+eine eigenständige APK mit eingebettetem JS-Bundle gebraucht.
+
+**Release-Build-Befehl** (gleiche Voraussetzungen wie oben, nur `--variant release`):
+
+```powershell
+$env:Path = "$env:Path;$env:LOCALAPPDATA\nodejs"
+$env:JAVA_HOME = "$env:LOCALAPPDATA\jdk17\jdk-17.0.20.1+1"
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+Set-Location "C:\o"
+npx expo run:android --variant release
+```
+
+- Baut die Release-APK mit eingebettetem Hermes-Bundle (`bundleCommand =
+  "export:embed"` in `android/app/build.gradle`) und installiert sie per USB.
+  Erster Release-Build dauert länger als Debug (R8/Minify sind aus, aber
+  Bundle-Export + Release-Verarbeitung).
+- Ergebnis: `android/app/build/outputs/apk/release/app-release.apk`.
+- **Signatur:** Der Release-Build nutzt in `android/app/build.gradle`
+  `signingConfig signingConfigs.debug` (gleiche `debug.keystore` wie Debug) →
+  die Release-APK kann **direkt über die installierte Debug-App** installiert
+  werden, kein `adb uninstall` nötig. (Für den Store-Release später: eigener
+  Keystore — das ist ein P6-Punkt, nicht jetzt.)
+- Danach: App auf dem Gerät starten — **ohne PC, ohne Metro, ohne USB** muss
+  sie jetzt den kompletten Kernflow bedienen (Supabase-Cloud ist der einzige
+  externe Dienst).
+- SHA256 der APK dokumentieren (P5-Punkt "nummerierte APK + Hash"):
+  `Get-FileHash android\app\build\outputs\apk\release\app-release.apk -Algorithm SHA256`.
+- Alternative: EAS-Preview-Build (`eas build -p android --profile preview`)
+  liefert ebenfalls eine eigenständige APK, aber über die EAS-Cloud (braucht
+  EAS-Login). Der lokale Release-Build ist schneller und offline.
+
 ## Test-Checkliste
 
 Legende: ☐ = zu prüfen. Bei jedem Haken: Verhalten notieren (Screenshot

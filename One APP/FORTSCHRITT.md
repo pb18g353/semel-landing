@@ -1,5 +1,25 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Sitzungsstopp - eigenstaendige Release-APK noetig (Debug-APK braucht Metro) - 23.09.2026
+
+**Ausloeser:** Nutzer-Rueckmeldung: "App funktioniert ohne Verbindung nicht. Ich benoetige eine APK-Datei." Die bisherige `app-debug.apk` ist ein **Dev-Client**: Er laedt den JS-Bundle zur Laufzeit von Metro (PC) und braucht dafuer USB + `adb reverse tcp:8081`. Ohne PC/Metro startet die App nicht — das ist beabsichtigtes Verhalten eines Dev-Client, kein Bug.
+
+**Befund:**
+- Debug-APK (`app-debug.apk`, 82.6 MB, SHA256 `363F3531FD65C20C0F8D43ECD827E7A36C410D79A294C1AF504A0869A3DFB1CF`) ist nur mit laufendem Metro + USB-Tunnel nutzbar.
+- Fuer einen Test OHNE PC wird eine **eigenstaendige APK mit eingebettetem JS-Bundle** gebraucht (Release-Build; `bundleCommand = "export:embed"` in `android/app/build.gradle` bettet den Bundle ein).
+- Release-Build in `android/app/build.gradle` nutzt die **gleiche Signatur** wie Debug (`signingConfigs.debug` mit `debug.keystore`) → die Release-APK kann direkt ueber die installierte Debug-App installiert werden (kein `adb uninstall` noetig).
+
+**Abbruch:** Der Release-Build (`npx expo run:android --variant release` von `C:\o` mit JDK 17) wurde am 23.09.2026 gestartet und vom Nutzer gestoppt ("stopp, alles sauber ablegen"). Kein Code geaendert, Arbeitsbaum war sauber.
+
+**NAECHSTER SCHRITT (Wiederaufnahme):**
+1. Release-APK bauen: `$env:Path = "$env:Path;$env:LOCALAPPDATA\nodejs"; $env:JAVA_HOME = "$env:LOCALAPPDATA\jdk17\jdk-17.0.20.1+1"; $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"; Set-Location "C:\o"; npx expo run:android --variant release` (erster Release-Build laenger als Debug, R8/Minify aus).
+2. APK liegt danach unter `android/app/build/outputs/apk/release/app-release.apk` → auf dem Geraet installieren (gleiche Signatur → direkt drueber), SHA256 dokumentieren.
+3. App OHNE PC/Metro starten und die 9-Sektionen-Checkliste aus `P5-GERAETETEST.md` abarbeiten.
+4. Danach `npm run device-test:cleanup` (E2E-Fenster laeuft 120 min ab!), Doku, `npm run test:all`, Commit + Push.
+- Alternative: EAS-Preview-Build (Remote, `eas build -p android --profile preview`) — liefert ebenfalls eine eigenstaendige APK, braucht aber EAS-Login/Cloud.
+
+**Nicht veraendert (bewusst):** Payment-Gate deaktiviert (simuliert), Launch-Gate 01.01.2027 00:01 Europe/Zurich, E2E-Fenster laeuft automatisch ab.
+
 ## Checkpoint: P5 nativer Android-Geraetetest - Build-Umgebung steht, App laeuft auf echtem Geraet - 23.09.2026
 
 **Ziel des Arbeitspakets:** ONE SHOT Dev-Client auf einem echten Android-Geraet (SM_S921B) bauen, installieren und den Kernflow testbar machen.
