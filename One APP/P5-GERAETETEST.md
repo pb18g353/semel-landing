@@ -1,0 +1,165 @@
+# P5: Nativer Android-Gerätetest (einzelnes Gerät, zwei Business-Konten)
+
+Stand: 23.09.2026
+
+## Ziel
+
+Den kompletten One-Shot-Kernflow auf einem **echten Android-Gerät** abnehmen:
+Queue-Beitritt, 60-Sekunden-Turn, Kamera/Upload, Publikation, Vote/View,
+App-Neustart/Offline — ohne SMS-Anbieter (P2 bleibt bewusst zuletzt).
+
+## Warum Business-Konten?
+
+- Der SMS-Anbieter ist noch nicht konfiguriert (P2, bewusst am Schluss).
+- Die App hat einen **Business-Login (E-Mail + Passwort)** im Account-Tab, der
+  sofort funktioniert.
+- Business-Konten dürfen den kompletten Kernflow: Queue (mehrfach, kein
+  Lifetime-Shot-Limit), Turn, Publish, Vote/View. Sie dürfen nur nie verkaufen
+  (Market-Verkauf ist ohnehin Teil der P4-Abdeckung).
+- Zwei Konten (A und B) auf **einem Gerät** genügen: Sessionwechsel über den
+  Account-Tab (Sign out → anderes Konto).
+
+## Warum funktioniert die Queue vor dem Launch?
+
+- `one_shot_settings.launch_at` = 01.01.2027 00:01 Europe/Zurich (bleibt
+  unangetastet).
+- Die E2E-Migration (`20260918000000_one_shot_e2e.sql`) patcht
+  `join_one_shot()` und `one_shot_private.advance()`: Während des
+  **E2E-Fensters** (`e2e_enabled = true` + `e2e_enabled_until` in der Zukunft)
+  ist die Queue auch vor `launch_at` aktiv. Fail-closed: Läuft das Fenster ab
+  (oder der Setup-Crash), ist die Queue wieder gesperrt.
+- Die UI zeigt keinen Launch-Countdown mehr (die Ad-Slots-Migration hat
+  `launch_at` aus `one_shot_state()` entfernt), der Join-Button ist daher
+  direkt aktiv.
+
+## Vorbereitung (einmalig)
+
+1. **Android-Studio-Projekt öffnen** (nur für SDK-Lizenzen/Build-Tools):
+   `C:\Program Files\Android\Android Studio` → Open →
+   `c:\Users\pb18g353\Github Copilot Projekte\ONE-APP-Projekt\one-app\android`
+   → Lizenzen akzeptieren, falls gefragt. (Alternativ: `sdkmanager --licenses`.)
+2. **Gerät verbinden:** USB-Debugging aktivieren
+   (Entwickleroptionen → USB-Debugging), per USB verbinden, Abfrage auf dem
+   Gerät akzeptieren. Prüfen:
+   ```powershell
+   & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" devices
+   ```
+   → Gerät muss als `device` (nicht `offline`/`unauthorized`) erscheinen.
+3. **Service-Role-Key als Umgebungsvariable setzen** (nur für die Session,
+   nie in Chat/Git):
+   ```powershell
+   $env:SUPABASE_SERVICE_ROLE_KEY = '<Service-Role-Key aus Supabase-Dashboard > Settings > API>'
+   ```
+
+## Setup (vor dem Test)
+
+```powershell
+$env:Path = "$env:Path;$env:LOCALAPPDATA\nodejs"
+Set-Location "c:\Users\pb18g353\Github Copilot Projekte\ONE-APP-Projekt\one-app"
+node scripts/device-test-setup.mjs
+```
+
+Ergebnis: Zwei Business-Konten (`device-test-a@one-app.local`,
+`device-test-b@one-app.local`) mit frischen Passwörtern (werden ausgegeben)
++ E2E-Fenster für **120 Minuten** geöffnet.
+
+## App auf dem Gerät installieren
+
+```powershell
+$env:Path = "$env:Path;$env:LOCALAPPDATA\nodejs"
+Set-Location "c:\Users\pb18g353\Github Copilot Projekte\ONE-APP-Projekt\one-app"
+npx expo run:android
+```
+
+- Baut den Dev-Client (Hermes, arm64) und installiert ihn per USB.
+- Erster Build dauert einige Minuten (Gradle-Download).
+- App-Name: `one-app`, Paket `com.enaff.oneapp`.
+- Falls der Build an `google-services.json` scheitert: Datei liegt bereits im
+  Repo (`one-app/google-services.json` + `android/app/google-services.json`).
+
+## Test-Checkliste
+
+Legende: ☐ = zu prüfen. Bei jedem Haken: Verhalten notieren (Screenshot
+optional). Fehler → Abschnitt "Fehlerprotokoll".
+
+### 1. Installation & Start
+- ☐ App startet, Splash erscheint, kein Crash.
+- ☐ Header "one shot." + WORLDWIDE-Label vollständig (kein Overflow).
+- ☐ Sprache: Account-Tab → Sprache auf Deutsch/English umschalten →
+  Auswahl bleibt nach App-Neustart erhalten.
+
+### 2. Login (Konto A)
+- ☐ Account-Tab → Business-Login: E-Mail + Passwort von Konto A →
+  "Signed in" (kein SMS-Code nötig).
+- ☐ Queue-Tab: Konto A als `business` erkannt, Join-Button aktiv.
+
+### 3. Queue & Turn (Konto A)
+- ☐ Join → Konto A wird **sofort aktiv** (leere Queue → erster Turn),
+  60-Sekunden-Countdown läuft.
+- ☐ Push-Berechtigung: Android fragt nach Benachrichtigungen → erlauben.
+  (Token wird in `push_tokens` registriert.)
+- ☐ **Kamera:** Berechtigungs-Dialog → erlauben → Foto aufnehmen →
+  Upload-Fortschritt → "Published".
+- ☐ Foto erscheint unter "Latest moment" (Queue-Tab) und in der Gallery.
+- ☐ Turn endet nach 60 s (falls nicht publiziert: Entry `expired`,
+  Lifetime-Shot wird für Business nicht verbraucht).
+
+### 4. Sessionwechsel (Konto B)
+- ☐ Account-Tab → Sign out → Business-Login mit Konto B.
+- ☐ Queue-Tab: Konto B sieht das Foto von A (Latest + Gallery).
+
+### 5. Vote & View (Konto B)
+- ☐ Detailansicht von As Foto öffnen → **View wird gezählt** (1).
+- ☐ Detailansicht erneut öffnen → View bleibt 1 (idempotent).
+- ☐ Vote auf As Foto → Vote wird gezählt (1).
+- ☐ Erneut voten → bleibt 1 (idempotent).
+- ☐ Konto A (zurückwechseln): Eigenvote auf eigenes Foto ist gesperrt.
+
+### 6. Top 100 & Gallery
+- ☐ Top 100: As Foto ist an Position 1 (1 Vote).
+- ☐ Gallery "Latest": Foto sichtbar mit Votes/Views-Zähler.
+
+### 7. App-Neustart & Offline
+- ☐ App komplett beenden (App-Wechsel → swipen) → neu starten →
+  Session von B erhalten (kein erneuter Login nötig).
+- ☐ Flugmodus → Queue-Tab: Fehlermeldung (nicht Crash), Retry-Button.
+- ☐ Flugmodus aus → Pull-to-Refresh → Daten aktuell.
+
+### 8. Market (simuliert, Test-Trade ist AUS)
+- ☐ Market-Tab: Ohne aktiven Test-Trade-Flag keine Buy-Buttons
+  (fail-closed, `test_trade_enabled = false`).
+- ☐ Konto A (Business) kann kein Inserat aufgeben (Business darf nie
+  verkaufen) — Hinweis/Blockierung sichtbar.
+
+### 9. Push (best effort)
+- ☐ Push-Token registriert? (Prüfbar: Supabase-Dashboard → Table Editor →
+  `push_tokens` → Eintrag für Konto A/B vorhanden.)
+- ☐ Push-Anlieferung: **Erwartet NICHT** — die Vault-Secrets
+  (`one_app_project_url`, `one_app_publishable_key`) und `EXPO_ACCESS_TOKEN`
+  sind im Dev-Projekt nicht gesetzt; der Dispatcher meldet "Vault
+  configuration is incomplete". Push-Anlieferung wird separat verifiziert,
+  sobald die Secrets gesetzt sind (P6-Betrieb).
+- ☐ Wichtig: Push-Ausfall darf den Kernflow NICHT blockieren (Queue läuft
+  weiter, Turn startet ohne Push).
+
+## Cleanup (nach dem Test)
+
+```powershell
+node scripts/device-test-cleanup.mjs
+```
+
+Schließt das E2E-Fenster, löscht DB-Daten (Queue, Fotos, Engagements,
+Approvals) und die beiden Auth-Konten.
+
+## Fehlerprotokoll
+
+| # | Schritt | Erwartet | Ist | Screenshot |
+|---|---------|----------|-----|------------|
+|   |         |          |     |            |
+
+## Abnahme
+
+- ☐ Alle Punkte 1–8 bestanden (9 = best effort, dokumentiert).
+- ☐ Cleanup ausgeführt, E2E-Fenster geschlossen.
+- ☐ `npm run test:all` grün.
+- ☐ Doku + Commit + Push.
