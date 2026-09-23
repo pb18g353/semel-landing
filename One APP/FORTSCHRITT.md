@@ -1,5 +1,25 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: E2E um Vote/View-Checks (P3) erweitert + Cloud-Lauf gruen - 23.09.2026
+
+**Ziel des Arbeitspakets:** Prioritaet 3 (Votes und Views mit echten Konten testen) als Teil der Cloud-E2E automatisieren — die Edge Function `one-shot-e2e` prueft jetzt die komplette Vote/View-Semantik mit den 13 Fixture-Konten gegen die Cloud.
+
+Fertig:
+- **E2E-Function** (`supabase/functions/one-shot-e2e/index.ts`): neuer Engagement-Block (13 Verifikationen) auf Basis der beiden veroeffentlichten Fotos (photo1 = p1, photo2 = p2):
+  - Gallery-Load zaehlt keinen View (Client-Semantik: nur Detail-oeffnung feuert `engage_one_shot_photo('view')`).
+  - Detail-oeffnung = genau 1 View; Wiederholung idempotent; Eigen-View ohne Zaehlerwirkung.
+  - Vote genau 1x; Wiederholung idempotent; Eigen-Vote blockiert ("own photo"); Anonym blockiert (GRANT-Ebene oder `actor()`-Meldung).
+  - Top 100 nur nach Votes: photo2 erhaelt 8 Views (0 Votes) von p4..p11 und rangiert unter photo1 (1 Vote).
+  - 24h-Expiry via Backdate-Simulation (`visible_until` in die Vergangenheit, service_role): kein neuer View/Vote mehr, aus Gallery weg, in My Shot sichtbar.
+  - Zaehler ohne App-Neustart aktuell; zwei parallele Votes (p4, p5) werden beide genau einmal gezahlt (kein Lost Update).
+  - Return-Objekt erweitert um `engagement` (13 Boolesche + photo1Votes/photo1Views/photo2Views).
+- **Runner** (`scripts/e2e-cloud.mjs`): 13 neue Engagement-Verifikationen (fail-closed, jeder Check muss `true` sein).
+- **Tests:** `npm run test:all` = **63 Unit + 8 DB-Vertraege + typecheck gruen**.
+- **Deploy:** `one-shot-e2e` via `supabase functions deploy --project-ref evtqswcjkpleoianiztd`.
+- **Cloud-E2E (23.09.2026):** `npm run e2e:cloud` erfolgreich — alle 13 Vote/View-Checks + Pricing-Checks + Inventory-Proof bestanden.
+
+**Nicht veraendert (bewusst):** Payment-Gate bleibt deaktiviert (simuliert, kein Echtgeld). 24h-Expiry wird per Backdate simuliert (kein echtes Warten); der nativ-geraetebezogene Teil von P3 (zwei echte Geraete, App-Neustart) bleibt Teil von P5.
+
 ## Checkpoint: E2E um Pricing-Logik erweitert + Cloud-Lauf gruen - 23.09.2026
 
 **Ziel des Arbeitspakets:** Die Edge Function `one-shot-e2e` um die neue Pricing-Logik erweitern (genehmigter Plan, Schritt 5 vom 22.09.) und den Cloud-E2E erfolgreich durchlaufen lassen.

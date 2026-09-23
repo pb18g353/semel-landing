@@ -125,6 +125,26 @@ if (body.market?.pricing?.fee !== 10) fail(`Market fee was not 10 (got ${body.ma
 if (body.market?.pricing?.sellerNet !== 90) fail(`Market seller_net was not 90 (got ${body.market?.pricing?.sellerNet}).`);
 if (body.market?.pricing?.simulated !== true) fail('Market trade was not marked simulated.');
 if (body.market?.interestOnlyNotBuyable !== true) fail('Interest-only listing was not blocked as expected.');
+const engagement = body.engagement;
+if (!engagement) fail('Response is missing the engagement proof.');
+const engagementChecks = [
+  ['galleryLoadNoView', 'Gallery load must not count a view'],
+  ['singleView', 'Detail opening must count exactly one view'],
+  ['repeatViewIdempotent', 'Repeated view must be idempotent'],
+  ['selfViewNoEffect', 'Self-view must have no counter effect'],
+  ['singleVote', 'User must vote exactly once'],
+  ['repeatVoteIdempotent', 'Repeated vote must be idempotent'],
+  ['selfVoteBlocked', 'Self-vote must be blocked'],
+  ['anonVoteBlocked', 'Anonymous vote must be blocked'],
+  ['viewsDontReorder', 'Views must not reorder the Top 100'],
+  ['expiredEngageBlocked', 'Expired photo must reject new engagement'],
+  ['expiredHiddenFromGallery', 'Expired photo must leave the public gallery'],
+  ['expiredVisibleInMyShot', 'Expired photo must stay in owner My Shot'],
+  ['concurrentVotesCounted', 'Concurrent votes must each be counted'],
+];
+for (const [key, label] of engagementChecks) {
+  if (engagement[key] !== true) fail(`${label} (engagement.${key} !== true).`);
+}
 if (body.business?.listBlocked !== true) fail('Business listing was not blocked as expected.');
 
 console.log('[e2e:cloud] Inventory proof passed: queue and storage are back to baseline.');

@@ -2,7 +2,7 @@
 
 <!-- markdownlint-disable MD013 -->
 
-Stand: 22.09.2026
+Stand: 23.09.2026
 
 ## Zielbild fuer die naechste Etappe
 
@@ -48,13 +48,15 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 
 ## Prioritaet 3 - Votes und Views mit echten Konten testen
 
-- [ ] Mit Nutzer A ein sichtbares Testfoto erstellen und mit Nutzer B dessen Detailansicht oeffnen.
-- [ ] Bestaetigen: Das Laden von Live/Gallery/Top 100 zaehlt keinen View; erst bewusstes Oeffnen der Detailansicht zaehlt genau einen View pro verifiziertem Konto.
-- [ ] Bestaetigen: Wiederholtes Oeffnen durch Nutzer B erhoeht den View-Zaehler nicht erneut; Eigenaufrufe bleiben ohne Zaehlerwirkung.
-- [ ] Bestaetigen: Nutzer B kann genau einmal voten; erneutes Voten ist idempotent, Eigenvote ist gesperrt und anonyme Nutzer koennen nicht voten.
-- [ ] Bestaetigen: Top 100 wird ausschliesslich nach Votes sortiert. Views bleiben sichtbar, veraendern die Rangfolge aber nicht.
-- [ ] Ablauf pruefen: Nach 24 Stunden kein neuer Vote/View fuer Fremde, Foto verschwindet aus der oeffentlichen Gallery und bleibt fuer den Eigentuemer unter My Shot sichtbar.
-- [ ] Zaehler nach Detailaktion ohne App-Neustart aktualisieren und Verhalten bei zwei fast gleichzeitigen Geraeteaktionen pruefen.
+- [x] Mit Nutzer A ein sichtbares Testfoto erstellen und mit Nutzer B dessen Detailansicht oeffnen (23.09.2026, Cloud-E2E: p1 veroeffentlicht, p3 oeffnet Detailansicht).
+- [x] Bestaetigen: Das Laden von Live/Gallery/Top 100 zaehlt keinen View; erst bewusstes Oeffnen der Detailansicht zaehlt genau einen View pro verifiziertem Konto (23.09.2026, Cloud-E2E).
+- [x] Bestaetigen: Wiederholtes Oeffnen durch Nutzer B erhoeht den View-Zaehler nicht erneut; Eigenaufrufe bleiben ohne Zaehlerwirkung (23.09.2026, Cloud-E2E).
+- [x] Bestaetigen: Nutzer B kann genau einmal voten; erneutes Voten ist idempotent, Eigenvote ist gesperrt und anonyme Nutzer koennen nicht voten (23.09.2026, Cloud-E2E).
+- [x] Bestaetigen: Top 100 wird ausschliesslich nach Votes sortiert. Views bleiben sichtbar, veraendern die Rangfolge aber nicht (23.09.2026, Cloud-E2E: photo2 mit 8 Views/0 Votes rangiert unter photo1 mit 1 Vote).
+- [x] Ablauf pruefen: Nach 24 Stunden kein neuer Vote/View fuer Fremde, Foto verschwindet aus der oeffentlichen Gallery und bleibt fuer den Eigentuemer unter My Shot sichtbar (23.09.2026, Cloud-E2E via Backdate-Simulation von `visible_until`).
+- [x] Zaehler nach Detailaktion ohne App-Neustart aktualisieren und Verhalten bei zwei fast gleichzeitigen Geraeteaktionen pruefen (23.09.2026, Cloud-E2E: zwei parallele Votes werden beide genau einmal gezahlt).
+
+**P3-Status (23.09.2026): ABGESCHLOSSEN (serverseitig, Cloud-E2E).** Alle 7 Punkte sind als 13 Verifikationen in der Edge Function `one-shot-e2e` automatisiert und der Cloud-Lauf (`npm run e2e:cloud`) ist gruen. Offen (Teil von P5): nativer Abgleich auf zwei echten Android-Geraeten (Detail-oeffnung feuert den View, App-Neustart, Offline).
 
 ## Prioritaet 4 - Market ohne Bank testbar machen
 
@@ -97,9 +99,9 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 
 ## Empfohlene Reihenfolge (Stand 17.09.2026)
 
-1. Geschuetzten Cloud-E2E-Testmodus und reproduzierbare Fixtures planen/implementieren (P0).
-2. Vote/View-E2E durchfuehren und gefundene UI-/Refreshfehler beheben (P3).
-3. Banklose Market-Simulation implementieren und alle Handelsregeln Ende-zu-Ende testen (P4) — Kern erledigt (18.09.2026); offen: E2E-Erweiterung und Konkurrenzfaelle.
+1. Geschuetzten Cloud-E2E-Testmodus und reproduzierbare Fixtures planen/implementieren (P0) — erledigt (18.09.2026).
+2. Vote/View-E2E durchfuehren und gefundene UI-/Refreshfehler beheben (P3) — erledigt (23.09.2026, Cloud-Lauf gruen).
+3. Banklose Market-Simulation implementieren und alle Handelsregeln Ende-zu-Ende testen (P4) — Kern + E2E-Pricing erledigt (23.09.2026); offen: Konkurrenzfaelle (Lasttest) und Echtgeld-Entscheidung.
 4. Vollstaendigen Queue-/Push-/Upload-Ablauf abnehmen (P5).
 5. SMS-Anbieter konfigurieren und echten OTP-Login mit zwei Geraeten testen (P2) — bewusst erst am Schluss, wenn die App grundsaetzlich fertig ist (Nutzerentscheid 17.09.2026).
 6. Sicherheit, Betrieb und Launch (P6).

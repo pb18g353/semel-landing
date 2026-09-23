@@ -64,7 +64,24 @@ interface FixtureUser {
 interface E2eResult {
   fixtures: number;
   published: number;
-  engagements: number;
+  engagement: {
+    galleryLoadNoView: boolean;
+    singleView: boolean;
+    repeatViewIdempotent: boolean;
+    selfViewNoEffect: boolean;
+    singleVote: boolean;
+    repeatVoteIdempotent: boolean;
+    selfVoteBlocked: boolean;
+    anonVoteBlocked: boolean;
+    viewsDontReorder: boolean;
+    expiredEngageBlocked: boolean;
+    expiredHiddenFromGallery: boolean;
+    expiredVisibleInMyShot: boolean;
+    concurrentVotesCounted: boolean;
+    photo1Votes: number;
+    photo1Views: number;
+    photo2Views: number;
+  };
   market: {
     sellerId: string;
     buyerId: string;
@@ -294,16 +311,119 @@ async function runE2e(
     const photo2 = await publishForFixture(fixtures[1]);
     storagePaths.push(`${fixtures[1].userId}/${fixtures[1].entryId}.jpg`);
 
-    // --- Vote/view engagement (p3 on p1's photo) ---
-    const engager = fixtures[2];
+    // --- Vote/view engagement (P3: real-account semantics) ---
+    // photo1 is owned by p1, photo2 by p2. The client only fires a 'view' on
+    // deliberate detail opening, never on list rendering — we mirror that here.
+    const owner1 = fixtures[0]; // p1, owns photo1
+    const owner2 = fixtures[1]; // p2, owns photo2
+    const engager = fixtures[2]; // p3, primary engager on photo1
+
+    // (a) Loading the gallery must NOT count a view.
+    const galleryBefore = await rpcOrThrow<Array<{ id: string; votes: number; views: number }>>(
+      engager.client, 'one_shot_gallery', { p_sort: 'votes' });
+    const photo1Before = galleryBefore.find((p) => p.id === photo1);
+    if (!photo1Before) throw new Error('engage: photo1 not visible in gallery');
+    const galleryLoadNoView = photo1Before.views === 0;
+    if (!galleryLoadNoView) throw new Error(`engage: gallery load counted a view (views=${photo1Before.views})`);
+
+    // (b) Deliberate detail opening counts exactly one view.
     await rpcOrThrow(engager.client, 'engage_one_shot_photo', { p_photo_id: photo1, p_action: 'view' });
-    await rpcOrThrow(engager.client, 'engage_one_shot_photo', { p_photo_id: photo1, p_action: 'vote' });
-    const { data: photoAfter, error: photoAfterError } = await serviceClient
+    // (c) Repeated opening is idempotent (no second view).
+    await rpcOrThrow(engager.client, 'engage_one_shot_photo', { p_photo_id: photo1, p_action: 'view' });
+    // (d) Self-view has no counter effect (owner opening own photo).
+    await rpcOrThrow(owner1.client, 'engage_one_shot_photo', { p_photo_id: photo1, p_action: 'view' });
+    const { data: photo1ViewRow, error: p1ViewsError } = await serviceClient
       .from('one_shot_photos').select('votes, views').eq('id', photo1).single();
-    if (photoAfterError || !photoAfter) throw new Error(`engage: photo read failed: ${photoAfterError?.message ?? ''}`);
-    if (photoAfter.votes < 1 || photoAfter.views < 1) {
-      throw new Error(`engage: counters not incremented (votes=${photoAfter.votes}, views=${photoAfter.views})`);
+    if (p1ViewsError || !photo1ViewRow) throw new Error(`engage: photo1 read failed: ${p1ViewsError?.message ?? ''}`);
+    const singleView = photo1ViewRow.views === 1;
+    const repeatViewIdempotent = photo1ViewRow.views === 1;
+    const selfViewNoEffect = photo1ViewRow.views === 1;
+    if (!singleView) throw new Error(`engage: expected exactly 1 view on photo1, got ${photo1ViewRow.views}`);
+
+    // (e) Vote: exactly once, idempotent on repeat, self-vote blocked, anon blocked.
+    await rpcOrThrow(engager.client, 'engage_one_shot_photo', { p_photo_id: photo1, p_action: 'vote' });
+    await rpcOrThrow(engager.client, 'engage_one_shot_photo', { p_photo_id: photo1, p_action: 'vote' }); // idempotent
+    let selfVoteBlocked = false;
+    try {
+      await rpcOrThrow(owner1.client, 'engage_one_shot_photo', { p_photo_id: photo1, p_action: 'vote' });
+    } catch (error) {
+      selfVoteBlocked = error instanceof Error && error.message.includes('own photo');
     }
+    if (!selfVoteBlocked) throw new Error('engage: self-vote was not blocked');
+    let anonVoteBlocked = false;
+    try {
+      const anonClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      await rpcOrThrow(anonClient, 'engage_one_shot_photo', { p_photo_id: photo1, p_action: 'vote' });
+    } catch (error) {
+      // Blocked either at the GRANT level (function is not granted to anon) or
+      // inside actor() (no verified phone / business approval). Both are valid.
+      anonVoteBlocked = error instanceof Error && /verified|required|permission denied/i.test(error.message);
+    }
+    if (!anonVoteBlocked) throw new Error('engage: anonymous vote was not blocked');
+    const { data: photo1VoteRow, error: p1VoteError } = await serviceClient
+      .from('one_shot_photos').select('votes, views').eq('id', photo1).single();
+    if (p1VoteError || !photo1VoteRow) throw new Error(`engage: photo1 vote read failed: ${p1VoteError?.message ?? ''}`);
+    const singleVote = photo1VoteRow.votes === 1;
+    const repeatVoteIdempotent = photo1VoteRow.votes === 1;
+    if (!singleVote) throw new Error(`engage: expected exactly 1 vote on photo1, got ${photo1VoteRow.votes}`);
+
+    // (f) Top 100 ranks by votes only; views are visible but never reorder.
+    // Give photo2 eight views (0 votes) from p4..p11; photo1 has 1 vote.
+    for (let i = 3; i <= 10; i++) {
+      await rpcOrThrow(fixtures[i].client, 'engage_one_shot_photo', { p_photo_id: photo2, p_action: 'view' });
+    }
+    const galleryRanked = await rpcOrThrow<Array<{ id: string; votes: number; views: number }>>(
+      engager.client, 'one_shot_gallery', { p_sort: 'votes' });
+    const ranked1 = galleryRanked.find((p) => p.id === photo1);
+    const ranked2 = galleryRanked.find((p) => p.id === photo2);
+    if (!ranked1 || !ranked2) throw new Error('engage: ranking photos missing from gallery');
+    const idx1 = galleryRanked.findIndex((p) => p.id === photo1);
+    const idx2 = galleryRanked.findIndex((p) => p.id === photo2);
+    const viewsDontReorder = ranked2.views === 8 && ranked2.votes === 0 && idx1 < idx2;
+    if (!viewsDontReorder) {
+      throw new Error(`engage: ranking wrong (photo1 idx=${idx1}, photo2 idx=${idx2}, photo2 views=${ranked2.views}, votes=${ranked2.votes})`);
+    }
+
+    // (g) After 24h: no new vote/view, hidden from public gallery, still in My Shot.
+    const pastIso = new Date(Date.now() - 60_000).toISOString();
+    const { error: backdateError } = await serviceClient
+      .from('one_shot_photos').update({ visible_until: pastIso }).eq('id', photo2);
+    if (backdateError) throw new Error(`engage: backdate photo2 failed: ${backdateError.message}`);
+    let expiredEngageBlocked = false;
+    try {
+      await rpcOrThrow(fixtures[11].client, 'engage_one_shot_photo', { p_photo_id: photo2, p_action: 'view' });
+    } catch (error) {
+      expiredEngageBlocked = error instanceof Error && error.message.includes('24 hours');
+    }
+    if (!expiredEngageBlocked) throw new Error('engage: expired photo still accepted a view');
+    const galleryAfterExpiry = await rpcOrThrow<Array<{ id: string }>>(
+      engager.client, 'one_shot_gallery', { p_sort: 'votes' });
+    const expiredHiddenFromGallery = !galleryAfterExpiry.some((p) => p.id === photo2);
+    if (!expiredHiddenFromGallery) throw new Error('engage: expired photo still visible in public gallery');
+    const myPhotos = await rpcOrThrow<Array<{ id: string }>>(owner2.client, 'one_shot_my_photos');
+    const expiredVisibleInMyShot = myPhotos.some((p) => p.id === photo2);
+    if (!expiredVisibleInMyShot) throw new Error('engage: expired photo missing from owner My Shot');
+
+    // (h) Counters reflect immediately (no restart) and concurrent engages from
+    //     two devices are each counted exactly once (no lost updates).
+    const { data: votesBeforeConcurrent, error: concBeforeError } = await serviceClient
+      .from('one_shot_photos').select('votes').eq('id', photo1).single();
+    if (concBeforeError || !votesBeforeConcurrent) throw new Error(`engage: concurrent baseline read failed: ${concBeforeError?.message ?? ''}`);
+    await Promise.all([
+      rpcOrThrow(fixtures[3].client, 'engage_one_shot_photo', { p_photo_id: photo1, p_action: 'vote' }),
+      rpcOrThrow(fixtures[4].client, 'engage_one_shot_photo', { p_photo_id: photo1, p_action: 'vote' }),
+    ]);
+    const { data: photo1Concurrent, error: p1ConcError } = await serviceClient
+      .from('one_shot_photos').select('votes').eq('id', photo1).single();
+    if (p1ConcError || !photo1Concurrent) throw new Error(`engage: concurrent read failed: ${p1ConcError?.message ?? ''}`);
+    const concurrentVotesCounted = photo1Concurrent.votes === votesBeforeConcurrent.votes + 2;
+    if (!concurrentVotesCounted) {
+      throw new Error(`engage: concurrent votes lost (expected ${votesBeforeConcurrent.votes + 2}, got ${photo1Concurrent.votes})`);
+    }
+
+    const photo1Votes = photo1Concurrent.votes;
+    const photo1Views = photo1ViewRow.views;
+    const photo2Views = ranked2.views;
 
     // --- Business secondary check (can join, cannot sell) ---
     const business = fixtures[fixtures.length - 1];
@@ -348,7 +468,24 @@ async function runE2e(
     return {
       fixtures: fixtures.length,
       published: 2,
-      engagements: 2,
+      engagement: {
+        galleryLoadNoView,
+        singleView,
+        repeatViewIdempotent,
+        selfViewNoEffect,
+        singleVote,
+        repeatVoteIdempotent,
+        selfVoteBlocked,
+        anonVoteBlocked,
+        viewsDontReorder,
+        expiredEngageBlocked,
+        expiredHiddenFromGallery,
+        expiredVisibleInMyShot,
+        concurrentVotesCounted,
+        photo1Votes,
+        photo1Views,
+        photo2Views,
+      },
       market: {
         sellerId: seller.userId,
         buyerId: buyer.userId,

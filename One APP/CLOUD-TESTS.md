@@ -85,6 +85,12 @@ Der Runner (`scripts/e2e-cloud.mjs`) ist fail-closed: Er bricht ab, wenn eines d
   - **Positiv-Check:** p12 (Position 11) listet mit `p_price=100`; p13 (Position 12) kauft via `test_trade_one_shot_position`. Verifiziert: `fee=10.00` (10% von 100), `seller_net=90.00`, `currency='CHF'`, `simulated=true`, Settlement (`fulfilled_at` gesetzt).
   - `test_trade_enabled` wird im E2E-Fenster gesetzt und in `finally` wieder auf `false` gestellt (fail-closed).
 - p1 und p2 veroeffentlichen ein Foto (1x1-JPEG ueber Storage + `publish_one_shot`).
-- p3 gibt View + Vote auf das Foto von p1 ab; Zaehler werden geprueft.
+- **Vote/View mit echten Konten (P3, 23.09.2026):**
+  - Gallery-Load zaehlt **keinen** View (nur bewusstes Oeffnen der Detailansicht).
+  - Detail-oeffnung zaehlt genau **1 View** pro verifiziertem Konto; Wiederholung ist idempotent; Eigen-View hat keine Zaehlerwirkung.
+  - Vote genau **1x** pro Konto; Wiederholung idempotent; Eigen-Vote wird blockiert ("own photo"); anonyme Nutzer werden blockiert (GRANT-Ebene oder `actor()`).
+  - Top 100 wird ausschliesslich nach **Votes** sortiert: photo2 erhaelt 8 Views (0 Votes) von p4..p11 und rangiert trotzdem unter photo1 (1 Vote) — Views sind sichtbar, veraendern die Rangfolge aber nicht.
+  - **24h-Expiry (Backdate-Simulation):** `visible_until` wird via service_role in die Vergangenheit gesetzt; danach wird kein neuer View/Vote mehr akzeptiert ("24 hours"), das Foto verschwindet aus der oeffentlichen Gallery und bleibt fuer den Eigentuemer unter My Shot sichtbar.
+  - Zaehler aktualisieren ohne App-Neustart; **zwei parallele Votes** (p4, p5) werden beide genau einmal gezahlt (kein Lost Update, `for update` + `on conflict do nothing` im RPC).
 - Business-Konto: kann beitreten, aber nicht verkaufen (wird blockiert).
 - Cleanup: DB-Rows (inkl. `phone_claims` ueber `e2e_cleanup`), Storage-Objekte und Auth-Konten; Inventory-Proof.
