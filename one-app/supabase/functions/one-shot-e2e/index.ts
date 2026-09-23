@@ -25,9 +25,10 @@ import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2';
 const jsonHeaders = { 'Content-Type': 'application/json' };
 const DEV_PROJECT_REF = 'evtqswcjkpleoianiztd';
 const E2E_WINDOW_MINUTES = 15;
-// 13 private fixtures: p1 becomes active on join, so p12 lands at waiting
+// 20 private fixtures: p1 becomes active on join, so p12 lands at waiting
 // position 11 (seller) and p13 at position 12 (buyer) — both > 10 (protected).
-const PRIVATE_FIXTURE_COUNT = 13;
+// p14..p20 are the P4 concurrency fixtures (sellers at 13..15, buyers behind them).
+const PRIVATE_FIXTURE_COUNT = 20;
 
 // Minimal valid 1x1 JPEG (well under the 10MB bucket limit, image/jpeg).
 const TINY_JPEG_BASE64 =
@@ -97,6 +98,17 @@ interface E2eResult {
       simulated: boolean;
     };
     interestOnlyNotBuyable: boolean;
+    concurrency: {
+      raceWinnerCounted: boolean;
+      raceLoserBlocked: boolean;
+      raceListingSold: boolean;
+      raceSingleAuthorization: boolean;
+      staleSettlementBlocked: boolean;
+      staleListingStillOpen: boolean;
+      retryAfterDropBlocked: boolean;
+      retryNoSecondAuthorization: boolean;
+      idempotentFulfillNoOp: boolean;
+    };
   };
   business: { userId: string; kind: string; listBlocked: boolean };
   inventory: {
@@ -305,6 +317,128 @@ async function runE2e(
       throw new Error(`market: settlement not recorded (${settledError?.message ?? 'null fulfilled_at'})`);
     }
 
+    // --- Market concurrency (P4: race, stale settlement, retry, idempotency) ---
+    // p14..p20 are all waiting positions > 10 (protected) and every buyer stands
+    // behind its seller, so all guardrails hold. The race is serialized by the
+    // `for update` row locks in test_trade_one_shot_position + the advisory lock
+    // in swap_positions; exactly one buyer may win.
+    const raceSeller = fixtures[13]; // p14 -> waiting position 13
+    const raceWinner = fixtures[14]; // p15 -> waiting position 14
+    const raceLoser = fixtures[15]; // p16 -> waiting position 15
+    const staleSeller = fixtures[16]; // p17 -> waiting position 16
+    const staleBuyer = fixtures[17]; // p18 -> waiting position 17
+    const retrySeller = fixtures[18]; // p19 -> waiting position 18
+    const retryBuyer = fixtures[19]; // p20 -> waiting position 19
+    for (const f of [raceSeller, raceWinner, raceLoser, staleSeller, staleBuyer, retrySeller, retryBuyer]) {
+      if (!f.entryId) throw new Error('concurrency: fixture entry missing');
+    }
+
+    // (1) Two buyers race for the same listing: exactly one wins.
+    const raceListingId = await rpcOrThrow<string>(raceSeller.client, 'list_one_shot_position', { p_price: 50 });
+    const raceResults = await Promise.allSettled([
+      rpcOrThrow<{ authorization_id: string }>(raceWinner.client, 'test_trade_one_shot_position', { p_listing_id: raceListingId }),
+      rpcOrThrow<{ authorization_id: string }>(raceLoser.client, 'test_trade_one_shot_position', { p_listing_id: raceListingId }),
+    ]);
+    const raceWins = raceResults.filter((r) => r.status === 'fulfilled');
+    const raceLosses = raceResults.filter((r) => r.status === 'rejected');
+    const raceWinnerCounted = raceWins.length === 1 && raceLosses.length === 1;
+    if (!raceWinnerCounted) {
+      throw new Error(`concurrency: race must yield exactly 1 winner, got ${raceWins.length} wins / ${raceLosses.length} losses`);
+    }
+    const raceLoserBlocked = raceLosses.every(
+      (r) => r.reason instanceof Error && /no longer available|no longer waiting|standing behind|waiting position/i.test(r.reason.message));
+    if (!raceLoserBlocked) {
+      const msg = raceLosses[0].reason instanceof Error ? raceLosses[0].reason.message : String(raceLosses[0].reason);
+      throw new Error(`concurrency: race loser was not blocked as expected (${msg})`);
+    }
+    const { data: raceListing, error: raceListingError } = await serviceClient
+      .from('one_shot_listings').select('status').eq('id', raceListingId).single();
+    if (raceListingError || !raceListing) throw new Error(`concurrency: race listing read failed: ${raceListingError?.message ?? ''}`);
+    const raceListingSold = raceListing.status === 'sold';
+    if (!raceListingSold) throw new Error(`concurrency: race listing not sold (status=${raceListing.status})`);
+    const { count: raceAuthCount, error: raceAuthError } = await serviceClient
+      .from('one_shot_trade_authorizations').select('*', { count: 'exact', head: true })
+      .eq('listing_id', raceListingId);
+    if (raceAuthError) throw new Error(`concurrency: race authorization count failed: ${raceAuthError.message}`);
+    const raceSingleAuthorization = (raceAuthCount ?? 0) === 1;
+    if (!raceSingleAuthorization) {
+      throw new Error(`concurrency: race created ${raceAuthCount} authorizations, expected exactly 1`);
+    }
+
+    // (2) Position change during confirmation: a stale authorization (recorded
+    //     seller_ticket no longer matches the seller's current ticket) must be
+    //     rejected by swap_positions' re-validation — no settlement, listing open.
+    const staleListingId = await rpcOrThrow<string>(staleSeller.client, 'list_one_shot_position', { p_price: 50 });
+    const { data: staleSellerEntry, error: staleSellerEntryError } = await serviceClient
+      .from('one_shot_entries').select('id, ticket').eq('user_id', staleSeller.userId).single();
+    if (staleSellerEntryError || !staleSellerEntry) throw new Error(`concurrency: stale seller entry read failed: ${staleSellerEntryError?.message ?? ''}`);
+    const { data: staleBuyerEntry, error: staleBuyerEntryError } = await serviceClient
+      .from('one_shot_entries').select('id, ticket').eq('user_id', staleBuyer.userId).single();
+    if (staleBuyerEntryError || !staleBuyerEntry) throw new Error(`concurrency: stale buyer entry read failed: ${staleBuyerEntryError?.message ?? ''}`);
+    const { data: staleAuth, error: staleAuthError } = await serviceClient
+      .from('one_shot_trade_authorizations')
+      .insert({
+        listing_id: staleListingId,
+        buyer_id: staleBuyer.userId,
+        buyer_entry_id: staleBuyerEntry.id,
+        seller_ticket: staleSellerEntry.ticket + 1, // stale: seller "moved" after verification
+        buyer_ticket: staleBuyerEntry.ticket,
+        provider_reference: `sim-stale-${crypto.randomUUID()}`,
+        verified_at: new Date().toISOString(),
+      })
+      .select('id')
+      .single();
+    if (staleAuthError || !staleAuth) throw new Error(`concurrency: stale authorization insert failed: ${staleAuthError?.message ?? ''}`);
+    let staleSettlementBlocked = false;
+    try {
+      await rpcOrThrow(serviceClient, 'e2e_fulfill_one_shot_trade', { p_authorization_id: staleAuth.id });
+    } catch (error) {
+      staleSettlementBlocked = error instanceof Error && error.message.includes('changed; settlement must not proceed');
+    }
+    if (!staleSettlementBlocked) throw new Error('concurrency: stale settlement was not blocked');
+    const { data: staleListingAfter, error: staleListingAfterError } = await serviceClient
+      .from('one_shot_listings').select('status').eq('id', staleListingId).single();
+    if (staleListingAfterError || !staleListingAfter) throw new Error(`concurrency: stale listing read failed: ${staleListingAfterError?.message ?? ''}`);
+    const staleListingStillOpen = staleListingAfter.status === 'open';
+    if (!staleListingStillOpen) throw new Error(`concurrency: stale listing was modified (status=${staleListingAfter.status})`);
+
+    // (3) Retry after network drop: the buyer's second attempt on the already
+    //     sold listing must be blocked (no double settlement, no 2nd auth row).
+    const retryListingId = await rpcOrThrow<string>(retrySeller.client, 'list_one_shot_position', { p_price: 50 });
+    const firstTrade = await rpcOrThrow<{ authorization_id: string }>(
+      retryBuyer.client, 'test_trade_one_shot_position', { p_listing_id: retryListingId });
+    let retryAfterDropBlocked = false;
+    try {
+      await rpcOrThrow(retryBuyer.client, 'test_trade_one_shot_position', { p_listing_id: retryListingId });
+    } catch (error) {
+      retryAfterDropBlocked = error instanceof Error && error.message.includes('no longer available');
+    }
+    if (!retryAfterDropBlocked) throw new Error('concurrency: retry after drop was not blocked');
+    const { count: retryAuthCount, error: retryAuthError } = await serviceClient
+      .from('one_shot_trade_authorizations').select('*', { count: 'exact', head: true })
+      .eq('listing_id', retryListingId);
+    if (retryAuthError) throw new Error(`concurrency: retry authorization count failed: ${retryAuthError.message}`);
+    const retryNoSecondAuthorization = (retryAuthCount ?? 0) === 1;
+    if (!retryNoSecondAuthorization) {
+      throw new Error(`concurrency: retry created ${retryAuthCount} authorizations, expected exactly 1`);
+    }
+
+    // (4) Idempotent settlement: re-fulfilling an already settled authorization
+    //     is a no-op (fulfilled_at guard) — no error, no state change.
+    const { data: beforeFulfill, error: beforeFulfillError } = await serviceClient
+      .from('one_shot_trade_authorizations').select('fulfilled_at').eq('id', firstTrade.authorization_id).single();
+    if (beforeFulfillError || !beforeFulfill?.fulfilled_at) {
+      throw new Error(`concurrency: pre-fulfill read failed (${beforeFulfillError?.message ?? 'null fulfilled_at'})`);
+    }
+    await rpcOrThrow(serviceClient, 'e2e_fulfill_one_shot_trade', { p_authorization_id: firstTrade.authorization_id });
+    const { data: afterFulfill, error: afterFulfillError } = await serviceClient
+      .from('one_shot_trade_authorizations').select('fulfilled_at').eq('id', firstTrade.authorization_id).single();
+    if (afterFulfillError || !afterFulfill) throw new Error(`concurrency: post-fulfill read failed: ${afterFulfillError?.message ?? ''}`);
+    const idempotentFulfillNoOp = afterFulfill.fulfilled_at === beforeFulfill.fulfilled_at;
+    if (!idempotentFulfillNoOp) {
+      throw new Error(`concurrency: re-fulfill changed state (${beforeFulfill.fulfilled_at} -> ${afterFulfill.fulfilled_at})`);
+    }
+
     // --- Photo publishing (p1, p2) ---
     const photo1 = await publishForFixture(fixtures[0]);
     storagePaths.push(`${fixtures[0].userId}/${fixtures[0].entryId}.jpg`);
@@ -501,6 +635,17 @@ async function runE2e(
           simulated: trade.simulated,
         },
         interestOnlyNotBuyable,
+        concurrency: {
+          raceWinnerCounted,
+          raceLoserBlocked,
+          raceListingSold,
+          raceSingleAuthorization,
+          staleSettlementBlocked,
+          staleListingStillOpen,
+          retryAfterDropBlocked,
+          retryNoSecondAuthorization,
+          idempotentFulfillNoOp,
+        },
       },
       business: { userId: business.userId, kind: bizState.account?.kind ?? 'unknown', listBlocked },
       inventory: {

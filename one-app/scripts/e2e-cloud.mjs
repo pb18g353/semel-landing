@@ -145,6 +145,22 @@ const engagementChecks = [
 for (const [key, label] of engagementChecks) {
   if (engagement[key] !== true) fail(`${label} (engagement.${key} !== true).`);
 }
+const concurrency = body.market?.concurrency;
+if (!concurrency) fail('Response is missing the market concurrency proof.');
+const concurrencyChecks = [
+  ['raceWinnerCounted', 'Race must yield exactly one winner'],
+  ['raceLoserBlocked', 'Race loser must be blocked'],
+  ['raceListingSold', 'Race listing must end sold'],
+  ['raceSingleAuthorization', 'Race must create exactly one authorization'],
+  ['staleSettlementBlocked', 'Stale settlement must be blocked'],
+  ['staleListingStillOpen', 'Stale listing must remain open'],
+  ['retryAfterDropBlocked', 'Retry after drop must be blocked'],
+  ['retryNoSecondAuthorization', 'Retry must not create a second authorization'],
+  ['idempotentFulfillNoOp', 'Re-fulfilling a settled trade must be a no-op'],
+];
+for (const [key, label] of concurrencyChecks) {
+  if (concurrency[key] !== true) fail(`${label} (market.concurrency.${key} !== true).`);
+}
 if (body.business?.listBlocked !== true) fail('Business listing was not blocked as expected.');
 
 console.log('[e2e:cloud] Inventory proof passed: queue and storage are back to baseline.');

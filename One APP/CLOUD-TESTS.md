@@ -84,6 +84,11 @@ Der Runner (`scripts/e2e-cloud.mjs`) ist fail-closed: Er bricht ab, wenn eines d
   - **Negativ-Check:** p12 listet ohne Preis (Interest-only); p13 versucht zu kaufen → wird blockiert ("no price"). Listing wird danach storniert.
   - **Positiv-Check:** p12 (Position 11) listet mit `p_price=100`; p13 (Position 12) kauft via `test_trade_one_shot_position`. Verifiziert: `fee=10.00` (10% von 100), `seller_net=90.00`, `currency='CHF'`, `simulated=true`, Settlement (`fulfilled_at` gesetzt).
   - `test_trade_enabled` wird im E2E-Fenster gesetzt und in `finally` wieder auf `false` gestellt (fail-closed).
+  - **Konkurrenzfaelle (23.09.2026, 7 weitere Fixtures p14..p20, alle Positionen > 10):**
+    - **Zwei Kaeufer, ein Inserat:** p15 und p16 kaufen parallel dasselbe Listing von p14 → genau 1 Gewinner, Verlierer wird blockiert (Listing `sold` / Position nicht mehr `waiting`), Listing endet `sold`, genau 1 Authorization-Row. Serialisierung ueber Advisory Lock `71024,1` (in `actor()` und `swap_positions`) + `for update`-Row-Locks.
+    - **Positionsaenderung waehrend Bestaetigung:** Stale Authorization (manuell via service_role mit falschem `seller_ticket` erzeugt) → `swap_positions`-Re-Validierung blockiert das Settlement ("changed; settlement must not proceed"), Listing bleibt `open`, keine Positionsaeenderung.
+    - **Wiederholung nach Netzabbruch:** p20 kauft p19s Listing erfolgreich, Retry auf dasselbe (bereits `sold`) Listing wird blockiert ("no longer available"), keine zweite Authorization-Row (kein Double-Settlement).
+    - **Idempotentes Settlement:** Erneutes `e2e_fulfill_one_shot_trade` auf eine bereits erfuellte Authorization ist ein No-Op (`fulfilled_at`-Guard), `fulfilled_at` bleibt unveraendert.
 - p1 und p2 veroeffentlichen ein Foto (1x1-JPEG ueber Storage + `publish_one_shot`).
 - **Vote/View mit echten Konten (P3, 23.09.2026):**
   - Gallery-Load zaehlt **keinen** View (nur bewusstes Oeffnen der Detailansicht).

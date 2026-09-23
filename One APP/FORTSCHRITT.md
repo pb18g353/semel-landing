@@ -1,5 +1,23 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: E2E um Market-Konkurrenzfaelle (P4) erweitert + Cloud-Lauf gruen - 23.09.2026
+
+**Ziel des Arbeitspakets:** Die letzten offenen P4-Punkte (Konkurrenzfaelle: zwei Kaeufer fuer dasselbe Inserat, Positionsaenderung waehrend Bestaetigung, Wiederholung nach Netzabbruch, idempotentes Settlement) als Teil der Cloud-E2E automatisieren.
+
+Fertig:
+- **E2E-Function** (`supabase/functions/one-shot-e2e/index.ts`): 7 weitere private Fixtures (p14..p20, alle wartende Positionen > 10, jeder Kaeufer hinter dem Verkaeufer) + neuer Konkurrenz-Block mit 4 Szenarien / 9 Verifikationen:
+  - **Race (zwei Kaeufer, ein Inserat):** p15 und p16 kaufen parallel via `Promise.allSettled` dasselbe Listing von p14 → genau 1 Gewinner, Verlierer blockiert, Listing `sold`, genau 1 Authorization. Serialisierung: Advisory Lock `71024,1` (in `one_shot_private.actor()` UND `swap_positions`) + `for update`-Row-Locks auf Listing/Seller/Buyer.
+  - **Stale Settlement (Positionsaenderung waehrend Bestaetigung):** manuell via service_role eine Authorization mit falschem `seller_ticket` (simuliert: Verkaeufer ist nach der Verifizierung nachgerueckt) → `swap_positions`-Re-Validierung (`seller.ticket <> trade.seller_ticket`) blockiert mit "changed; settlement must not proceed", Listing bleibt `open`, keine Positionsaeenderung.
+  - **Retry nach Netzabbruch:** p20 kauft p19s Listing erfolgreich; zweiter Versuch auf dasselbe (jetzt `sold`) Listing wird blockiert ("no longer available"), genau 1 Authorization-Row (kein Double-Settlement).
+  - **Idempotentes Settlement:** erneutes `e2e_fulfill_one_shot_trade` auf die erfuellte Authorization ist ein No-Op (`fulfilled_at`-Guard in `swap_positions`), Zeitstempel unveraendert.
+  - Return-Objekt erweitert um `market.concurrency` (9 Boolesche).
+- **Runner** (`scripts/e2e-cloud.mjs`): 9 neue fail-closed-Konkurrenz-Verifikationen.
+- **Tests:** `npm run test:all` = **63 Unit + 8 DB-Vertraege + typecheck gruen**.
+- **Deploy:** `one-shot-e2e` via `supabase functions deploy --project-ref evtqswcjkpleoianiztd`.
+- **Cloud-E2E (23.09.2026):** `npm run e2e:cloud` erfolgreich — alle 9 Konkurrenz-Checks + 13 Vote/View-Checks + Pricing-Checks + Inventory-Proof bestanden.
+
+**Nicht veraendert (bewusst):** Payment-Gate bleibt deaktiviert (simuliert, kein Echtgeld). Die Stale-Settlement-Simulation erzeugt die Authorization manuell via service_role (nur waehrend des E2E-Fensters moeglich), weil ein echter "Positionsrutsch" zwischen Verifizierung und Settlement in der simulierten Pfade nicht ohne Race-Waiting reproduzierbar ist — die geprüfte Guard-Logik (`swap_positions`-Re-Validierung) ist identisch zum Produktionspfad.
+
 ## Checkpoint: E2E um Vote/View-Checks (P3) erweitert + Cloud-Lauf gruen - 23.09.2026
 
 **Ziel des Arbeitspakets:** Prioritaet 3 (Votes und Views mit echten Konten testen) als Teil der Cloud-E2E automatisieren — die Edge Function `one-shot-e2e` prueft jetzt die komplette Vote/View-Semantik mit den 13 Fixture-Konten gegen die Cloud.
