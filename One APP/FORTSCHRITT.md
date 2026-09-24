@@ -1,5 +1,23 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: EAS-Preview-Build erfolgreich - eigenstaendige APK installiert (P5) - 24.09.2026
+
+**Ziel des Arbeitspakets:** Eigenstaendige APK mit eingebettetem JS-Bundle per EAS-Preview-Build (Variante 2, Entscheidung 23.09.2026) bauen und auf dem Geraet installieren — App muss OHNE PC/Metro laufen.
+
+Fertig:
+- **EAS-Login:** `eas login` (Browser-Auth, Account `enaff`).
+- **EAS-Preview-Build:** `eas build -p android --profile preview --non-interactive` — Cloud-Build, ~8 min (Queue 5,7 min + Build 7,6 min). Build-URL: https://expo.dev/accounts/enaff/projects/one-app/builds/c0bb7166-3cac-4182-9f35-07b36736255c
+- **APK:** `one-app-preview-20260924.apk`, 118.539.606 Bytes (~113 MB), **SHA256 `02F29F9593C9CFEC2A333F876DAAC30F6FFB863ABDEB4E32075287479FD489CA`**. Lokal abgelegt unter `one-app/apk/` (gitignored). Integritaet lokal verifiziert: valide ZIP (1379 Eintraege), `index.android.bundle` (3,4 MB) eingebettet → eigenstaendig, kein Metro/PC noetig.
+- **Installation auf SM_S921B:** direkt vom EAS-Link im Handy-Browser (kein Kabel). Erster Versuch fehlgeschlagen ("App kann nicht installiert werden") — Ursache: Signatur-Konflikt (EAS-APK mit Expo-Server-Keystore signiert, alte Debug-App mit lokaler `debug.keystore`). Fix: alte Debug-App deinstallieren, dann Installation erfolgreich. **Konsequenz:** Ab jetzt ist auf dem Geraet die EAS-signierte Version installiert; spaetere lokale Debug-Builds brauchen vorher ein `adb uninstall com.enaff.oneapp` (oder umgekehrt).
+- **Doku:** `TODO.md` P5-Status aktualisiert; `.gitignore` um `/apk/` ergaenzt.
+
+**Nicht veraendert (bewusst):** Payment-Gate deaktiviert (simuliert), Launch-Gate 01.01.2027 00:01 Europe/Zurich, E2E-Fenster laeuft automatisch ab.
+
+**NAECHSTER SCHRITT:**
+1. App OHNE PC/Metro starten und die 9-Sektionen-Checkliste aus `P5-GERAETETEST.md` abarbeiten.
+2. Danach `npm run device-test:cleanup` (E2E-Fenster laeuft 120 min ab!), Doku, `npm run test:all`, Commit + Push.
+3. Offen: Zwei-Geraete-Ablauf, Timeout, Storage-HTTP-E2E, nummerierte APK + Hash auf zwei Geraetegroessen.
+
 ## Checkpoint: Sitzungsstopp - eigenstaendige Release-APK noetig (Debug-APK braucht Metro) - 23.09.2026
 
 **Ausloeser:** Nutzer-Rueckmeldung: "App funktioniert ohne Verbindung nicht. Ich benoetige eine APK-Datei." Die bisherige `app-debug.apk` ist ein **Dev-Client**: Er laedt den JS-Bundle zur Laufzeit von Metro (PC) und braucht dafuer USB + `adb reverse tcp:8081`. Ohne PC/Metro startet die App nicht — das ist beabsichtigtes Verhalten eines Dev-Client, kein Bug.
@@ -11,12 +29,12 @@
 
 **Abbruch:** Der Release-Build (`npx expo run:android --variant release` von `C:\o` mit JDK 17) wurde am 23.09.2026 gestartet und vom Nutzer gestoppt ("stopp, alles sauber ablegen"). Kein Code geaendert, Arbeitsbaum war sauber.
 
-**NAECHSTER SCHRITT (Wiederaufnahme):**
-1. Release-APK bauen: `$env:Path = "$env:Path;$env:LOCALAPPDATA\nodejs"; $env:JAVA_HOME = "$env:LOCALAPPDATA\jdk17\jdk-17.0.20.1+1"; $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"; Set-Location "C:\o"; npx expo run:android --variant release` (erster Release-Build laenger als Debug, R8/Minify aus).
-2. APK liegt danach unter `android/app/build/outputs/apk/release/app-release.apk` → auf dem Geraet installieren (gleiche Signatur → direkt drueber), SHA256 dokumentieren.
+**NAECHSTER SCHRITT (Wiederaufnahme, Entscheidung 23.09.2026: EAS-Preview-Build, Ausfuehrung 24.09.2026):**
+1. EAS-Preview-Build (Remote, Cloud): `eas build -p android --profile preview` — liefert eine eigenstaendige APK mit eingebettetem JS-Bundle (kein Metro/PC noetig). Braucht EAS-Login (`eas login`); Build-URL/QR-Code aus der EAS-Ausgabe dokumentieren.
+2. APK vom EAS-Download-Link holen, auf dem Geraet installieren, SHA256 dokumentieren.
 3. App OHNE PC/Metro starten und die 9-Sektionen-Checkliste aus `P5-GERAETETEST.md` abarbeiten.
 4. Danach `npm run device-test:cleanup` (E2E-Fenster laeuft 120 min ab!), Doku, `npm run test:all`, Commit + Push.
-- Alternative: EAS-Preview-Build (Remote, `eas build -p android --profile preview`) — liefert ebenfalls eine eigenstaendige APK, braucht aber EAS-Login/Cloud.
+- Fallback (nur wenn EAS nicht erreichbar): lokaler Release-Build `$env:Path = "$env:Path;$env:LOCALAPPDATA\nodejs"; $env:JAVA_HOME = "$env:LOCALAPPDATA\jdk17\jdk-17.0.20.1+1"; $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"; Set-Location "C:\o"; npx expo run:android --variant release` (Junction `C:\o` muss neu angelegt werden, existiert nicht mehr) → `android/app/build/outputs/apk/release/app-release.apk`.
 
 **Nicht veraendert (bewusst):** Payment-Gate deaktiviert (simuliert), Launch-Gate 01.01.2027 00:01 Europe/Zurich, E2E-Fenster laeuft automatisch ab.
 

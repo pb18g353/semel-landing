@@ -46,5 +46,8 @@ yarn-error.*
 /ios
 /android
 
+# lokale APK-Downloads (EAS-Builds, nicht versionieren)
+/apk/
+
 # Supabase CLI local state
 /supabase/.temp/
