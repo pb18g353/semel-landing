@@ -12,9 +12,11 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 
 **Entscheidung (21.09.2026):** Das bestehende Sponsor-MVP-Deck (`ONE-APP-SPONSOR-MVP.html/.pdf`) basiert auf dem alten regionalen Konzept (SPONSOR-MVP.md: regionale Queue, CHF 12/Min) und bleibt als solches archiviert. Das Pitch-Deck (`ONE-APP-ONE-SHOT-PITCH.html/.pdf`) ist bereits fuer die aktuelle ONE SHOT App und bleibt unveraendert. Neu benoetigt werden zwei Decks fuer die **aktuelle** App (weltweite Queue, 1 Person, 60 Sekunden, Start 01.01.2027 00:01):
 
-- [ ] **MVP-Deck (neu):** 8 Slides, 16:9, App-Look (weiss, #246BFD, DM Sans, abgerundete Karten). Inhalt: aktuelle ONE SHOT App — globale Queue, 60 Sekunden, Galerie 24h, Top 100, Market mit simuliertem Test-Trade, Launch 01.01.2027. Screenshots: bestehende `assets/oneshot-*.png` (helles, aktuelles Design).
-- [ ] **Sponsor-Deck (neu):** 8 Slides, gleicher Look. Sponsoring-Konzept fuer die aktuelle ONE SHOT App (Konzept morgen festlegen, z. B. Marken-Moment / gesponserter Slot in der globalen Queue — nicht das alte regionale Konzept).
-- [ ] Beide Decks im Browser verifizieren (1600x900), PDFs exportieren (Edge headless, Temp-Pfad ohne Leerzeichen + Move-Item), `canva-pitch/README.md` aktualisieren, commit + push.
+**Erledigt (22.09.2026):** Durch das Kombi-Deck `canva-pitch/ONE-APP-ONE-SHOT-DECK.html/.pdf` ersetzt (ganze App + beide Use-Cases + Geschaeftsmodell in einem Deck). Separate MVP-/Sponsor-Decks entfallen.
+
+- [x] ~~**MVP-Deck (neu):**~~ ersetzt durch Kombi-Deck. 8 Slides, 16:9, App-Look (weiss, #246BFD, DM Sans, abgerundete Karten). Inhalt: aktuelle ONE SHOT App — globale Queue, 60 Sekunden, Galerie 24h, Top 100, Market mit simuliertem Test-Trade, Launch 01.01.2027. Screenshots: bestehende `assets/oneshot-*.png` (helles, aktuelles Design).
+- [x] ~~**Sponsor-Deck (neu):**~~ ersetzt durch Kombi-Deck. 8 Slides, gleicher Look. Sponsoring-Konzept fuer die aktuelle ONE SHOT App (Konzept morgen festlegen, z. B. Marken-Moment / gesponserter Slot in der globalen Queue — nicht das alte regionale Konzept).
+- [x] Kombi-Deck im Browser verifiziert (1600x900), PDF exportiert, README aktualisiert. Urspruenglich: Beide Decks im Browser verifizieren (1600x900), PDFs exportieren (Edge headless, Temp-Pfad ohne Leerzeichen + Move-Item), `canva-pitch/README.md` aktualisieren, commit + push.
 
 ## Prioritaet 0 - Testbasis schaffen
 
@@ -89,7 +91,9 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 
 ## Prioritaet 6 - Sicherheit, Betrieb und Launch
 
-- [ ] Moderation vor oeffentlichem Launch definieren: Melden, Ausblenden, Betreiberpruefung, illegale Inhalte, Sperren und Einspruch.
+- [x] Moderation vor oeffentlichem Launch definiert und gebaut (28.09.2026, **Code fertig, noch NICHT deployed**): Melden (9 Gruende, 1x pro Konto/Foto, Rate Limit), Auto-Ausblenden ab 3 verschiedenen Meldungen bzw. sofort bei "Gefaehrdung Minderjaehriger", Pruefliste fuer Betreiber (`admin/moderation.html`), Entfernen mit Begruendung, Konto-Sperre (befristet/dauerhaft), Blockieren, Einspruch (bei Team: anderer Moderator entscheidet), automatischer Scan vor Veroeffentlichung (Sightengine, fail-open → Pruefliste), Audit-Log. Migration `20260928000000_one_shot_moderation.sql`, Edge Function `one-shot-scan`.
+- [ ] Moderation ausrollen: Migration pushen, `one-shot-scan` + `one-shot-e2e` deployen, Sightengine-Konto + Secrets, ersten Moderator eintragen, `npm run e2e:cloud` (28 Moderations-Checks).
+- [ ] Moderation rechtlich abrunden: Nutzungsbedingungen mit Liste verbotener Inhalte, oeffentliche Kontaktadresse fuer Meldungen ohne Konto (DSA Art. 16), Meldeweg an Behoerden (fedpol) fuer Missbrauchsdarstellungen, DPA mit Sightengine, spaeter Transparenzbericht aus dem Audit-Log.
 - [ ] Datenschutz und Retention festlegen: Loeschung von Bildern, Accounts, Telefonnummer-Bindungen, Votes/Views, Backups und signierten URLs; Datenschutzerklaerung und Nutzungsbedingungen erstellen.
 - [ ] Monitoring und Alarmierung fuer Queue-Cron, Push-Outbox, Edge Functions, Storage, SMS-Kosten und ungewoehnliche Vote/View-Aktivitaet einrichten.
 - [ ] Backup-/Restore-Prozess fuer Datenbank und Storage dokumentieren und mindestens einmal in einer getrennten Umgebung testen.

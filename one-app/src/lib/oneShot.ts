@@ -4,6 +4,21 @@ import i18n from '../i18n';
 import { supabase } from './supabase';
 import { registerForPushNotifications } from './notifications';
 
+export type OneShotReportReason =
+  | 'sexual' | 'minor_safety' | 'violence' | 'self_harm' | 'hate' | 'harassment' | 'illegal' | 'spam' | 'other';
+export const ONE_SHOT_REPORT_REASONS: readonly OneShotReportReason[] = [
+  'sexual', 'minor_safety', 'violence', 'self_harm', 'hate', 'harassment', 'illegal', 'spam', 'other',
+];
+export type OneShotDecisionStatus = 'pending' | 'granted' | 'denied';
+
+export type OneShotSuspension = {
+  id: string;
+  reason: OneShotReportReason;
+  created_at: string;
+  ends_at: string | null;
+  appeal_status: OneShotDecisionStatus | null;
+};
+
 export type OneShotAccount = {
   user_id: string;
   kind: 'private' | 'business';
@@ -11,6 +26,8 @@ export type OneShotAccount = {
   consumed: boolean;
   sold: boolean;
   bought: boolean;
+  suspended?: boolean;
+  suspension?: OneShotSuspension | null;
 };
 
 export type OneShotEntry = {
@@ -39,6 +56,18 @@ export type OneShotPhoto = {
   views: number;
   is_own: boolean;
   has_voted: boolean;
+  has_reported?: boolean;
+  moderation_status?: 'visible' | 'hidden' | 'removed';
+  moderation_reason?: OneShotReportReason | null;
+  appeal_status?: OneShotDecisionStatus | null;
+};
+
+export type OneShotBlock = { id: string; created_at: string };
+export type OneShotReportResult = { status: 'reported' | 'already_reported' };
+export type OneShotAppealResult = { id: string; status: OneShotDecisionStatus };
+export type OneShotScanResult = {
+  verdict: 'passed' | 'review' | 'blocked' | 'unavailable' | 'skipped';
+  reason: OneShotReportReason | null;
 };
 
 export type OneShotListing = {
@@ -78,13 +107,13 @@ export function canJoinOneShot(account: OneShotAccount | null): boolean {
   return !!account?.eligible && (account.kind === 'business' || !account.consumed);
 }
 
-async function withNetworkDeadline<T>(request: PromiseLike<T>): Promise<T> {
+async function withNetworkDeadline<T>(request: PromiseLike<T>, timeoutMs = 15_000): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
       request,
       new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => reject(new Error(i18n.t('errors.timeout'))), 15_000);
+        timer = setTimeout(() => reject(new Error(i18n.t('errors.timeout'))), timeoutMs);
       }),
     ]);
   } finally {
@@ -169,6 +198,31 @@ export const buyOneShotAdSlot = (listingId: string) =>
   rpc<OneShotTradeResult>('buy_one_shot_ad_slot', { p_listing_id: listingId });
 export const getOneShotAdBuyingEnabled = () => rpc<boolean>('one_shot_ad_buying_enabled');
 
+export function reportOneShotPhoto(photoId: string, reason: OneShotReportReason, details?: string) {
+  if (!ONE_SHOT_REPORT_REASONS.includes(reason)) throw new Error('Unsupported report reason');
+  return rpc<OneShotReportResult>('report_one_shot_photo', {
+    p_photo_id: photoId, p_reason: reason, p_details: details?.trim() || null,
+  });
+}
+export const blockOneShotAuthor = (photoId: string) => rpc<void>('block_one_shot_author', { p_photo_id: photoId });
+export const getOneShotBlocks = () => rpc<OneShotBlock[]>('one_shot_my_blocks');
+export const unblockOneShotUser = (blockId: string) => rpc<void>('unblock_one_shot_user', { p_block_id: blockId });
+export const appealOneShotPhoto = (photoId: string, statement: string) =>
+  rpc<OneShotAppealResult>('appeal_one_shot_photo', { p_photo_id: photoId, p_statement: statement.trim() });
+export const appealOneShotSuspension = (statement: string) =>
+  rpc<OneShotAppealResult>('appeal_one_shot_suspension', { p_statement: statement.trim() });
+
+export async function scanOneShotUpload(entryId: string, timeoutMs = 10_000): Promise<OneShotScanResult> {
+  const session = await restoreOneShotSession();
+  if (!session) return { verdict: 'unavailable', reason: null };
+  const { data, error } = await withNetworkDeadline(supabase.functions.invoke('one-shot-scan', {
+    body: { entryId },
+    headers: { Authorization: ['Bearer', session.access_token].join(' ') },
+  }), timeoutMs);
+  if (error || !data?.verdict) return { verdict: 'unavailable', reason: null };
+  return { verdict: data.verdict, reason: data.reason ?? null };
+}
+
 export async function joinOneShot(): Promise<{ notificationWarning: string | null }> {
   // State initializes the verified account before push-token registration.
   await getOneShotState();
@@ -204,7 +258,7 @@ export function publishOneShot(entryId: string): Promise<string> {
 }
 
 export class OneShotUploadError extends Error {
-  constructor(message: string, public readonly stage: 'prepare' | 'upload' | 'publish') {
+  constructor(message: string, public readonly stage: 'prepare' | 'upload' | 'blocked' | 'publish') {
     super(message);
     this.name = 'OneShotUploadError';
   }
@@ -244,6 +298,17 @@ export async function uploadAndPublishOneShot(
   } catch (error) {
     // A lost response may hide a successful upload; never delete or overwrite it.
     throw new OneShotUploadError(oneShotErrorMessage(error), 'upload');
+  }
+  // Fail-open: without a scan result the server publishes and queues the photo for review.
+  const scanBudgetMs = remainingSeconds(entry.deadline, Date.now(), serverOffset) * 1000 - 5_000;
+  if (scanBudgetMs >= 2_000) {
+    let scan: OneShotScanResult = { verdict: 'unavailable', reason: null };
+    try {
+      scan = await scanOneShotUpload(entry.id, Math.min(10_000, scanBudgetMs));
+    } catch {
+      // Network failure or timeout: continue with publication.
+    }
+    if (scan.verdict === 'blocked') throw new OneShotUploadError(i18n.t('errors.photoBlocked'), 'blocked');
   }
   try {
     return await publishOneShot(entry.id);

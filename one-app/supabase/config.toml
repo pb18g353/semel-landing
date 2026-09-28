@@ -18,3 +18,7 @@ verify_jwt = false
 [functions.one-shot-image]
 # Public discovery is anonymous; the handler verifies any user JWT via Auth.
 verify_jwt = false
+
+[functions.one-shot-scan]
+# The handler verifies the user JWT via Auth and requires a real session.
+verify_jwt = false

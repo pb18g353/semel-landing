@@ -15,8 +15,39 @@ describe('global database/mobile contracts', () => {
     + readFileSync('supabase/migrations/20260915040000_latest_gallery_feed.sql', 'utf8')
     + readFileSync('supabase/migrations/20260918120000_one_shot_test_trade.sql', 'utf8')
     + readFileSync('supabase/migrations/20260922000000_one_shot_ad_slots.sql', 'utf8')
-    + readFileSync('supabase/migrations/20260922120000_one_shot_market_pricing.sql', 'utf8');
+    + readFileSync('supabase/migrations/20260922120000_one_shot_market_pricing.sql', 'utf8')
+    + readFileSync('supabase/migrations/20260928000000_one_shot_moderation.sql', 'utf8');
   const service = readFileSync('src/lib/oneShot.ts', 'utf8');
+
+  it('hides reported photos, enforces suspensions and keeps moderation server-side', () => {
+    const moderation = readFileSync('supabase/migrations/20260928000000_one_shot_moderation.sql', 'utf8');
+    expect(moderation).toContain('moderation_report_threshold integer not null default 3');
+    expect(moderation).toContain('moderation_minor_threshold integer not null default 1');
+    expect(moderation).toContain("created_at > coalesce(p.reviewed_at, '-infinity'::timestamptz)");
+    expect(moderation).toContain('unique (photo_id, reporter_id)');
+    // Suspension is enforced at the single identity gate used by every write RPC.
+    const actor = moderation.split('create or replace function one_shot_private.actor()')[1].split('$$;')[0];
+    expect(actor).toContain('one_shot_private.is_suspended(u.id)');
+    // Every public read path filters moderation state and viewer blocks.
+    for (const reader of ['one_shot_latest_photo()', 'one_shot_photo(p_photo_id uuid)', "one_shot_gallery(p_sort text default 'votes')"]) {
+      const body = moderation.split(`create or replace function public.${reader}`)[1].split('$$;')[0];
+      expect(body).toContain('one_shot_private.photo_publicly_visible(p, auth.uid())');
+    }
+    const resolver = moderation.split('create or replace function public.resolve_one_shot_image')[1].split('$$;')[0];
+    expect(resolver).toContain("if photo.moderation_status = 'removed' then return null; end if;");
+    expect(moderation).toContain('A different moderator must decide this appeal');
+    // Scan outages never block publishing; they queue the photo for review.
+    const publish = moderation.split('create or replace function public.publish_one_shot')[1].split('$$;')[0];
+    expect(publish).toContain("coalesce(scan.verdict, 'missing') <> 'passed'");
+    expect(publish).toContain("if scan.verdict = 'blocked' then");
+    // Scan recording is service-role only; appeals avoid actor() so suspended users can appeal.
+    expect(moderation).toMatch(/grant execute on function\s+public\.one_shot_scan_target\(uuid, uuid\),\s+public\.record_one_shot_scan\(uuid, uuid, text, text, text, jsonb\)\s+to service_role;/);
+    const appeal = moderation.split('create function public.appeal_one_shot_suspension')[1].split('$$;')[0];
+    expect(appeal).not.toContain('one_shot_private.actor()');
+    // Fixture cleanup removes moderation rows before the photos/accounts they reference.
+    const cleanup = moderation.split('create or replace function public.e2e_cleanup')[1].split('$$;')[0];
+    expect(cleanup.indexOf('one_shot_reports')).toBeLessThan(cleanup.indexOf('delete from public.one_shot_photos'));
+  });
 
   it('blocks legacy storage writers even when old permissive policies remain', () => {
     const storage = readFileSync('supabase/migrations/20260915010000_block_legacy_storage_writes.sql', 'utf8');

@@ -1,5 +1,37 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Moderation gebaut (P6) - Code + Tests fertig, noch nicht deployed - 28.09.2026
+
+**Ziel des Arbeitspakets:** Moderation nach App-Store-Pflichten (Apple 1.2 / Google Play UGC) und DSA-Standard (Meldeverfahren, Begruendung, Einspruch), bevor die App oeffentlich wird. Nutzerentscheide 28.09.2026: Schwelle 3 Meldungen, "Gefaehrdung Minderjaehriger" sofort; zuerst prueft der Betreiber, spaeter ein Team; automatischer Scan gleich mit (Sightengine); bei Scan-Ausfall veroeffentlichen und zur Pruefung markieren; alles bauen.
+
+Fertig:
+- **Migration** `one-app/supabase/migrations/20260928000000_one_shot_moderation.sql` (additiv, fail-closed):
+  - Neue Tabellen: `one_shot_moderators` (owner/moderator), `one_shot_reports` (1 Meldung pro Konto und Foto), `one_shot_blocks`, `one_shot_suspensions`, `one_shot_appeals`, `one_shot_photo_scans`, `one_shot_moderation_log` (Audit ohne FKs). RLS an, keine Client-Rechte.
+  - `one_shot_photos`: `moderation_status` (visible/hidden/removed), Grund, Notiz, `needs_review`, Review-Felder.
+  - Settings: `moderation_report_threshold` (3), `moderation_minor_threshold` (1), `moderation_scan_mode` ('enforce'/'off').
+  - **Melden** `report_one_shot_photo`: 9 Gruende, Rate Limit 20/h und 60/24h, kein Eigen-Melden. Auto-Ausblenden ab 3 verschiedenen Meldern bzw. 1 Meldung "minor_safety"; nach einer Freigabe zaehlen nur neue Meldungen.
+  - **Sichtbarkeit:** Latest, Galerie, Top 100, Details und Bild-Signierung filtern ausgeblendete/entfernte Fotos und blockierte Autoren. Eigentuemer sieht Status, Grund und Einspruchsstatus unter Mein Shot; entfernte Bilder werden auch ihm nicht mehr signiert. Moderatoren duerfen alles signieren (Beweissicherung).
+  - **Sperre:** zentral in `one_shot_private.actor()` → Beitritt, Votes, Meldungen, Handel gesperrt. `one_shot_state` liefert `suspended` + `suspension` fuer die App. Laufende Eintraege/Inserate werden beendet; ein unterbrochener aktiver Slot verbraucht den Shot nicht.
+  - **Einspruch** fuer Foto und Sperre (ohne `actor()`, damit Gesperrte widersprechen koennen). Gibt es mehr als einen Moderator, muss ein anderer als der urspruengliche Entscheider entscheiden.
+  - **Scan:** `one_shot_scan_target` + `record_one_shot_scan` (nur service_role). "blocked" beendet den Turn sofort (Shot nicht verbraucht), Upload bleibt als Beweis und erscheint in der Pruefliste. `publish_one_shot` setzt `needs_review`, wenn kein bestandener Scan vorliegt (fail-open).
+  - Moderatoren-RPCs: `one_shot_moderation_queue`, `moderate_one_shot_photo` (restore/remove), `review_one_shot_blocked_upload`, `suspend_one_shot_author`, `lift_one_shot_suspension`, `decide_one_shot_appeal`. Push an den Betroffenen bei jeder Entscheidung (Begruendung).
+  - `e2e_cleanup` raeumt alle neuen Tabellen mit auf.
+- **Edge Function** `supabase/functions/one-shot-scan` (Sightengine: nudity-2.1, violence, gore-2.0, offensive-2.0, self-harm, face-age). Nur das Bild geht an den Anbieter. Blockiert nur klare Faelle, Grenzfaelle → Pruefliste. Ohne Secrets/bei Fehler → "unavailable" und Pruefliste.
+- **App:** Detailansicht mit "Foto melden" (Grundauswahl, optionale Details, Notruf-Hinweis) und "Person blockieren"; Mein Shot zeigt Moderationsstatus + Einspruch; Profil zeigt Sperre + Einspruch und blockierte Personen (anonym, aufhebbar). Upload-Ablauf scannt nach dem Upload (Timeout an die Restzeit gekoppelt), blockiert → Hinweis, sonst Veroeffentlichung. i18n EN/DE.
+- **Moderations-Oberflaeche** `admin/moderation.html` (App-Look, CSP, alle Nutzertexte nur via `textContent`): Pruefliste mit Bild, Meldungen, Scan-Werten, Einspruch; Freigeben/Entfernen/Sperren; blockierte Uploads; Sperr-Einsprueche; aktive Sperren.
+- **Cloud-E2E** `one-shot-e2e` um 28 Moderations-Checks erweitert (Melden, Schwelle, Minderjaehrigen-Sofortsperre, Freigabe, Blockieren, Entfernen, Sperre + Einspruch mit zweitem Moderator, Scan blockiert, unscanned → Pruefliste); Runner `scripts/e2e-cloud.mjs` prueft alle 28.
+- **Tests:** `npm run test:all` = **94 Unit + 9 DB-Vertraege (1 skipped) + Typecheck gruen**. Neu: `tests/oneShotScan.test.ts`, Moderations-Vertrag in `tests/databaseContracts.test.ts`. SQL- und PL/pgSQL-Syntax aller neuen Funktionen lokal mit libpg-query geprueft; Edge Functions gegen supabase-js-Typen typgeprueft.
+
+**Nicht veraendert (bewusst):** Payment-Gate deaktiviert, Launch-Gate 01.01.2027 00:01 Europe/Zurich, Queue-/Market-Regeln.
+
+**NAECHSTER SCHRITT (nach Freigabe, Cloud):**
+1. `supabase db push --project-ref evtqswcjkpleoianiztd` (Migration 20260928000000). Semantische SQL-Fehler zeigt erst die Cloud.
+2. `supabase functions deploy one-shot-scan one-shot-e2e --project-ref evtqswcjkpleoianiztd`.
+3. Sightengine-Konto anlegen, dann `supabase secrets set SIGHTENGINE_API_USER=... SIGHTENGINE_API_SECRET=...` (nur im Terminal eingeben, nie in Chat/Git). Bis dahin landet jedes Foto in der Pruefliste.
+4. Ersten Moderator eintragen (SQL-Editor): `insert into public.one_shot_moderators(user_id, role, note) values ('<AUTH_USER_UUID>', 'owner', 'Betreiber');`
+5. `npm run e2e:cloud` (inkl. 28 Moderations-Checks) und `npm run test:all`.
+6. Offen (rechtlich): Nutzungsbedingungen, oeffentliche Meldeadresse, Behoerden-Meldeweg, DPA mit Sightengine.
+
 ## Checkpoint: EAS-Preview-Build erfolgreich - eigenstaendige APK installiert (P5) - 24.09.2026
 
 **Ziel des Arbeitspakets:** Eigenstaendige APK mit eingebettetem JS-Bundle per EAS-Preview-Build (Variante 2, Entscheidung 23.09.2026) bauen und auf dem Geraet installieren — App muss OHNE PC/Metro laufen.

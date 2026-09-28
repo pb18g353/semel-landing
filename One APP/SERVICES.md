@@ -39,6 +39,7 @@ Diese Doku listet **alle externen Services, Abhängigkeiten und Umgebungsvariabl
 | Funktion | Zweck | Status |
 | --- | --- | --- |
 | `one-shot-image` | Foto-Upload/Verarbeitung (Manipulation, Integrität) | **aktiv** |
+| `one-shot-scan` | Automatischer Sicherheits-Scan vor der Veröffentlichung (Sightengine), fail-open → Prüfliste | **neu (28.09.2026)** |
 | `database-contracts` | Read-only Prüfungen der DB-Verträge (12 Checks) | **aktiv** |
 | `one-shot-e2e` | End-to-End-Testlauf (opt-in, read-only) | **aktiv** |
 | `push-outbox-dispatch` | Versand der Push-Nachrichten (Outbox) | aktiv (Legacy-Teile) |
@@ -68,6 +69,14 @@ Diese Doku listet **alle externen Services, Abhängigkeiten und Umgebungsvariabl
 - **Provider:** Expo Push / **FCM** (Android) + APNs (iOS).
 - **Zweck:** „Du bist dran"-Benachrichtigung, wenn die 60 Sekunden starten.
 - **Hinweis:** Auf Web ist Push nicht vollständig unterstützt (nur Warnung, kein Effekt).
+
+---
+
+## 3a. Moderation (neu, 28.09.2026)
+
+- **Sightengine** (Frankreich/EU) — automatischer Bild-Scan vor der Veröffentlichung. Modelle: `nudity-2.1`, `violence`, `gore-2.0`, `offensive-2.0`, `self-harm`, `face-age`. Nur das Bild wird übermittelt, keine Nutzer-IDs. Auftragsverarbeitungsvertrag (DPA) mit Sightengine abschliessen, bevor echte Nutzerfotos gescannt werden.
+- **Ausfallverhalten:** fail-open — ohne Scan-Ergebnis wird veröffentlicht und das Foto landet in der Prüfliste (`needs_review`).
+- **Moderations-Oberfläche:** `admin/moderation.html` (lokal: `npm run admin` → `http://localhost:5500/moderation.html`). Zugang nur für Konten in `public.one_shot_moderators`.
 
 ---
 
@@ -122,6 +131,7 @@ Diese Doku listet **alle externen Services, Abhängigkeiten und Umgebungsvariabl
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Public Anon-Key | `eas.json` (Build-Env), lokal `.env` |
 | `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY` | RevenueCat (Legacy) | `eas.json` |
 | `ONE_APP_E2E_SECRET` | Secret für E2E-/Contract-Tests | nur serverseitig / CI, **nie** im Client |
+| `SIGHTENGINE_API_USER` / `SIGHTENGINE_API_SECRET` | Zugang für den Bild-Scan | nur als Supabase-Function-Secret (`supabase secrets set`), **nie** im Client |
 
 > **Sicherheit:** `.env` ist in `.gitignore` aufgenommen. Der Anon-Key ist public und durch Row-Level-Security geschützt. Service-Rolle und Secrets gehören **nie** in den Client.
 
@@ -146,7 +156,7 @@ Supabase (Schweiz)
   ├─ Auth        → SMS/Twilio (privat, inaktiv) · E-Mail/Passwort (Firmen)
   ├─ Postgres    → 34 Migrations, Serverzeit, Top-10-Schutz, Launch-Gate
   ├─ Storage     → one-shot-photos (privat, JPEG ≤10 MiB, signierte URLs)
-  ├─ Edge Fns    → one-shot-image, database-contracts, one-shot-e2e (+ Legacy)
+  ├─ Edge Fns    → one-shot-image, one-shot-scan, database-contracts, one-shot-e2e (+ Legacy)
   ├─ Cron        → one-app-process-queue-timeouts (10 s)
   └─ Realtime    → Queue/Galerie-Stream
         │

@@ -162,5 +162,20 @@ for (const [key, label] of concurrencyChecks) {
   if (concurrency[key] !== true) fail(`${label} (market.concurrency.${key} !== true).`);
 }
 if (body.business?.listBlocked !== true) fail('Business listing was not blocked as expected.');
+const moderation = body.moderation;
+if (!moderation) fail('Response is missing the moderation proof.');
+const moderationChecks = [
+  'selfReportBlocked', 'belowThresholdVisible', 'duplicateReportIgnored', 'thresholdHidesPhoto',
+  'hiddenLeavesDetails', 'hiddenEngageBlocked', 'ownerSeesHiddenStatus', 'ownerAppealFiled',
+  'nonModeratorQueueBlocked', 'queueListsReportedPhoto', 'restoreMakesVisible', 'restoreGrantsAppeal',
+  'blockHidesAuthor', 'blockOnlyForBlocker', 'unblockRestores', 'restoredPhotoStartsFresh',
+  'minorReportHidesImmediately', 'removedImageDeniedToOwner', 'moderatorCanSignRemoved',
+  'suspendedStateVisible', 'suspensionBlocksJoin', 'suspendedCanAppeal', 'sameModeratorAppealBlocked',
+  'secondModeratorLiftsSuspension', 'scanBlockedEndsTurn', 'scanBlockedPublishRejected',
+  'queueListsBlockedUpload', 'unscannedPublishNeedsReview',
+];
+for (const key of moderationChecks) {
+  if (moderation[key] !== true) fail(`Moderation check failed (moderation.${key} !== true).`);
+}
 
 console.log('[e2e:cloud] Inventory proof passed: queue and storage are back to baseline.');

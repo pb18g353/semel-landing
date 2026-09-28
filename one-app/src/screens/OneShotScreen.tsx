@@ -11,11 +11,11 @@ import LiveMoment from '../components/LiveMoment';
 import { StatusBar } from 'expo-status-bar';
 import { SUPPORTED_LANGUAGES, changeLanguage, type AppLanguage } from '../i18n';
 import {
-  buyOneShotAdSlot, buyOneShotPosition, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotAdBuyingEnabled, getOneShotAdMarket, getOneShotGallery,
+  appealOneShotPhoto, appealOneShotSuspension, blockOneShotAuthor, buyOneShotAdSlot, buyOneShotPosition, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotAdBuyingEnabled, getOneShotAdMarket, getOneShotBlocks, getOneShotGallery,
   getOneShotHistory, getOneShotMarket, getOneShotMarketPricing, getOneShotPhotoUrl, getOneShotTestTradeEnabled, getTimedOneShotState, getOneShotLatestPhoto, getOneShotPhoto,
-  joinOneShot, leaveOneShot, listOneShotPosition, normalizeOneShotPhone, oneShotErrorMessage,
-  OneShotAdListing, OneShotListing, OneShotMarketPricing, OneShotPhoto, OneShotState, OneShotUploadError, publishOneShot,
-  remainingSeconds, sendOneShotOtp, signInOneShotBusiness, signOutOneShot,
+  joinOneShot, leaveOneShot, listOneShotPosition, normalizeOneShotPhone, ONE_SHOT_REPORT_REASONS, oneShotErrorMessage,
+  OneShotAdListing, OneShotBlock, OneShotListing, OneShotMarketPricing, OneShotPhoto, OneShotReportReason, OneShotState, OneShotUploadError, publishOneShot,
+  remainingSeconds, reportOneShotPhoto, sendOneShotOtp, signInOneShotBusiness, signOutOneShot, unblockOneShotUser,
   uploadAndPublishOneShot, verifyOneShotOtp,
 } from '../lib/oneShot';
 import { oneShotColors as colors } from '../theme';
@@ -53,10 +53,11 @@ function Button({ title, onPress, disabled = false, variant = 'primary', icon: I
   );
 }
 
-function Field({ label, value, onChangeText, placeholder, secure = false, keyboardType, autoComplete, editable = true, accessibilityLabel }: {
+function Field({ label, value, onChangeText, placeholder, secure = false, keyboardType, autoComplete, editable = true, accessibilityLabel, multiline = false, maxLength }: {
   label: string; value: string; onChangeText: (value: string) => void; placeholder: string;
   secure?: boolean; keyboardType?: 'phone-pad' | 'email-address' | 'number-pad';
   autoComplete?: 'tel' | 'email' | 'current-password' | 'sms-otp'; editable?: boolean; accessibilityLabel: string;
+  multiline?: boolean; maxLength?: number;
 }) {
   const [focused, setFocused] = useState(false);
   return (
@@ -64,11 +65,11 @@ function Field({ label, value, onChangeText, placeholder, secure = false, keyboa
       <Text style={styles.fieldLabel}>{label}</Text>
       <TextInput accessibilityLabel={accessibilityLabel} placeholder={placeholder}
         placeholderTextColor={colors.textSubtle}
-        style={[styles.input, focused && styles.inputFocused]}
+        style={[styles.input, multiline && styles.inputMultiline, focused && styles.inputFocused]}
         value={value} onChangeText={onChangeText}
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         keyboardType={keyboardType} autoComplete={autoComplete}
-        secureTextEntry={secure} editable={editable} />
+        secureTextEntry={secure} editable={editable} multiline={multiline} maxLength={maxLength} />
     </View>
   );
 }
@@ -164,6 +165,11 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
   const stateInFlight = useRef<number | null>(null);
   const latestInFlight = useRef<number | null>(null);
   const accountKindRef = useRef<string | null>(null);
+  const [reporting, setReporting] = useState<string | null>(null);
+  const [reportReason, setReportReason] = useState<OneShotReportReason | null>(null);
+  const [reportDetails, setReportDetails] = useState('');
+  const [appealText, setAppealText] = useState('');
+  const [blocks, setBlocks] = useState<OneShotBlock[] | null>(null);
 
   const refresh = useCallback(async () => {
     const current = ++request.current;
@@ -309,6 +315,8 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
     accountKindRef.current = state?.account?.kind ?? null;
   }, [state?.account?.kind]);
 
+  useEffect(() => { setBlocks(null); }, [userId]);
+
   async function switchLanguage(code: AppLanguage) {
     try {
       await changeLanguage(code);
@@ -365,7 +373,8 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
       setPendingEntry(null);
       setNotice(t('queue.publishedNotice'));
     } catch (failure) {
-      if (failure instanceof OneShotUploadError && failure.stage !== 'prepare') {
+      // A blocked upload ended the turn; retrying publication cannot succeed.
+      if (failure instanceof OneShotUploadError && failure.stage !== 'prepare' && failure.stage !== 'blocked') {
         setPendingEntry(active.id);
         setNotice(t('queue.uploadUnconfirmed'));
       }
@@ -377,6 +386,8 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
     detailSelection.current = { id: photo.id };
     setDetail(photo);
     setDetailError(null);
+    setReporting(null);
+    setAppealText('');
     // Only a deliberate detail opening can count a view, never list rendering.
     if (account?.eligible && !isExpired(photo)) {
       void engageOneShotPhoto(photo.id, 'view').finally(() => { void refresh(); });
@@ -387,7 +398,17 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
     detailSelection.current = null;
     setDetail(null);
     setDetailError(null);
+    setReporting(null);
+    setAppealText('');
   }
+
+  function startReport(photoId: string) {
+    setReporting(photoId);
+    setReportReason(null);
+    setReportDetails('');
+  }
+
+  const reasonLabel = (reason: OneShotReportReason) => t(`report.reasons.${reason}`);
 
   function photoList() {
     const visible = tab === 'My photos' ? photos : photos.filter((photo) => !isExpired(photo));
@@ -396,7 +417,9 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
       {visible.map((photo, index) => (
         <View style={styles.card} key={photo.id}>
           <Text style={styles.label}>{tab === 'Top 100' ? t('photoCard.rank', { rank: index + 1 }) : ''}{photo.is_own ? t('photoCard.own') : t('photoCard.oneShot')}</Text>
-          <PhotoImage path={photo.storage_path} />
+          {photo.is_own && photo.moderation_status && photo.moderation_status !== 'visible'
+            && <Text style={styles.warning}>{t(`moderation.${photo.moderation_status}`)}</Text>}
+          {photo.moderation_status === 'removed' ? null : <PhotoImage path={photo.storage_path} />}
           <Text style={styles.text}>{t('photoCard.votesViews', { votes: photo.votes, views: photo.views })}</Text>
           <Text style={styles.muted}>{isExpired(photo) ? t('photoCard.ended') : t('photoCard.visibleUntil', { date: formatDateTime(photo.visible_until, language) })}</Text>
           <Button title={t('photoCard.open')} disabled={busy} onPress={() => openPhoto(photo)} />
@@ -537,6 +560,25 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           </View>)}
         </>}
         {tab === 'Account' && <>
+          {account?.suspended && account.suspension && <View style={[styles.card, styles.alertCard]}>
+            <Text style={styles.title}>{t('suspension.title')}</Text>
+            <Text style={styles.muted}>{t('suspension.info')}</Text>
+            <Text style={styles.text}>{t('suspension.reason', { reason: reasonLabel(account.suspension.reason) })}</Text>
+            <Text style={styles.muted}>{account.suspension.ends_at
+              ? t('suspension.until', { date: formatDateTime(account.suspension.ends_at, language) })
+              : t('suspension.permanent')}</Text>
+            {account.suspension.appeal_status
+              ? <Text style={styles.text}>{t(`moderation.appealStatus.${account.suspension.appeal_status}`)}</Text>
+              : <>
+                <Field label={t('moderation.appealLabel')} accessibilityLabel={t('moderation.appealLabel')}
+                  placeholder={t('moderation.appealPlaceholder')} value={appealText} onChangeText={setAppealText}
+                  multiline maxLength={1000} editable={!busy} />
+                <Button title={t('moderation.appealSubmit')} disabled={busy || appealText.trim().length < 10}
+                  onPress={() => void act(async () => {
+                    await appealOneShotSuspension(appealText); setAppealText(''); setNotice(t('moderation.appealSent'));
+                  })} />
+              </>}
+          </View>}
           <View style={styles.card}>
             <Text style={styles.title}>{account?.kind === 'business' ? t('account.business') : account?.eligible ? t('account.verified') : t('account.public')}</Text>
             <Text style={styles.muted}>{userId ? t('account.signedIn') : t('account.noSignIn')}</Text>
@@ -562,6 +604,22 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
               ))}
             </View>
           </View>
+          {userId && <View style={styles.card}>
+            <Text style={styles.title}>{t('block.title')}</Text>
+            <Text style={styles.muted}>{t('block.info')}</Text>
+            {blocks === null
+              ? <Button title={t('block.load')} variant="secondary" disabled={busy}
+                onPress={() => void act(async () => { setBlocks(await getOneShotBlocks()); })} />
+              : blocks.length === 0 ? <Text style={styles.muted}>{t('block.none')}</Text>
+                : blocks.map((block) => <View key={block.id} style={styles.blockRow}>
+                  <Text style={[styles.text, styles.blockText]}>{t('block.item', { date: formatDateTime(block.created_at, language) })}</Text>
+                  <Button title={t('block.unblock')} variant="secondary" disabled={busy} onPress={() => void act(async () => {
+                    await unblockOneShotUser(block.id);
+                    setBlocks((current) => current?.filter((item) => item.id !== block.id) ?? null);
+                    setNotice(t('block.unblocked'));
+                  })} />
+                </View>)}
+          </View>}
           <View style={styles.card}>
             <Text style={styles.title}>{t('account.smsTitle')}</Text>
             <Text style={styles.muted}>{t('account.smsInfo')}</Text>
@@ -608,8 +666,9 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           <Button title={t('detail.close')} onPress={closePhoto} />
           {detail && <>
             <Text style={styles.title}>{t('detail.title')}</Text>
-            {!isExpired(detail) || detail.is_own ? <PhotoImage path={detail.storage_path} large />
-              : <Text style={styles.warning}>{t('detail.expired')}</Text>}
+            {(!isExpired(detail) || detail.is_own) && detail.moderation_status !== 'removed'
+              ? <PhotoImage path={detail.storage_path} large />
+              : <Text style={styles.warning}>{detail.moderation_status === 'removed' ? t('moderation.removed') : t('detail.expired')}</Text>}
             <Text style={styles.text}>{t('detail.votesViews', { votes: detail.votes, views: detail.views })}</Text>
             <Text style={styles.muted}>{t('detail.publishedAt', { date: formatDateTime(detail.created_at, language) })}</Text>
             <Text style={styles.muted}>{isExpired(detail) ? t('detail.votingClosed') : t('detail.votingCloses', { date: formatDateTime(detail.visible_until, language) })}</Text>
@@ -622,6 +681,55 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
             <Button title={detail.is_own ? t('detail.ownPhoto') : detail.has_voted ? t('detail.alreadyVoted') : t('detail.vote')}
               disabled={busy || !!detailError || !account?.eligible || detail.is_own || detail.has_voted || isExpired(detail)}
               onPress={() => void act(async () => { await engageOneShotPhoto(detail.id, 'vote'); })} />
+            {detail.is_own && detail.moderation_status && detail.moderation_status !== 'visible' && <View style={styles.alertCard}>
+              <Text style={styles.warning}>{detail.moderation_status === 'hidden' ? t('moderation.hiddenInfo') : t('moderation.removedInfo')}</Text>
+              {detail.moderation_reason && <Text style={styles.muted}>{t('moderation.reason', { reason: reasonLabel(detail.moderation_reason) })}</Text>}
+              {detail.appeal_status
+                ? <Text style={styles.text}>{t(`moderation.appealStatus.${detail.appeal_status}`)}</Text>
+                : <>
+                  <Field label={t('moderation.appealLabel')} accessibilityLabel={t('moderation.appealLabel')}
+                    placeholder={t('moderation.appealPlaceholder')} value={appealText} onChangeText={setAppealText}
+                    multiline maxLength={1000} editable={!busy} />
+                  <Button title={t('moderation.appealSubmit')} disabled={busy || appealText.trim().length < 10}
+                    onPress={() => void act(async () => {
+                      await appealOneShotPhoto(detail.id, appealText); setAppealText(''); setNotice(t('moderation.appealSent'));
+                    })} />
+                </>}
+            </View>}
+            {!detail.is_own && account?.eligible && !isExpired(detail) && reporting !== detail.id && <>
+              <Button title={detail.has_reported ? t('report.reported') : t('report.action')} variant="secondary"
+                disabled={busy || !!detailError || !!detail.has_reported} onPress={() => startReport(detail.id)} />
+              <Button title={t('block.action')} variant="secondary" disabled={busy} onPress={() => void act(async () => {
+                await blockOneShotAuthor(detail.id); closePhoto(); setBlocks(null); setNotice(t('block.done'));
+              })} />
+            </>}
+            {reporting === detail.id && <View style={styles.alertCard}>
+              <Text style={styles.modalTitle}>{t('report.title')}</Text>
+              <Text style={styles.modalText}>{t('report.info')}</Text>
+              <Text style={styles.fieldLabel}>{t('report.reasonLabel')}</Text>
+              <View style={styles.row}>
+                {ONE_SHOT_REPORT_REASONS.map((reason) => (
+                  <Pressable key={reason} accessibilityRole="radio" accessibilityState={{ checked: reportReason === reason }}
+                    disabled={busy} onPress={() => setReportReason(reason)}
+                    style={[styles.reasonOption, reportReason === reason && styles.languageOptionSelected]}>
+                    <Text style={[styles.languageOptionText, reportReason === reason && styles.languageOptionTextSelected]}>{reasonLabel(reason)}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Field label={t('report.detailsLabel')} accessibilityLabel={t('report.detailsLabel')}
+                placeholder={t('report.detailsPlaceholder')} value={reportDetails} onChangeText={setReportDetails}
+                multiline maxLength={500} editable={!busy} />
+              <Text style={styles.muted}>{t('report.urgent')}</Text>
+              <View style={styles.modalActions}>
+                <Button title={t('report.cancel')} variant="secondary" flex disabled={busy} onPress={() => setReporting(null)} />
+                <Button title={t('report.submit')} flex disabled={busy || !reportReason} onPress={() => void act(async () => {
+                  if (!reportReason) return;
+                  const result = await reportOneShotPhoto(detail.id, reportReason, reportDetails);
+                  setReporting(null);
+                  setNotice(result.status === 'already_reported' ? t('report.already') : t('report.sent'));
+                })} />
+              </View>
+            </View>}
           </>}
         </ScrollView></SafeAreaView>
       </Modal>
@@ -721,6 +829,11 @@ const styles = StyleSheet.create({
   field: { gap: 6 },
   fieldLabel: { color: colors.text, fontSize: 13, fontWeight: '600', fontFamily: 'DMSans_600SemiBold' },
   input: { color: colors.text, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 14, fontSize: 16 },
+  inputMultiline: { minHeight: 96, textAlignVertical: 'top' },
+  alertCard: { backgroundColor: colors.surface, borderRadius: 12, padding: 16, gap: 12, borderWidth: 1, borderColor: '#E7B9B1' },
+  reasonOption: { minHeight: 44, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
+  blockRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  blockText: { flex: 1 },
   inputFocused: { borderColor: colors.accent, borderWidth: 2, padding: 13 },
   photo: { width: '100%', aspectRatio: 1, backgroundColor: colors.surface },
   largePhoto: { aspectRatio: 0.8 },

@@ -111,6 +111,7 @@ interface E2eResult {
     };
   };
   business: { userId: string; kind: string; listBlocked: boolean };
+  moderation: ModerationResult;
   inventory: {
     entriesBefore: number;
     entriesAfter: number;
@@ -124,6 +125,232 @@ async function rpcOrThrow<T>(client: SupabaseClient, name: string, params?: Reco
   const { data, error } = params ? await client.rpc(name, params) : await client.rpc(name);
   if (error) throw new Error(`${name}: ${error.message}`);
   return data as T;
+}
+
+interface ModerationResult {
+  selfReportBlocked: boolean;
+  belowThresholdVisible: boolean;
+  duplicateReportIgnored: boolean;
+  thresholdHidesPhoto: boolean;
+  hiddenLeavesDetails: boolean;
+  hiddenEngageBlocked: boolean;
+  ownerSeesHiddenStatus: boolean;
+  ownerAppealFiled: boolean;
+  nonModeratorQueueBlocked: boolean;
+  queueListsReportedPhoto: boolean;
+  restoreMakesVisible: boolean;
+  restoreGrantsAppeal: boolean;
+  blockHidesAuthor: boolean;
+  blockOnlyForBlocker: boolean;
+  unblockRestores: boolean;
+  restoredPhotoStartsFresh: boolean;
+  minorReportHidesImmediately: boolean;
+  removedImageDeniedToOwner: boolean;
+  moderatorCanSignRemoved: boolean;
+  suspendedStateVisible: boolean;
+  suspensionBlocksJoin: boolean;
+  suspendedCanAppeal: boolean;
+  sameModeratorAppealBlocked: boolean;
+  secondModeratorLiftsSuspension: boolean;
+  scanBlockedEndsTurn: boolean;
+  scanBlockedPublishRejected: boolean;
+  queueListsBlockedUpload: boolean;
+  unscannedPublishNeedsReview: boolean;
+}
+
+function check(ok: boolean, message: string): true {
+  if (!ok) throw new Error(`moderation: ${message}`);
+  return true;
+}
+
+async function rejects(work: Promise<unknown>, pattern: RegExp): Promise<boolean> {
+  try {
+    await work;
+    return false;
+  } catch (error) {
+    return error instanceof Error && pattern.test(error.message);
+  }
+}
+
+async function latestGalleryIds(fixture: FixtureUser): Promise<string[]> {
+  const gallery = await rpcOrThrow<Array<{ id: string }>>(fixture.client, 'one_shot_gallery', { p_sort: 'latest' });
+  return gallery.map((photo) => photo.id);
+}
+
+async function moderationStatus(serviceClient: SupabaseClient, photoId: string) {
+  const { data, error } = await serviceClient.from('one_shot_photos')
+    .select('moderation_status, moderation_reason, needs_review').eq('id', photoId).single();
+  if (error || !data) throw new Error(`moderation: photo read failed: ${error?.message ?? ''}`);
+  return data as { moderation_status: string; moderation_reason: string | null; needs_review: boolean };
+}
+
+async function activeFixture(serviceClient: SupabaseClient, fixtures: FixtureUser[]) {
+  const { data, error } = await serviceClient.from('one_shot_entries').select('id, user_id')
+    .eq('status', 'active').in('user_id', fixtures.map((f) => f.userId)).maybeSingle();
+  if (error || !data) throw new Error(`moderation: no active fixture entry (${error?.message ?? 'none'})`);
+  const fixture = fixtures.find((f) => f.userId === data.user_id);
+  if (!fixture) throw new Error('moderation: active entry does not belong to a fixture');
+  return { fixture, entryId: data.id as string };
+}
+
+async function uploadTinyJpeg(fixture: FixtureUser, entryId: string, storagePaths: string[]): Promise<void> {
+  const path = `${fixture.userId}/${entryId}.jpg`;
+  const { error } = await fixture.client.storage.from('one-shot-photos')
+    .upload(path, base64ToBytes(TINY_JPEG_BASE64), { contentType: 'image/jpeg', upsert: false });
+  if (error) throw new Error(`moderation: upload(${fixture.email}): ${error.message}`);
+  storagePaths.push(path);
+}
+
+// Uses photo1 (owned by p1, still publicly visible). p19/p20 become moderators.
+async function runModerationChecks(
+  serviceClient: SupabaseClient, fixtures: FixtureUser[], photo1: string, storagePaths: string[],
+): Promise<ModerationResult> {
+  const owner = fixtures[0];
+  const [reporter1, reporter2, reporter3] = [fixtures[2], fixtures[3], fixtures[4]];
+  const viewer = fixtures[5];
+  const minorReporter = fixtures[6];
+  const blocker = fixtures[7];
+  const bystander = fixtures[8];
+  const lateReporter = fixtures[9];
+  const moderatorB = fixtures[18];
+  const moderatorA = fixtures[19];
+  const photo1Path = `${owner.userId}/${owner.entryId}.jpg`;
+  const report = (fixture: FixtureUser, reason: string) =>
+    rpcOrThrow<{ status: string }>(fixture.client, 'report_one_shot_photo', { p_photo_id: photo1, p_reason: reason });
+
+  // Reports and automatic hiding.
+  const selfReportBlocked = check(await rejects(report(owner, 'spam'), /own photo/), 'owner could report own photo');
+  await report(reporter1, 'spam');
+  const belowThresholdVisible = check((await latestGalleryIds(viewer)).includes(photo1), 'hidden below threshold');
+  const duplicate = await report(reporter1, 'spam');
+  const duplicateReportIgnored = check(duplicate.status === 'already_reported', `duplicate report status ${duplicate.status}`);
+  await report(reporter2, 'harassment');
+  await report(reporter3, 'spam');
+  const afterThreshold = await moderationStatus(serviceClient, photo1);
+  const thresholdHidesPhoto = check(afterThreshold.moderation_status === 'hidden'
+    && !(await latestGalleryIds(viewer)).includes(photo1), `threshold did not hide (${afterThreshold.moderation_status})`);
+  const hiddenLeavesDetails = check(
+    (await rpcOrThrow<unknown>(viewer.client, 'one_shot_photo', { p_photo_id: photo1 })) === null, 'hidden photo details still public');
+  const hiddenEngageBlocked = check(await rejects(
+    rpcOrThrow(viewer.client, 'engage_one_shot_photo', { p_photo_id: photo1, p_action: 'view' }), /under review/),
+    'hidden photo still accepted a view');
+  const ownerHistory = await rpcOrThrow<Array<{ id: string; moderation_status: string; moderation_reason: string | null }>>(
+    owner.client, 'one_shot_my_photos');
+  const ownHidden = ownerHistory.find((photo) => photo.id === photo1);
+  const ownerSeesHiddenStatus = check(ownHidden?.moderation_status === 'hidden' && ownHidden.moderation_reason === 'spam',
+    `owner status ${ownHidden?.moderation_status}/${ownHidden?.moderation_reason}`);
+  const photoAppeal = await rpcOrThrow<{ status: string }>(owner.client, 'appeal_one_shot_photo',
+    { p_photo_id: photo1, p_statement: 'E2E appeal: this is an ordinary holiday photo.' });
+  const ownerAppealFiled = check(photoAppeal.status === 'pending', `photo appeal status ${photoAppeal.status}`);
+
+  // Moderator review and restore.
+  const { error: moderatorError } = await serviceClient.from('one_shot_moderators')
+    .insert({ user_id: moderatorA.userId, role: 'owner', note: 'E2E moderator A' });
+  if (moderatorError) throw new Error(`moderation: add moderator A: ${moderatorError.message}`);
+  const nonModeratorQueueBlocked = check(await rejects(
+    rpcOrThrow(viewer.client, 'one_shot_moderation_queue'), /Moderator access required/), 'non-moderator read the queue');
+  type Queue = {
+    photos: Array<{ id: string; reports: { open: number }; appeal: unknown }>;
+    blocked_uploads: Array<{ entry_id: string }>;
+  };
+  const queue = await rpcOrThrow<Queue>(moderatorA.client, 'one_shot_moderation_queue');
+  const queued = queue.photos.find((item) => item.id === photo1);
+  const queueListsReportedPhoto = check(queued?.reports.open === 3 && !!queued.appeal,
+    `queue entry reports=${queued?.reports.open} appeal=${!!queued?.appeal}`);
+  await rpcOrThrow(moderatorA.client, 'moderate_one_shot_photo',
+    { p_photo_id: photo1, p_action: 'restore', p_note: 'E2E restore' });
+  const restoreMakesVisible = check((await latestGalleryIds(viewer)).includes(photo1), 'restore did not make the photo visible');
+  const restoredHistory = await rpcOrThrow<Array<{ id: string; appeal_status: string | null }>>(owner.client, 'one_shot_my_photos');
+  const restoreGrantsAppeal = check(restoredHistory.find((photo) => photo.id === photo1)?.appeal_status === 'granted',
+    'restore did not settle the appeal');
+
+  // Blocks affect only the blocker.
+  await rpcOrThrow(blocker.client, 'block_one_shot_author', { p_photo_id: photo1 });
+  const blockHidesAuthor = check(!(await latestGalleryIds(blocker)).includes(photo1), 'blocked author still visible');
+  const blockOnlyForBlocker = check((await latestGalleryIds(bystander)).includes(photo1), 'block leaked to another viewer');
+  const blocks = await rpcOrThrow<Array<{ id: string }>>(blocker.client, 'one_shot_my_blocks');
+  if (blocks.length !== 1) throw new Error(`moderation: expected 1 block, got ${blocks.length}`);
+  await rpcOrThrow(blocker.client, 'unblock_one_shot_user', { p_block_id: blocks[0].id });
+  const unblockRestores = check((await latestGalleryIds(blocker)).includes(photo1), 'unblock did not restore visibility');
+
+  // Reports before the review no longer count; a minor-safety report hides immediately.
+  await report(lateReporter, 'violence');
+  const restoredPhotoStartsFresh = check((await moderationStatus(serviceClient, photo1)).moderation_status === 'visible',
+    'old reports still counted after restore');
+  await report(minorReporter, 'minor_safety');
+  const afterMinor = await moderationStatus(serviceClient, photo1);
+  const minorReportHidesImmediately = check(afterMinor.moderation_status === 'hidden' && afterMinor.moderation_reason === 'minor_safety',
+    `minor report status ${afterMinor.moderation_status}/${afterMinor.moderation_reason}`);
+
+  // Removal: owner loses image access, moderators keep it for evidence.
+  await rpcOrThrow(moderatorA.client, 'moderate_one_shot_photo',
+    { p_photo_id: photo1, p_action: 'remove', p_reason: 'minor_safety', p_note: 'E2E removal' });
+  const removedImageDeniedToOwner = check((await rpcOrThrow<unknown>(serviceClient, 'resolve_one_shot_image',
+    { p_path: photo1Path, p_user_id: owner.userId })) === null, 'owner can still sign a removed photo');
+  const moderatorImage = await rpcOrThrow<{ path: string } | null>(serviceClient, 'resolve_one_shot_image',
+    { p_path: photo1Path, p_user_id: moderatorA.userId });
+  const moderatorCanSignRemoved = check(moderatorImage?.path === photo1Path, 'moderator cannot sign a removed photo');
+
+  // Suspension, appeal and the different-moderator rule.
+  if (!owner.entryId) throw new Error('moderation: owner entry missing');
+  const suspensionId = await rpcOrThrow<string>(moderatorA.client, 'suspend_one_shot_author',
+    { p_entry_id: owner.entryId, p_reason: 'minor_safety', p_note: 'E2E suspension', p_days: 7 });
+  type AccountState = { account: { eligible: boolean; suspended: boolean; suspension: { id: string } | null } | null };
+  const suspendedState = await rpcOrThrow<AccountState>(owner.client, 'one_shot_state');
+  const suspendedStateVisible = check(suspendedState.account?.suspended === true && suspendedState.account.eligible === false
+    && suspendedState.account.suspension?.id === suspensionId, 'suspension not visible in account state');
+  const suspensionBlocksJoin = check(await rejects(rpcOrThrow(owner.client, 'join_one_shot'), /suspended/),
+    'suspended account could join');
+  const suspensionAppeal = await rpcOrThrow<{ id: string; status: string }>(owner.client, 'appeal_one_shot_suspension',
+    { p_statement: 'E2E appeal: please review this suspension.' });
+  const suspendedCanAppeal = check(suspensionAppeal.status === 'pending', `suspension appeal status ${suspensionAppeal.status}`);
+  const { error: moderatorBError } = await serviceClient.from('one_shot_moderators')
+    .insert({ user_id: moderatorB.userId, role: 'moderator', note: 'E2E moderator B' });
+  if (moderatorBError) throw new Error(`moderation: add moderator B: ${moderatorBError.message}`);
+  const sameModeratorAppealBlocked = check(await rejects(rpcOrThrow(moderatorA.client, 'decide_one_shot_appeal',
+    { p_appeal_id: suspensionAppeal.id, p_decision: 'granted' }), /different moderator/),
+    'original moderator decided the appeal');
+  await rpcOrThrow(moderatorB.client, 'decide_one_shot_appeal',
+    { p_appeal_id: suspensionAppeal.id, p_decision: 'granted', p_note: 'E2E second review' });
+  const liftedState = await rpcOrThrow<AccountState>(owner.client, 'one_shot_state');
+  const secondModeratorLiftsSuspension = check(liftedState.account?.suspended === false, 'granted appeal did not lift the suspension');
+
+  // Automatic scan: a blocked verdict ends the turn and cannot be published.
+  const scanned = await activeFixture(serviceClient, fixtures);
+  await uploadTinyJpeg(scanned.fixture, scanned.entryId, storagePaths);
+  const target = await rpcOrThrow<{ path: string } | null>(serviceClient, 'one_shot_scan_target',
+    { p_entry_id: scanned.entryId, p_user_id: scanned.fixture.userId });
+  if (!target?.path) throw new Error('moderation: scan target not resolved');
+  await rpcOrThrow(serviceClient, 'record_one_shot_scan', {
+    p_entry_id: scanned.entryId, p_user_id: scanned.fixture.userId, p_provider: 'e2e',
+    p_verdict: 'blocked', p_reason: 'sexual', p_scores: { sexual: 0.99 },
+  });
+  const { data: blockedEntry, error: blockedEntryError } = await serviceClient.from('one_shot_entries')
+    .select('status').eq('id', scanned.entryId).single();
+  if (blockedEntryError || !blockedEntry) throw new Error(`moderation: blocked entry read failed: ${blockedEntryError?.message ?? ''}`);
+  const scanBlockedEndsTurn = check(blockedEntry.status === 'expired', `blocked entry status ${blockedEntry.status}`);
+  const scanBlockedPublishRejected = check(await rejects(rpcOrThrow(scanned.fixture.client, 'publish_one_shot',
+    { p_entry_id: scanned.entryId }), /blocked by the automatic safety check/), 'blocked upload was published');
+  const afterScanQueue = await rpcOrThrow<Queue>(moderatorA.client, 'one_shot_moderation_queue');
+  const queueListsBlockedUpload = check(afterScanQueue.blocked_uploads.some((item) => item.entry_id === scanned.entryId),
+    'blocked upload missing from moderation queue');
+
+  // Fail-open: publishing without any scan succeeds but is queued for review.
+  const unscanned = await activeFixture(serviceClient, fixtures);
+  await uploadTinyJpeg(unscanned.fixture, unscanned.entryId, storagePaths);
+  const unscannedPhoto = await rpcOrThrow<string>(unscanned.fixture.client, 'publish_one_shot', { p_entry_id: unscanned.entryId });
+  const unscannedPublishNeedsReview = check((await moderationStatus(serviceClient, unscannedPhoto)).needs_review === true,
+    'unscanned photo was not queued for review');
+
+  return {
+    selfReportBlocked, belowThresholdVisible, duplicateReportIgnored, thresholdHidesPhoto, hiddenLeavesDetails,
+    hiddenEngageBlocked, ownerSeesHiddenStatus, ownerAppealFiled, nonModeratorQueueBlocked, queueListsReportedPhoto,
+    restoreMakesVisible, restoreGrantsAppeal, blockHidesAuthor, blockOnlyForBlocker, unblockRestores,
+    restoredPhotoStartsFresh, minorReportHidesImmediately, removedImageDeniedToOwner, moderatorCanSignRemoved,
+    suspendedStateVisible, suspensionBlocksJoin, suspendedCanAppeal, sameModeratorAppealBlocked,
+    secondModeratorLiftsSuspension, scanBlockedEndsTurn, scanBlockedPublishRejected, queueListsBlockedUpload,
+    unscannedPublishNeedsReview,
+  };
 }
 
 async function createFixtureUsers(
@@ -559,6 +786,9 @@ async function runE2e(
     const photo1Views = photo1ViewRow.views;
     const photo2Views = ranked2.views;
 
+    // --- Moderation (P6) ---
+    const moderation = await runModerationChecks(serviceClient, fixtures, photo1, storagePaths);
+
     // --- Business secondary check (can join, cannot sell) ---
     const business = fixtures[fixtures.length - 1];
     const bizState = await rpcOrThrow<{ account: { kind: string } | null }>(business.client, 'one_shot_state');
@@ -648,6 +878,7 @@ async function runE2e(
         },
       },
       business: { userId: business.userId, kind: bizState.account?.kind ?? 'unknown', listBlocked },
+      moderation,
       inventory: {
         entriesBefore: entriesBefore ?? 0,
         entriesAfter: entriesAfter ?? 0,

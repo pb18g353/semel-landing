@@ -81,11 +81,11 @@ import en from '../src/i18n/en';
 i18nMocks.setResources(en);
 
 import {
-  acceptOneShot, buyOneShotAdSlot, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotAdBuyingEnabled, getOneShotAdMarket, getOneShotGallery,
+  acceptOneShot, appealOneShotPhoto, appealOneShotSuspension, blockOneShotAuthor, buyOneShotAdSlot, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotAdBuyingEnabled, getOneShotAdMarket, getOneShotBlocks, getOneShotGallery,
   getOneShotHistory, getOneShotMarket, getOneShotMarketPricing, getOneShotPhotoUrl, getOneShotState, getOneShotLatestPhoto, getTimedOneShotState, getOneShotPhoto,
   joinOneShot, leaveOneShot, listOneShotPosition, OneShotEntry, OneShotPhoto, publishOneShot,
-  remainingSeconds, restoreOneShotSession, sendOneShotOtp, signInOneShotBusiness,
-  signOutOneShot, uploadAndPublishOneShot, verifyOneShotOtp,
+  remainingSeconds, reportOneShotPhoto, restoreOneShotSession, sendOneShotOtp, signInOneShotBusiness,
+  signOutOneShot, unblockOneShotUser, uploadAndPublishOneShot, verifyOneShotOtp,
 } from '../src/lib/oneShot';
 
 const activeEntry: OneShotEntry = {
@@ -496,6 +496,61 @@ describe('global one-shot mobile service', () => {
     expect(await publishOneShot('entry-1')).toBe('photo-uuid');
     expect(mocks.upload).toHaveBeenCalledOnce();
     expect(mocks.rpc).toHaveBeenLastCalledWith('publish_one_shot', { p_entry_id: 'entry-1' });
+  });
+
+  it('reports, blocks, unblocks and appeals only through server RPCs', async () => {
+    mocks.rpc.mockResolvedValue({ data: { status: 'reported' }, error: null });
+    expect(await reportOneShotPhoto('photo-1', 'spam', '  looks fake  ')).toEqual({ status: 'reported' });
+    await reportOneShotPhoto('photo-1', 'minor_safety');
+    await blockOneShotAuthor('photo-1');
+    await getOneShotBlocks();
+    await unblockOneShotUser('block-1');
+    await appealOneShotPhoto('photo-1', '  Please review this again  ');
+    await appealOneShotSuspension(' This was a mistake ');
+    expect(mocks.rpc.mock.calls).toEqual([
+      ['report_one_shot_photo', { p_photo_id: 'photo-1', p_reason: 'spam', p_details: 'looks fake' }],
+      ['report_one_shot_photo', { p_photo_id: 'photo-1', p_reason: 'minor_safety', p_details: null }],
+      ['block_one_shot_author', { p_photo_id: 'photo-1' }],
+      ['one_shot_my_blocks'],
+      ['unblock_one_shot_user', { p_block_id: 'block-1' }],
+      ['appeal_one_shot_photo', { p_photo_id: 'photo-1', p_statement: 'Please review this again' }],
+      ['appeal_one_shot_suspension', { p_statement: 'This was a mistake' }],
+    ]);
+    expect(() => reportOneShotPhoto('photo-1', 'nope' as never)).toThrow('Unsupported report reason');
+  });
+
+  it('stops before publication when the automatic scan blocks the upload', async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: { access_token: 'test-session' } }, error: null });
+    mocks.invoke.mockResolvedValue({ data: { verdict: 'blocked', reason: 'sexual' }, error: null });
+    await expect(uploadAndPublishOneShot('file://photo', 'user-1', activeEntry))
+      .rejects.toMatchObject({ stage: 'blocked', message: expect.stringContaining('safety check blocked') });
+    expect(mocks.invoke).toHaveBeenCalledWith('one-shot-scan', {
+      body: { entryId: 'entry-1' }, headers: { Authorization: ['Bearer', 'test-session'].join(' ') },
+    });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.remove).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['provider unavailable', () => mocks.invoke.mockResolvedValue({ data: { verdict: 'unavailable', reason: null }, error: null })],
+    ['function error', () => mocks.invoke.mockResolvedValue({ data: null, error: new Error('Edge down') })],
+    ['network failure', () => mocks.invoke.mockRejectedValue(new Error('Offline'))],
+  ])('publishes fail-open when the scan fails (%s)', async (_label, setup) => {
+    mocks.getSession.mockResolvedValue({ data: { session: { access_token: 'test-session' } }, error: null });
+    setup();
+    mocks.rpc.mockResolvedValue({ data: 'photo-uuid', error: null });
+    expect(await uploadAndPublishOneShot('file://photo', 'user-1', activeEntry)).toBe('photo-uuid');
+    expect(mocks.rpc).toHaveBeenCalledWith('publish_one_shot', { p_entry_id: 'entry-1' });
+  });
+
+  it('skips the scan when it could push publication past the deadline', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2099-01-01T00:00:55Z'));
+    try {
+      mocks.getSession.mockResolvedValue({ data: { session: { access_token: 'test-session' } }, error: null });
+      mocks.rpc.mockResolvedValue({ data: 'photo-uuid', error: null });
+      expect(await uploadAndPublishOneShot('file://photo', 'user-1', activeEntry)).toBe('photo-uuid');
+      expect(mocks.invoke).not.toHaveBeenCalled();
+    } finally { now.mockRestore(); }
   });
 
   it('rejects expired or not-yet-accepted entries before preparing an image', async () => {
