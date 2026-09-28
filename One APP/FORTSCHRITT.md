@@ -1,5 +1,24 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Sitzungsstopp - Moderations-Deploy vorbereitet, wartet auf Supabase-CLI-Login - 28.09.2026
+
+**Stand:** Moderation ist gebaut, getestet und gepusht (Commit `55e0250`). Deploy wurde freigegeben, aber pausiert: Die Supabase-CLI ist auf diesem Rechner nicht angemeldet, und `supabase login` laesst sich nicht aus dem Agent-Terminal starten ("NonInteractiveError"). Nichts wurde in der Cloud veraendert.
+
+**HIER WEITERMACHEN (in dieser Reihenfolge):**
+1. Nutzer meldet die CLI selbst in einem VS-Code-Terminal an:
+   ```powershell
+   $env:Path = "$env:LOCALAPPDATA\nodejs\node-v24.19.0-win-x64;" + $env:Path
+   cd "C:\Users\default.admin\Github Copilot Projekte\ONE-APP-Projekt\one-app"
+   npx supabase login
+   ```
+   (Alternative: Access Token im Dashboard unter Account > Access Tokens erzeugen und als `$env:SUPABASE_ACCESS_TOKEN` im Terminal setzen, nie in Chat/Git.)
+2. `npx supabase db push --project-ref evtqswcjkpleoianiztd` (Migration `20260928000000_one_shot_moderation.sql`; semantische SQL-Fehler zeigt erst die Cloud).
+3. `npx supabase functions deploy one-shot-scan --project-ref evtqswcjkpleoianiztd` und `npx supabase functions deploy one-shot-e2e --project-ref evtqswcjkpleoianiztd`.
+4. Cloud-Testlauf: `npm run e2e:cloud` (braucht `ONE_APP_CLOUD_TEST_PROJECT`, `ONE_APP_E2E_SECRET`, `ONE_APP_E2E_OPERATOR_EMAIL`, `ONE_APP_E2E_OPERATOR_PASSWORD` aus `.env` oder Terminal) → inkl. 28 Moderations-Checks.
+5. Danach: Sightengine-Konto + Secrets, ersten Moderator eintragen, P5-Geraetetest (siehe Checkpoints unten).
+
+**Umgebung:** Node liegt unter `%LOCALAPPDATA%\nodejs\node-v24.19.0-win-x64`; im Agent-Terminal `npm.cmd`/`npx.cmd` verwenden.
+
 ## Checkpoint: Moderation gebaut (P6) - Code + Tests fertig, noch nicht deployed - 28.09.2026
 
 **Ziel des Arbeitspakets:** Moderation nach App-Store-Pflichten (Apple 1.2 / Google Play UGC) und DSA-Standard (Meldeverfahren, Begruendung, Einspruch), bevor die App oeffentlich wird. Nutzerentscheide 28.09.2026: Schwelle 3 Meldungen, "Gefaehrdung Minderjaehriger" sofort; zuerst prueft der Betreiber, spaeter ein Team; automatischer Scan gleich mit (Sightengine); bei Scan-Ausfall veroeffentlichen und zur Pruefung markieren; alles bauen.
