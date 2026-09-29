@@ -1,6 +1,41 @@
 # ONE App - Projektfortschritt
 
-## Checkpoint: Sitzungsstopp - Moderations-Deploy vorbereitet, wartet auf Supabase-CLI-Login - 28.09.2026
+## Checkpoint: Moderation deployed + aktiviert, neue Preview-APK fertig (SHA256 2AACEEEE...) - 29.09.2026
+
+Fertig:
+- **Supabase-CLI-Login** auf diesem Rechner: `npx supabase login --agent no` (ohne `--agent no` erkennt die CLI das Agent-Terminal und bricht mit "NonInteractiveError" ab). Verifizierungscode gibt der Nutzer selbst im Terminal ein.
+- **Migration** `20260928000000_one_shot_moderation.sql` via `npx supabase db push --project-ref evtqswcjkpleoianiztd --skip-vault` angewendet (Dry-Run vorher: nur diese Migration offen). Keine SQL-Fehler.
+- **Edge Functions** `one-shot-scan` + `one-shot-e2e` via `npx supabase functions deploy ... --use-api` deployed (kein Docker noetig).
+- **E2E-Secret** neu erzeugt und per temporaerer Datei (`supabase secrets set --env-file`) gesetzt; lokal in `.env`. Wert nie angezeigt.
+- **`.env`-Stolperstein:** Das Operator-Passwort enthaelt `#`; unquoted schneidet `process.loadEnvFile` ab dem `#` ab (Kommentar) → "Invalid login credentials". Fix: Wert in einfache Anfuehrungszeichen setzen.
+- **Cloud-E2E (29.09.2026):** `npm run e2e:cloud` OK nach ~15 s — alle Engagement-, Market-, Pricing-, Konkurrenz- und **28 Moderations-Checks** gruen; Inventory-Proof bestanden (Queue/Storage 0 → 0, 0 Fixture-Konten).
+
+**Nicht veraendert (bewusst):** Payment-Gate deaktiviert, Launch-Gate 01.01.2027 00:01 Europe/Zurich. `moderation_scan_mode = 'enforce'`.
+
+**Aktivierung (29.09.2026, gleicher Tag):**
+- **Sightengine** Free Tier angelegt; `SIGHTENGINE_API_USER`/`SIGHTENGINE_API_SECRET` aus `.env` (quoted) per temporaerer Datei als Function-Secrets gesetzt, Werte nie angezeigt. Echter Scan mit einem Foto noch nicht getestet (erster Upload auf dem Geraet). Free Tier zaehlt vermutlich pro Modell (~6 Einheiten pro Foto); bei erschoepftem Kontingent greift fail-open (Pruefliste).
+- **Erster Moderator** (Betreiber) im Dashboard angelegt und in `one_shot_moderators` eingetragen. `admin/moderation.html` via `npm run admin` → Login erfolgreich, Pruefliste leer (erwartet nach E2E-Cleanup).
+- **Neue Preview-APK** (Melden/Blockieren/Einspruch/Scan) per `eas build -p android --profile preview --no-wait` gestartet: Build `b605822c-b45c-445d-849e-bbc51f2c38f1` (https://expo.dev/accounts/enaff/projects/one-app/builds/b605822c-b45c-445d-849e-bbc51f2c38f1), **FINISHED** (Queue ~58 min, Build ~8 min). APK `one-app-preview-20260929.apk`, 118.556.982 Bytes, **SHA256 `2AACEEEE363C50ACCE60D67AEBE8E29EEFF0EAB5E4883998DF318BAAE5499155`**, lokal unter `one-app/apk/` (gitignored). Download direkt aufs Handy: https://expo.dev/artifacts/eas/3JrAuRj6XSuoyi312xloeKJxZ7V1vPCdMqbfDZiCboA.apk
+
+**HIER WEITERMACHEN (naechste Sitzung):**
+1. APK installieren (gleiche Expo-Signatur wie 24.09.-APK → direkt ueber die bestehende App, keine Deinstallation noetig).
+2. Testkonten + E2E-Fenster oeffnen: `node scripts/device-test-setup.mjs` (braucht `SUPABASE_SERVICE_ROLE_KEY` im Terminal).
+3. P5-Geraetetest (9 Sektionen, `P5-GERAETETEST.md`) ohne PC/Metro, zusaetzlich: Foto melden, Person blockieren, erster echter Sightengine-Scan beim Upload, Entscheidung in `admin/moderation.html` (`npm run admin`), Einspruch in der App.
+4. Danach `npm run device-test:cleanup`, Doku, `npm run test:all`, Commit + Push.
+5. Offen (rechtlich): Nutzungsbedingungen, oeffentliche Meldeadresse, Behoerden-Meldeweg, DPA mit Sightengine.
+
+**Frueherer Plan (Stand vor Build-Ende):**
+1. APK aus Build `b605822c` installieren (gleiche Expo-Signatur, direkt ueber die bestehende App), SHA256 dokumentieren.
+2. P5-Geraetetest (9 Sektionen, `P5-GERAETETEST.md`) inkl. neuer Punkte: Foto melden, Person blockieren, erster echter Sightengine-Scan, Moderator-Entscheidung in `admin/moderation.html`, Einspruch in der App.
+3. Offen (rechtlich): Nutzungsbedingungen, oeffentliche Meldeadresse, Behoerden-Meldeweg, DPA mit Sightengine.
+
+**Frueherer Plan (erledigt):**
+1. Sightengine-Konto anlegen, Secrets `SIGHTENGINE_API_USER` / `SIGHTENGINE_API_SECRET` setzen (wie oben per `--env-file`, nie in Chat/Git).
+2. Ersten Moderator eintragen (SQL-Editor): `insert into public.one_shot_moderators(user_id, role, note) values ('<AUTH_USER_UUID>', 'owner', 'Betreiber');` und `admin/moderation.html` testen (`npm run admin`).
+3. P5-Geraetetest mit der EAS-APK (neuer Build noetig, damit Melden/Blockieren/Einspruch in der App sind).
+4. Offen (rechtlich): Nutzungsbedingungen, oeffentliche Meldeadresse, Behoerden-Meldeweg, DPA mit Sightengine.
+
+## Checkpoint: Sitzungsstopp - Moderations-Deploy vorbereitet, wartet auf Supabase-CLI-Login - 28.09.2026 (erledigt 29.09.2026)
 
 **Stand:** Moderation ist gebaut, getestet und gepusht (Commit `55e0250`). Deploy wurde freigegeben, aber pausiert: Die Supabase-CLI ist auf diesem Rechner nicht angemeldet, und `supabase login` laesst sich nicht aus dem Agent-Terminal starten ("NonInteractiveError"). Nichts wurde in der Cloud veraendert.
 
