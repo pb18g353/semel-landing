@@ -1,6 +1,29 @@
 # ONE App - Projektfortschritt
 
-## Checkpoint: Push-Zustellung geprueft, echter Geraetetest als naechstes - 05.10.2026
+## Checkpoint: P5-Geraetetest auf echtem Android abgeschlossen - 05.10.2026
+
+**Geraet und Build:** Samsung SM-S921B, eigenstaendige Preview-APK vom 29.09.2026, drahtlos installiert und ohne USB/Metro getestet. Der Pixel-10-Pro-Emulator blieb fuer parallele Tests verfuegbar.
+
+**Bestaetigt:**
+- Business-Login fuer A und B sowie Queue-Beitritt funktionieren.
+- A wartet hinter dem aktiven Turn von B. Beim Uebergang wird die Push "Dein Shot laeuft" zugestellt; beobachtete Verzoegerung ca. 5 Sekunden. Das 60-Sekunden-Fenster startet.
+- Fotoaufnahme und Upload funktionieren.
+- Foto-Views und Votes funktionieren. Erneutes Oeffnen erhoeht den View-Zaehler nicht; erneuter Vote wird als "bereits gevotet" abgewiesen.
+- Die Anmeldung bleibt nach App-Neustart bestehen.
+- Offline-/Market-Pruefung: Nutzer-Rueckmeldung "sieht soweit gut aus"; Einzelergebnisse wurden nicht weiter notiert.
+
+**Cleanup (05.10.2026):** `device-test-cleanup.mjs` erfolgreich ausgefuehrt. Testdaten fuer beide Konten geloescht, E2E-Fenster geschlossen und beide Auth-Konten entfernt. Keine Testpasswoerter oder Secrets dokumentieren.
+
+**Beobachtungen fuer spaetere Produktarbeit:**
+- Passwortfeld braucht Anzeigen/Verbergen.
+- Nach dem Login Identitaet anzeigen (mindestens E-Mail, spaeter ggf. Benutzername/`@handle`).
+- Die Wiederholen-Funktion fuer denselben 60-Sekunden-Turn entfernen: pro Turn ein Aufnahmeversuch. Business-Konten duerfen spaeter erneut beitreten, muessen dabei aber hinten anstehen; Queue-Vorrang ist ein separater Kauf und im aktuellen Test deaktiviert.
+- Schreibweise/Copy pruefen: beobachtet wurde "der naechste tur startet jetzt".
+- Push-Verzoegerung von ca. 5 Sekunden weiter beobachten; Dispatcher laeuft im 10-Sekunden-Takt.
+
+## Checkpoint: Push-Infrastruktur vor echtem Geraetetest geprueft - 05.10.2026
+
+**Damals geplanter Schritt (im aktuellen Checkpoint oben abgeschlossen): Push auf einem echten Android-Geraet testen (ein Geraet, Konten A und B):**
 
 **Befund Push (05.10.2026):**
 - Supabase-Push-Infrastruktur ist bereits eingerichtet: Dispatcher deployed, Cron laeuft alle 10 Sekunden, Konfigurationscheck gruen. Expo hat Push-Anfragen zuvor angenommen.
