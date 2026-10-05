@@ -4,8 +4,9 @@ import {
   ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Camera, CameraView } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
-import { Globe2, Grid2X2, Trophy, UserRound, ArrowUpDown } from 'lucide-react-native';
+import { Circle, Eye, EyeOff, Globe2, Grid2X2, Trophy, UserRound, ArrowUpDown, X } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import LiveMoment from '../components/LiveMoment';
 import { StatusBar } from 'expo-status-bar';
@@ -53,23 +54,34 @@ function Button({ title, onPress, disabled = false, variant = 'primary', icon: I
   );
 }
 
-function Field({ label, value, onChangeText, placeholder, secure = false, keyboardType, autoComplete, editable = true, accessibilityLabel, multiline = false, maxLength }: {
+function Field({ label, value, onChangeText, placeholder, secure = false, showPasswordLabel, hidePasswordLabel, keyboardType, autoComplete, editable = true, accessibilityLabel, multiline = false, maxLength }: {
   label: string; value: string; onChangeText: (value: string) => void; placeholder: string;
   secure?: boolean; keyboardType?: 'phone-pad' | 'email-address' | 'number-pad';
+  showPasswordLabel?: string; hidePasswordLabel?: string;
   autoComplete?: 'tel' | 'email' | 'current-password' | 'sms-otp'; editable?: boolean; accessibilityLabel: string;
   multiline?: boolean; maxLength?: number;
 }) {
   const [focused, setFocused] = useState(false);
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const input = <TextInput accessibilityLabel={accessibilityLabel} placeholder={placeholder}
+    placeholderTextColor={colors.textSubtle}
+    style={secure ? styles.secureInput : [styles.input, multiline && styles.inputMultiline, focused && styles.inputFocused]}
+    value={value} onChangeText={onChangeText}
+    onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+    keyboardType={keyboardType} autoComplete={autoComplete}
+    secureTextEntry={secure && !passwordVisible} editable={editable} multiline={multiline} maxLength={maxLength} />;
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
-      <TextInput accessibilityLabel={accessibilityLabel} placeholder={placeholder}
-        placeholderTextColor={colors.textSubtle}
-        style={[styles.input, multiline && styles.inputMultiline, focused && styles.inputFocused]}
-        value={value} onChangeText={onChangeText}
-        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-        keyboardType={keyboardType} autoComplete={autoComplete}
-        secureTextEntry={secure} editable={editable} multiline={multiline} maxLength={maxLength} />
+      {secure ? <View style={[styles.secureInputContainer, focused && styles.secureInputContainerFocused]}>
+        {input}
+        <Pressable accessibilityRole="button"
+          accessibilityLabel={passwordVisible ? hidePasswordLabel : showPasswordLabel}
+          accessibilityState={{ selected: passwordVisible }} disabled={!editable}
+          onPress={() => setPasswordVisible((visible) => !visible)} style={styles.passwordToggle}>
+          {passwordVisible ? <EyeOff size={20} color={colors.textMuted} /> : <Eye size={20} color={colors.textMuted} />}
+        </Pressable>
+      </View> : input}
     </View>
   );
 }
@@ -124,7 +136,7 @@ function PhotoImage({ path, large = false }: { path: string; large?: boolean }) 
   );
 }
 
-export default function OneShotScreen({ userId }: { userId: string | null }) {
+export default function OneShotScreen({ userId, userIdentity }: { userId: string | null; userIdentity: string | null }) {
   const { t, i18n } = useTranslation();
   const [tab, setTab] = useState<Tab>('Queue');
   const [language, setLanguage] = useState<string>(i18n.language);
@@ -148,6 +160,9 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+  const cameraRef = useRef<CameraView>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraReady, setCameraReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [stateError, setStateError] = useState<string | null>(null);
@@ -361,12 +376,17 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
     if (remainingSeconds(active.deadline, Date.now(), offset) === 0) {
       throw new Error(t('errors.timeEndedQueue'));
     }
-    const permission = camera ? await ImagePicker.requestCameraPermissionsAsync()
-      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (camera) {
+      const permission = await Camera.requestCameraPermissionsAsync();
+      if (!permission.granted) throw new Error(t('errors.permissionDenied'));
+      setCameraReady(false);
+      setCameraOpen(true);
+      return;
+    }
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) throw new Error(t('errors.permissionDenied'));
     const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
-    const result = camera ? await ImagePicker.launchCameraAsync(options)
-      : await ImagePicker.launchImageLibraryAsync(options);
+    const result = await ImagePicker.launchImageLibraryAsync(options);
     if (result.canceled || !result.assets[0]) return;
     try {
       await uploadAndPublishOneShot(result.assets[0].uri, userId, active, offset);
@@ -380,6 +400,31 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
       }
       throw failure;
     }
+  }
+
+  async function capturePhoto() {
+    const active = state?.entry;
+    if (!cameraReady || busyRef.current || !active || active.status !== 'active' || !userId) return;
+    await act(async () => {
+      try {
+        if (remainingSeconds(active.deadline, Date.now(), offset) === 0) {
+          throw new Error(t('errors.timeEndedQueue'));
+        }
+        const picture = await cameraRef.current?.takePictureAsync({ quality: 1 });
+        if (!picture?.uri) throw new Error(t('errors.prepareFailed'));
+        setCameraOpen(false);
+        await uploadAndPublishOneShot(picture.uri, userId, active, offset);
+        setPendingEntry(null);
+        setNotice(t('queue.publishedNotice'));
+      } catch (failure) {
+        setCameraOpen(false);
+        if (failure instanceof OneShotUploadError && failure.stage !== 'prepare' && failure.stage !== 'blocked') {
+          setPendingEntry(active.id);
+          setNotice(t('queue.uploadUnconfirmed'));
+        }
+        throw failure;
+      }
+    });
   }
 
   function openPhoto(photo: OneShotPhoto) {
@@ -581,7 +626,9 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
           </View>}
           <View style={styles.card}>
             <Text style={styles.title}>{account?.kind === 'business' ? t('account.business') : account?.eligible ? t('account.verified') : t('account.public')}</Text>
-            <Text style={styles.muted}>{userId ? t('account.signedIn') : t('account.noSignIn')}</Text>
+            <Text style={styles.muted}>{userId
+              ? userIdentity ? t('account.signedInAs', { identity: userIdentity }) : t('account.signedIn')
+              : t('account.noSignIn')}</Text>
             {account && <Text style={styles.text}>{t('account.eligible', {
               eligible: account.eligible ? t('account.yes') : t('account.no'),
               consumed: account.consumed ? t('account.yes') : t('account.no'),
@@ -644,13 +691,35 @@ export default function OneShotScreen({ userId }: { userId: string | null }) {
             <Field label={t('account.emailLabel')} accessibilityLabel={t('account.emailLabel')} placeholder={t('account.emailPlaceholder')}
               value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" editable={!busy} />
             <Field label={t('account.passwordLabel')} accessibilityLabel={t('account.passwordLabel')} placeholder={t('account.passwordPlaceholder')}
-              value={password} onChangeText={setPassword} secure autoComplete="current-password" editable={!busy} />
+              value={password} onChangeText={setPassword} secure showPasswordLabel={t('account.showPassword')}
+              hidePasswordLabel={t('account.hidePassword')} autoComplete="current-password" editable={!busy} />
             <Button title={t('account.businessSignIn')} disabled={busy} onPress={() => void act(async () => {
               await signInOneShotBusiness(email, password); setPassword('');
             })} />
           </View>
         </>}
       </ScrollView>
+      <Modal visible={cameraOpen} animationType="slide" onRequestClose={() => setCameraOpen(false)}>
+        <View style={styles.cameraScreen}>
+          <CameraView ref={cameraRef} style={styles.cameraPreview} facing="back" mode="picture"
+            onCameraReady={() => setCameraReady(true)}
+            onMountError={() => { setCameraOpen(false); setError(t('errors.cameraUnavailable')); }} />
+          <SafeAreaView pointerEvents="box-none" style={styles.cameraOverlay}>
+            <View style={styles.cameraTop}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('camera.close')}
+                onPress={() => setCameraOpen(false)} style={styles.cameraClose}>
+                <X size={24} color="#FFFFFF" />
+              </Pressable>
+              <Text style={styles.cameraTimer}>{t('camera.secondsLeft', { seconds })}</Text>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('camera.capture')}
+              accessibilityState={{ disabled: !cameraReady || busy }} disabled={!cameraReady || busy}
+              onPress={() => void capturePhoto()} style={[styles.cameraShutter, (!cameraReady || busy) && styles.disabled]}>
+              {busy ? <ActivityIndicator color={colors.accent} /> : <Circle size={38} color="#FFFFFF" fill="#FFFFFF" />}
+            </Pressable>
+          </SafeAreaView>
+        </View>
+      </Modal>
       <View style={styles.tabs}>{tabs.map((name) => {
         const Icon = tabIcons[name];
         const selected = tab === name;
@@ -829,6 +898,17 @@ const styles = StyleSheet.create({
   field: { gap: 6 },
   fieldLabel: { color: colors.text, fontSize: 13, fontWeight: '600', fontFamily: 'DMSans_600SemiBold' },
   input: { color: colors.text, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 14, fontSize: 16 },
+  cameraScreen: { flex: 1, backgroundColor: '#000000' },
+  cameraPreview: { ...StyleSheet.absoluteFill },
+  cameraOverlay: { flex: 1, justifyContent: 'space-between', padding: 20 },
+  cameraTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  cameraClose: { alignSelf: 'flex-end', width: 48, height: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 24 },
+  cameraShutter: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: '#FFFFFF', marginBottom: 12 },
+  cameraTimer: { color: '#FFFFFF', fontSize: 20, fontFamily: 'DMSans_700Bold', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.45)' },
+  secureInputContainer: { minHeight: 52, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, borderRadius: 8 },
+  secureInputContainerFocused: { borderColor: colors.accent, borderWidth: 2 },
+  secureInput: { flex: 1, color: colors.text, padding: 14, fontSize: 16 },
+  passwordToggle: { width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   inputMultiline: { minHeight: 96, textAlignVertical: 'top' },
   alertCard: { backgroundColor: colors.surface, borderRadius: 12, padding: 16, gap: 12, borderWidth: 1, borderColor: '#E7B9B1' },
   reasonOption: { minHeight: 44, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },

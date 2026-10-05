@@ -70,9 +70,10 @@ vi.mock('react-native', () => ({
 }));
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));
 vi.mock('expo-image-picker', () => ({}));
+vi.mock('expo-camera', () => ({ Camera: { requestCameraPermissionsAsync: vi.fn() }, CameraView: 'CameraView' }));
 vi.mock('expo-status-bar', () => ({ StatusBar: 'StatusBar' }));
 vi.mock('lucide-react-native', () => Object.fromEntries([
-  'Globe2', 'Grid2X2', 'Trophy', 'UserRound', 'ArrowUpDown', 'ArrowRight', 'ArrowUpRight',
+  'Globe2', 'Grid2X2', 'Trophy', 'UserRound', 'ArrowUpDown', 'Eye', 'EyeOff', 'Circle', 'X', 'ArrowRight', 'ArrowUpRight',
   'Camera', 'ChevronDown', 'Clock3', 'Eye', 'Heart', 'ImagePlus', 'LogOut', 'Users',
 ].map((name) => [name, name])));
 import OneShotScreen from '../src/screens/OneShotScreen';
@@ -275,8 +276,8 @@ describe('global one-shot mobile service', () => {
     vi.mocked(React.useEffect).mockImplementation((effect) => {
       if (mounting) effects.push(effect);
     });
-    const render = () => { cursor = 0; return OneShotScreen({ userId: 'viewer' }); };
-    type Node = { props?: { title?: string; disabled?: boolean; onPress?: () => void; onOpen?: () => void; children?: unknown } };
+    const render = () => { cursor = 0; return OneShotScreen({ userId: 'viewer', userIdentity: 'viewer@example.com' }); };
+    type Node = { type?: unknown; props?: { title?: string; disabled?: boolean; accessibilityLabel?: string; secureTextEntry?: boolean; onPress?: () => void; onOpen?: () => void; children?: unknown } };
     const nodes = (tree: unknown): Node[] => {
       if (Array.isArray(tree)) return tree.flatMap(nodes);
       if (!tree || typeof tree !== 'object') return [];
@@ -326,6 +327,14 @@ describe('global one-shot mobile service', () => {
         if (cleanup) cleanups.push(cleanup);
       }
       await vi.advanceTimersByTimeAsync(0);
+      nodes(render()).find((node) => node.props?.accessibilityLabel === 'Open profile')?.props?.onPress?.();
+      expect(text(render())).toContain('Signed in as viewer@example.com');
+      const screen = readFileSync(new URL('../src/screens/OneShotScreen.tsx', import.meta.url), 'utf8');
+      expect(screen).toContain('secureTextEntry={secure && !passwordVisible}');
+      expect(screen).toContain("accessibilityLabel={passwordVisible ? hidePasswordLabel : showPasswordLabel}");
+      expect(screen).toContain('takePictureAsync({ quality: 1 })');
+      expect(screen).not.toContain('launchCameraAsync');
+      nodes(render()).find((node) => node.props?.accessibilityLabel === 'Live')?.props?.onPress?.();
       const live = nodes(render()).find((node) => node.props?.onOpen);
       expect(live).toBeDefined();
       live!.props!.onOpen!();

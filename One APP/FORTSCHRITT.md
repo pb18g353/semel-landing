@@ -1,5 +1,17 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Geraetetest-Nacharbeit umgesetzt, neuer Kamera-Retest offen - 05.10.2026
+
+- `TODO.md` und `P5-GERAETETEST.md` an die tatsaechlichen Geraeteergebnisse angepasst. Bestaetigte Ein-Geraet-Smoke-Tests sind abgehakt; nicht ausgefuehrte Zwei-Geraete-, Timeout- und Upload-Edge-Cases bleiben offen.
+- Business-Passwort kann im Loginformular sichtbar/unsichtbar geschaltet werden.
+- Account-Tab zeigt die Auth-E-Mail bzw. Telefonnummer des angemeldeten Kontos.
+- Deutscher Textfehler "naechste Tur" korrigiert; Business-Copy beschreibt Re-Join in der Warteschlange.
+- Kameraaufnahme von nativer Systemkamera auf eigene Expo-Camera-Vorschau mit Countdown und einem Ausloeser umgestellt. Nach dem Ausloesen startet Upload/Publikation ohne Retake-Vorschau; Galerieauswahl und Recovery eines bereits hochgeladenen Fotos bleiben erhalten.
+- **Validierung:** 94 App-Unit-Tests, 9 DB-Vertragstests (1 uebersprungen) und TypeScript-Typecheck gruen. Neue Kamera ist noch nicht in einer aktualisierten APK auf dem echten Telefon abgenommen.
+- **Cloud-E2E (05.10.2026):** erneut gruen nach 12 s; 21 Fixtures, 2 Foto-Publikationen, Engagement-/Market-Konkurrenz-/Moderationschecks bestanden. Inventory-Proof: Queue 0 → 0, Storage 2 → 2, 0 Fixture-Konten uebrig.
+- **Android-Preview:** Build `7800d750-08ed-4a18-93e3-f24f3c78de5f` ist bei EAS eingereiht (Status `IN_QUEUE`); APK-Link noch nicht verfuegbar.
+- **Naechster Schritt:** nach Buildabschluss die APK drahtlos installieren und Einmal-Kamera/Upload auf echtem Geraet testen; danach offene P5-Zwei-Geraete-/Timeout-Handoff-/Storage-HTTP-Punkte abarbeiten.
+
 ## Checkpoint: P5-Geraetetest auf echtem Android abgeschlossen - 05.10.2026
 
 **Geraet und Build:** Samsung SM-S921B, eigenstaendige Preview-APK vom 29.09.2026, drahtlos installiert und ohne USB/Metro getestet. Der Pixel-10-Pro-Emulator blieb fuer parallele Tests verfuegbar.
@@ -8,6 +20,7 @@
 - Business-Login fuer A und B sowie Queue-Beitritt funktionieren.
 - A wartet hinter dem aktiven Turn von B. Beim Uebergang wird die Push "Dein Shot laeuft" zugestellt; beobachtete Verzoegerung ca. 5 Sekunden. Das 60-Sekunden-Fenster startet.
 - Fotoaufnahme und Upload funktionieren.
+- A's 60-Sekunden-Turn konnte bis zum Ablauf beobachtet werden; der anschliessende vollstaendige Server-Handoff und erneute Re-Join stehen noch aus.
 - Foto-Views und Votes funktionieren. Erneutes Oeffnen erhoeht den View-Zaehler nicht; erneuter Vote wird als "bereits gevotet" abgewiesen.
 - Die Anmeldung bleibt nach App-Neustart bestehen.
 - Offline-/Market-Pruefung: Nutzer-Rueckmeldung "sieht soweit gut aus"; Einzelergebnisse wurden nicht weiter notiert.

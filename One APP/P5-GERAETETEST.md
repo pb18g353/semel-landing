@@ -144,36 +144,37 @@ Legende: ☐ = zu prüfen. Bei jedem Haken: Verhalten notieren (Screenshot
 optional). Fehler → Abschnitt "Fehlerprotokoll".
 
 ### 1. Installation & Start
-- ☐ App startet, Splash erscheint, kein Crash.
+- [x] App startet, Splash erscheint, kein Crash (05.10.2026).
 - ☐ Header "one shot." + WORLDWIDE-Label vollständig (kein Overflow).
 - ☐ Sprache: Account-Tab → Sprache auf Deutsch/English umschalten →
   Auswahl bleibt nach App-Neustart erhalten.
 
 ### 2. Login (Konto A)
-- ☐ Account-Tab → Business-Login: E-Mail + Passwort von Konto A →
+- [x] Account-Tab → Business-Login: E-Mail + Passwort von Konto A →
   "Signed in" (kein SMS-Code nötig).
-- ☐ Queue-Tab: Konto A als `business` erkannt, Join-Button aktiv.
+- [x] Queue-Tab: Konto A als `business` erkannt, Join-Button aktiv.
 
 ### 3. Queue & Turn (Konto A)
-- ☐ Join → Konto A wird **sofort aktiv** (leere Queue → erster Turn),
+- [x] Join → Konto A wird **sofort aktiv** (leere Queue → erster Turn),
   60-Sekunden-Countdown läuft.
-- ☐ Push-Berechtigung: Android fragt nach Benachrichtigungen → erlauben.
+- [x] Push-Berechtigung: Android-Benachrichtigungen erlaubt; Push auf echtem Gerät empfangen (ca. 5 s Verzögerung).
   (Token wird in `push_tokens` registriert.)
-- ☐ **Kamera:** Berechtigungs-Dialog → erlauben → Foto aufnehmen →
+- [x] **Kamera:** Berechtigungs-Dialog → erlauben → Foto aufnehmen →
   Upload-Fortschritt → "Published".
+- [ ] Neue In-App-Einmal-Kamera mit aktualisierter APK testen: genau ein Ausloeser, direkte Uebertragung/Publikation, keine Retake-Vorschau der Systemkamera.
 - ☐ Foto erscheint unter "Latest moment" (Queue-Tab) und in der Gallery.
-- ☐ Turn endet nach 60 s (falls nicht publiziert: Entry `expired`,
-  Lifetime-Shot wird für Business nicht verbraucht).
+- [x] 60-Sekunden-Timer bis zum Ablauf beobachtet.
+- ☐ Danach Entry `expired`, Uebergabe an naechsten Wartenden und Business-Re-Join hinten vollstaendig verifizieren.
 
 ### 4. Sessionwechsel (Konto B)
-- ☐ Account-Tab → Sign out → Business-Login mit Konto B.
-- ☐ Queue-Tab: Konto B sieht das Foto von A (Latest + Gallery).
+- [x] Account-Tab → Sign out → Business-Login mit Konto B.
+- [x] Konto B kann As Foto öffnen und damit Views/Votes testen.
 
 ### 5. Vote & View (Konto B)
-- ☐ Detailansicht von As Foto öffnen → **View wird gezählt** (1).
-- ☐ Detailansicht erneut öffnen → View bleibt 1 (idempotent).
-- ☐ Vote auf As Foto → Vote wird gezählt (1).
-- ☐ Erneut voten → bleibt 1 (idempotent).
+- [x] Detailansicht von As Foto öffnen → **View wird gezählt**.
+- [x] Detailansicht erneut öffnen → View steigt nicht erneut.
+- [x] Vote auf As Foto wird angenommen.
+- [x] Erneuter Vote bleibt als "bereits gevotet" blockiert.
 - ☐ Konto A (zurückwechseln): Eigenvote auf eigenes Foto ist gesperrt.
 
 ### 6. Top 100 & Gallery
@@ -181,30 +182,28 @@ optional). Fehler → Abschnitt "Fehlerprotokoll".
 - ☐ Gallery "Latest": Foto sichtbar mit Votes/Views-Zähler.
 
 ### 7. App-Neustart & Offline
-- ☐ App komplett beenden (App-Wechsel → swipen) → neu starten →
+- [x] App komplett beenden → neu starten →
   Session von B erhalten (kein erneuter Login nötig).
-- ☐ Flugmodus → Queue-Tab: Fehlermeldung (nicht Crash), Retry-Button.
-- ☐ Flugmodus aus → Pull-to-Refresh → Daten aktuell.
+- [x] Flugmodus → Queue-Tab: Fehlermeldung statt Crash, Retry-Option vorhanden.
+- [x] Flugmodus aus → aktualisiert und Daten wieder erreichbar.
 
 ### 8. Market (simuliert, Test-Trade ist AUS)
-- ☐ Market-Tab: Ohne aktiven Test-Trade-Flag keine Buy-Buttons
+- [x] Market-Tab: Ohne aktiven Test-Trade-Flag keine Buy-Buttons
   (fail-closed, `test_trade_enabled = false`).
-- ☐ Konto A (Business) kann kein Inserat aufgeben (Business darf nie
+- [x] Konto A (Business) kann kein Inserat aufgeben (Business darf nie
   verkaufen) — Hinweis/Blockierung sichtbar.
 
 ### 9. Push (best effort)
 - ☐ Nur auf einem **physischen Android-Gerät** testen; der aktuelle Code
   registriert im Emulator keinen Push-Token (`Device.isDevice`).
-- ☐ Ein-Gerät-Ablauf mit beiden Business-Testkonten: A meldet sich an und
+- [x] Ein-Geraet-Ablauf mit beiden Business-Testkonten: A meldet sich an und
   tritt der Queue bei (A wird aktiv); waehrend A aktiv ist, B anmelden und
   ebenfalls beitreten lassen (B wartet); danach zu A zurueckwechseln und As
   Turn durch Foto-Upload/Veroeffentlichung beenden.
 - ☐ Vor dem Abschliessen in Supabase → Table Editor → `push_tokens` pruefen,
   dass fuer A und B ein Token registriert ist. Tokenwerte nicht kopieren oder
   dokumentieren.
-- ☐ Wenn A den Turn beendet und B aktiviert wird, Push-Mitteilung am selben
-  Geraet pruefen (App im Vordergrund und Mitteilungsleiste). Ergebnis und
-  Uhrzeit im Fehlerprotokoll festhalten.
+- [x] Push-Mitteilung beim Turn-Uebergang auf demselben Geraet empfangen; ca. 5 s Verzoegerung beobachtet.
 - ☐ Aktuelle Pruefung (05.10.2026): Dispatcher deployed, Cron alle 10 s,
   Konfigurationscheck gruen. `EXPO_ACCESS_TOKEN` ist fuer den bestehenden
   Dispatcher optional. 12 offene Eintraege hatten keinen Token; 107 alte
@@ -215,6 +214,8 @@ optional). Fehler → Abschnitt "Fehlerprotokoll".
   Testfehler zaehlen.
 
 ## Cleanup (nach dem Test)
+
+- [x] `device-test-cleanup.mjs` am 05.10.2026 erfolgreich ausgefuehrt: Testdaten und beide Auth-Konten geloescht, E2E-Fenster geschlossen.
 
 ```powershell
 node scripts/device-test-cleanup.mjs

@@ -2,7 +2,7 @@
 
 <!-- markdownlint-disable MD013 -->
 
-Stand: 23.09.2026
+Stand: 05.10.2026
 
 ## Zielbild fuer die naechste Etappe
 
@@ -38,6 +38,11 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 - [x] Deutsch wird aktiv angeboten (21.09.2026): Vollständige i18n-Integration (i18next + react-i18next) mit Englisch und Deutsch; Sprachumschalter im Account-Tab (English/Deutsch), Auswahl wird pro Gerät gespeichert (AsyncStorage), initiale Sprache aus Geräte-Lokalisierung. Alle UI-Strings (App, Tabs, Header, Queue, Live, Gallery, Top 100, My Shot, Market, Account, Detail, Buy, Errors) in beiden Sprachen. Tippfehler im de-Bundle behoben ("DEIN TUR" → "DEIN TURN").
 
 **P1-Status (21.09.2026): ABGESCHLOSSEN.** 60 Unit-Tests + 8 DB-Vertraege + typecheck gruen. Header-Check auf 320px bestanden (Fix: Heading 26px, Padding 16px). Deutsch wird angeboten und end-to-end im Web verifiziert (Sprachumschalter, Persistenz, alle Tabs). Offen: nativer Android-Header-Check (Teil von P5).
+
+**UI-Nacharbeit aus dem Geraetetest (05.10.2026):**
+- [x] Business-Passwort im Loginformular per zugaenglicher Schaltflaeche anzeigen/verbergen.
+- [x] Angemeldete E-Mail bzw. Telefonnummer im Account-Bereich anzeigen.
+- [x] Versehentliche Copy-Schreibweise korrigiert und Business-Rejoin als erneuten Warteschlangenbeitritt praezisiert.
 
 ## Prioritaet 2 - SMS-Login echt abnehmen
 
@@ -79,15 +84,19 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 
 ## Prioritaet 5 - Kompletter mobiler Kernflow
 
+- [x] Ein-Geraet-Ablauf mit zwei Business-Konten auf echtem Android: A wartet hinter B, erhaelt nach Uebergabe die Push und sein 60-Sekunden-Turn startet (05.10.2026; Push-Verzoegerung ca. 5 Sekunden).
 - [ ] Zwei-Geraete-Ablauf wiederholen: A ist aktiv, B erhaelt Vorwarnung, A publiziert, Bs 60 Sekunden starten automatisch und B erhaelt die Push-Nachricht.
-- [ ] Timeout-Ablauf pruefen: A laesst 60 Sekunden verstreichen, Cron uebergibt an B, Push wird serverseitig versendet und A kann sich hinten neu einreihen.
-- [ ] Kamera und Bildauswahl auf echtem Android pruefen: Berechtigungen, Abbruch, langsames Netz, Upload innerhalb/nahe Deadline und Wiederaufnahme eines bereits hochgeladenen Fotos.
+- [ ] Timeout-Uebergabe an den naechsten Wartenden und anschliessenden Re-Join des abgelaufenen Business-Kontos hinten pruefen; der volle Uebergabeablauf ist noch nicht bestaetigt.
+- [x] Basis-Kameraaufnahme und Foto-Upload auf echtem Android funktionieren (05.10.2026).
+- [ ] Neue In-App-Einmal-Kamera auf echtem Geraet mit aktualisierter APK pruefen; Foto geht nach einem Ausloeser direkt in Upload/Publikation, ohne native Retake-Vorschau.
+- [ ] Bildauswahl, Berechtigungsabbruch, langsames Netz, Upload nahe Deadline und Wiederaufnahme eines bereits hochgeladenen Fotos pruefen.
 - [ ] Storage-HTTP-E2E mit echter JPEG-Datei pruefen: Upload, Publikation, kurzlebiger Bildlink, fremder Entwurf gesperrt und abgelaufener oeffentlicher Zugriff gesperrt.
-- [ ] App-Neustart, Hintergrund/Vordergrund, Offline/Online und Sessionwechsel waehrend Queue, Upload und Detailansicht testen.
+- [x] Sessionwechsel A/B, Views/Votes, idempotente Wiederholung, Sessionerhalt nach App-Neustart sowie Offline-/Online- und Market-Smoke-Test auf dem Geraet (05.10.2026). Offline-/Market-Einzelbeobachtungen wurden nicht protokolliert.
+- [ ] Hintergrund/Vordergrund waehrend Queue, Upload und Detailansicht gesondert pruefen.
 - [ ] Aktuelle Preview-APK auf mindestens zwei Android-Geraetegroessen pruefen; danach neue nummerierte APK bauen und Hash dokumentieren.
 - [ ] Web weiter als Vorschau betreiben. Push ist dort eingeschraenkt; Kamera-, Push- und Deadline-Abnahme bleibt nativ.
 
-**P5-Status (23.09.2026): Build-Umgebung steht, App laeuft auf echtem Geraet — aber nur mit Metro/USB.** Dev-Client auf SM_S921B installiert und gestartet (Bundle laedt, MainActivity aktiv, keine JS-Fehler). Build-Umgebung erprobt und dokumentiert: JDK 17 (JBR/JDK 25 loest JEP-491 aus, den AGP als CMake-Fehler wertet), ANDROID_HOME, Junction `C:\o` gegen das 260-Zeichen-Pfadlimit, `adb reverse tcp:8081` gegen das blockierende Uni-Netz. Setup-Skript idempotent gefixt (Regex fuer "already been registered"). 2 Business-Testkonten + 120-Min-E2E-Fenster aktiv. Service-Role-Key nach Sichtbarkeit im Terminal-Log rotiert. **WICHTIG (23.09.2026, Nutzer-Rueckmeldung):** Die Debug-APK (`app-debug.apk`, 82.6 MB, SHA256 `363F3531FD65C20C0F8D43ECD827E7A36C410D79A294C1AF504A0869A3DFB1CF`) ist ein Dev-Client und funktioniert **ohne laufendes Metro + USB (`adb reverse`) NICHT** — der Nutzer braucht eine **eigenstaendige APK mit eingebettetem JS-Bundle** (Release-Build, `npx expo run:android --variant release` oder EAS-Preview). Release-Build wurde am 23.09.2026 gestartet und vom Nutzer abgebrochen (Sitzungsstopp). **EAS-Preview-Build fertig (24.09.2026):** eigenstaendige APK `one-app-preview-20260924.apk` (~113 MB, SHA256 `02F29F9593C9CFEC2A333F876DAAC30F6FFB863ABDEB4E32075287479FD489CA`) per `eas build -p android --profile preview` gebaut (Build c0bb7166, Expo-Server-Keystore) und direkt vom EAS-Link auf dem SM_S921B installiert (nach Deinstallation der Debug-App wegen Signatur-Konflikt). **NAECHSTER SCHRITT:** Test-Checkliste (9 Sektionen) OHNE PC/Metro abarbeiten, danach `npm run device-test:cleanup`. Offen: Zwei-Geraete-Ablauf, Timeout, Storage-HTTP-E2E, nummerierte APK + Hash auf zwei Geraetegroessen.
+**P5-Status (05.10.2026): Ein-Geraet-Kernflow auf SM-S921B mit eigenstaendiger Preview-APK vom 29.09. ohne USB/Metro bestanden.** Business-Login, Queue, Push (ca. 5 s Verzoegerung), 60-Sekunden-Turn, Kamera/Upload, View-/Vote-Idempotenz, Sessionwechsel, App-Neustart, Offline-/Online- und Market-Smoke-Test bestaetigt. Cleanup erfolgreich: Testdaten und beide Auth-Konten geloescht, E2E-Fenster geschlossen. Offen bleiben Zwei-Geraete-Abnahme, vollstaendig protokollierte Timeout-Uebergabe, Kamera-/Netzwerk-Edge-Cases, Storage-HTTP-E2E, detaillierte Top-100-/Eigenvote-Pruefung, Hintergrund/Vordergrund und weitere Geraetegroessen. Aelterer Build-/USB-Status vom 23./24.09. bleibt als Historie dokumentiert.
 
 ## Prioritaet 6 - Sicherheit, Betrieb und Launch
 

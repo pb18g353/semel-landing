@@ -15,6 +15,7 @@ export default function App() {
   const [fontsLoaded, fontError] = useFonts({ DMSans_400Regular, DMSans_600SemiBold, DMSans_700Bold });
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
+  const [userIdentity, setUserIdentity] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const initialize = useCallback(async () => {
     setLoading(true);
@@ -23,6 +24,7 @@ export default function App() {
       if (supabaseConfigurationError) throw new Error(supabaseConfigurationError);
       const session = await restoreOneShotSession();
       setUserId(session?.user.id ?? null);
+      setUserIdentity(session?.user.email ?? session?.user.phone ?? null);
     } catch (failure) {
       setError(oneShotErrorMessage(failure));
     } finally {
@@ -34,6 +36,7 @@ export default function App() {
     void initI18n();
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUserId(session?.user.id ?? null);
+      setUserIdentity(session?.user.email ?? session?.user.phone ?? null);
     });
     void initialize();
     return () => listener.subscription.unsubscribe();
@@ -57,7 +60,7 @@ export default function App() {
             </>
           )}
         </View>
-      ) : <OneShotScreen key={userId ?? 'public'} userId={userId} />}
+      ) : <OneShotScreen key={userId ?? 'public'} userId={userId} userIdentity={userIdentity} />}
     </SafeAreaProvider>
   );
 }
