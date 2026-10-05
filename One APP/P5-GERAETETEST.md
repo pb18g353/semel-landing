@@ -1,6 +1,6 @@
 # P5: Nativer Android-Gerätetest (einzelnes Gerät, zwei Business-Konten)
 
-Stand: 23.09.2026
+Stand: 05.10.2026
 
 ## Ziel
 
@@ -193,15 +193,26 @@ optional). Fehler → Abschnitt "Fehlerprotokoll".
   verkaufen) — Hinweis/Blockierung sichtbar.
 
 ### 9. Push (best effort)
-- ☐ Push-Token registriert? (Prüfbar: Supabase-Dashboard → Table Editor →
-  `push_tokens` → Eintrag für Konto A/B vorhanden.)
-- ☐ Push-Anlieferung: **Erwartet NICHT** — die Vault-Secrets
-  (`one_app_project_url`, `one_app_publishable_key`) und `EXPO_ACCESS_TOKEN`
-  sind im Dev-Projekt nicht gesetzt; der Dispatcher meldet "Vault
-  configuration is incomplete". Push-Anlieferung wird separat verifiziert,
-  sobald die Secrets gesetzt sind (P6-Betrieb).
-- ☐ Wichtig: Push-Ausfall darf den Kernflow NICHT blockieren (Queue läuft
-  weiter, Turn startet ohne Push).
+- ☐ Nur auf einem **physischen Android-Gerät** testen; der aktuelle Code
+  registriert im Emulator keinen Push-Token (`Device.isDevice`).
+- ☐ Ein-Gerät-Ablauf mit beiden Business-Testkonten: A meldet sich an und
+  tritt der Queue bei (A wird aktiv); waehrend A aktiv ist, B anmelden und
+  ebenfalls beitreten lassen (B wartet); danach zu A zurueckwechseln und As
+  Turn durch Foto-Upload/Veroeffentlichung beenden.
+- ☐ Vor dem Abschliessen in Supabase → Table Editor → `push_tokens` pruefen,
+  dass fuer A und B ein Token registriert ist. Tokenwerte nicht kopieren oder
+  dokumentieren.
+- ☐ Wenn A den Turn beendet und B aktiviert wird, Push-Mitteilung am selben
+  Geraet pruefen (App im Vordergrund und Mitteilungsleiste). Ergebnis und
+  Uhrzeit im Fehlerprotokoll festhalten.
+- ☐ Aktuelle Pruefung (05.10.2026): Dispatcher deployed, Cron alle 10 s,
+  Konfigurationscheck gruen. `EXPO_ACCESS_TOKEN` ist fuer den bestehenden
+  Dispatcher optional. 12 offene Eintraege hatten keinen Token; 107 alte
+  Eintraege waren ausgeschoepft und bleiben unberuehrt. Das ist kein Beleg
+  fuer eine aktuelle Ende-zu-Ende-Zustellung.
+- ☐ Push-Ausfall darf den Kernflow NICHT blockieren; Queue/Turn muessen
+  weiterlaufen. Alte ausgeschoepfte Outbox-Eintraege nicht als frischen
+  Testfehler zaehlen.
 
 ## Cleanup (nach dem Test)
 

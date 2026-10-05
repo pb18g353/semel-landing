@@ -1,5 +1,26 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Push-Zustellung geprueft, echter Geraetetest als naechstes - 05.10.2026
+
+**Befund Push (05.10.2026):**
+- Supabase-Push-Infrastruktur ist bereits eingerichtet: Dispatcher deployed, Cron laeuft alle 10 Sekunden, Konfigurationscheck gruen. Expo hat Push-Anfragen zuvor angenommen.
+- Die aktuelle Bestandspruefung zeigte 12 offene Push-Eintraege ohne registrierten Token und 107 alte, nach fehlgeschlagenen Versuchen ausgeschoepfte Eintraege. Diese alten Eintraege wurden bewusst nicht veraendert.
+- `EXPO_ACCESS_TOKEN` ist fuer den bestehenden Dispatcher optional; kein Secret allein aufgrund dieses Befunds nachtragen.
+- Die App registriert Expo-Push-Tokens nur auf physischen Geraeten (`Device.isDevice`). Der Android-Emulator ist mit dem aktuellen Code kein Push-Empfaenger. Die Registrierung erfolgt beim Queue-Beitritt ueber `register_push_token`.
+- Push ist best effort und darf den Queue-/Turn-Kernflow nicht blockieren. Der aktuelle Befund ist keine Bestaetigung einer frischen Ende-zu-Ende-Zustellung.
+
+**Naechster Schritt: Push auf einem echten Android-Geraet testen (ein Geraet, Konten A und B):**
+1. Aktuelle Preview-APK vom 29.09.2026 installieren/verwenden; Android-Benachrichtigungen fuer `one shot.` erlauben.
+2. Im Projektordner `one-app` `node scripts/device-test-setup.mjs` ausfuehren. Benoetigt `SUPABASE_SERVICE_ROLE_KEY` nur lokal im Terminal; das E2E-Fenster gilt 120 Minuten. Testkonto-Passwoerter nicht in Chat oder Git schreiben.
+3. Konto A anmelden und Queue beitreten. Damit wird der Token des echten Geraets fuer A registriert und A wird aktiv.
+4. Waehrend A aktiv ist, zu Konto B wechseln, anmelden und ebenfalls der Queue beitreten. Damit wird derselbe Geraete-Token auch fuer B registriert; B wartet hinter A.
+5. In Supabase Table Editor `push_tokens` verifizieren, dass fuer beide Testkonten ein Token vorhanden ist. Keine Tokenwerte in Doku/Chat uebernehmen.
+6. Zurueck zu A wechseln und den aktiven Turn durch Foto-Upload/Veroeffentlichung beenden. B sollte aktiviert werden und eine Push-Mitteilung am selben physischen Geraet ausloesen. Benachrichtigung im Vordergrund und in der Android-Mitteilungsleiste pruefen.
+7. Ergebnis, Uhrzeit und Konto-Reihenfolge notieren. Falls keine Mitteilung kommt: pruefen, ob B einen Token hat, Android-Benachrichtigungen erlaubt sind und der Dispatcher Fehler meldet. Queue-/Turn-Flow muss trotzdem weiterlaufen. Alte ausgeschoepfte Outbox-Eintraege nicht als Ergebnis dieses frischen Tests werten und nicht loeschen.
+8. Danach restliche Geraete-Checkliste in `P5-GERAETETEST.md` abarbeiten und mit `npm run device-test:cleanup` aufraeumen, bevor das 120-Minuten-Fenster ablaeuft.
+
+**Dokumentationshinweis:** Abschnitt 9 in `P5-GERAETETEST.md` wurde auf diesen Befund aktualisiert. Fruehere Hinweise, dass die Vault-Konfiguration fehle oder der Emulator als zweites Push-Geraet tauge, sind ueberholt.
+
 ## Checkpoint: Moderation deployed + aktiviert, neue Preview-APK fertig (SHA256 2AACEEEE...) - 29.09.2026
 
 Fertig:
