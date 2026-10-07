@@ -410,7 +410,7 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
         if (remainingSeconds(active.deadline, Date.now(), offset) === 0) {
           throw new Error(t('errors.timeEndedQueue'));
         }
-        const picture = await cameraRef.current?.takePictureAsync({ quality: 1 });
+        const picture = await cameraRef.current?.takePictureAsync({ quality: 1, shutterSound: false });
         if (!picture?.uri) throw new Error(t('errors.prepareFailed'));
         setCameraOpen(false);
         await uploadAndPublishOneShot(picture.uri, userId, active, offset);
@@ -903,7 +903,7 @@ const styles = StyleSheet.create({
   cameraOverlay: { flex: 1, justifyContent: 'space-between', padding: 20 },
   cameraTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   cameraClose: { alignSelf: 'flex-end', width: 48, height: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 24 },
-  cameraShutter: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: '#FFFFFF', marginBottom: 12 },
+  cameraShutter: { width: 76, height: 76, alignSelf: 'center', borderRadius: 38, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: '#FFFFFF', marginBottom: 12 },
   cameraTimer: { color: '#FFFFFF', fontSize: 20, fontFamily: 'DMSans_700Bold', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.45)' },
   secureInputContainer: { minHeight: 52, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, borderRadius: 8 },
   secureInputContainerFocused: { borderColor: colors.accent, borderWidth: 2 },
