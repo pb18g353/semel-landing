@@ -1,5 +1,23 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Folgeanforderungen SMS, Zahlungen, Preise und Jugendschutz - 07.10.2026
+
+Fuer die naechste Produkt-/Launchplanung festgehalten; noch nicht implementiert und keine der offenen Produkt- oder Rechtsfragen ist damit entschieden:
+
+- **SMS / Twilio:** Echte SMS-Anmeldung ueber Twilio fertig anbinden und abnehmen. Die Services-Doku fuehrt Twilio als Provider, Phone Auth/SMS-Zustellung ist aber noch nicht aktiviert bzw. nicht Ende-zu-Ende verifiziert. Zugangsdaten nur in Supabase/Twilio konfigurieren; OTP, Fehler-, Rate-Limit- und Recovery-Faelle testen (P2).
+- **Zahlungen / Stripe Connect:** Als Echtgeld-Zahlungs- und Auszahlungsloesung fuer den Market pruefen und planen. Nutzer-Onboarding/KYC, Zahlungsfluss, Plattformgebuehr, Auszahlung, Webhooks, Idempotenz, Refunds/Disputes, Laender und Store-Regeln klaeren. Echtgeld bleibt bis dahin gesperrt; der vorhandene Test-Trade ist nur eine Simulation (P4).
+- **Getrennte Preise fuer Privatnutzer und Brands:** Preisregeln bzw. Preisfelder muessen fuer normale Nutzer und Brands getrennt konfigurierbar sein. Die genannten Werte von z. B. **100 $ fuer Nutzer und 1.000 $ fuer Brands** sind Beispiele, noch keine beschlossene Preis-/Waehrungsregel. Mit der bestehenden simulierten Market-Preislogik (Verkaeuferpreis, Mindestpreis CHF 10, Gebuehr) abstimmen.
+- **Verhandlung / Kommunikation:** Aktuell gibt es weder Chat noch Bewertungsfunktion; daher ist Preisverhandlung im Produkt derzeit nicht moeglich. Vor Umsetzung entscheiden, ob Preise zunaechst fest und nicht verhandelbar sind oder ob dafuer sichere Kommunikation, Moderation, Melde-/Blockiermoeglichkeit und ggf. Bewertungen benoetigt werden.
+- **Mindestalter / Jugendschutz:** Rechtlich klaeren, ob die App global auf 18+ beschraenkt werden muss oder Minderjaehrige mit Alters-/Elternschutzmechanismen zugelassen werden koennen. Ziel-Laender, oeffentliche nutzergenerierte Fotos, Moderation, Datenschutz, Market und Anforderungen von Apple/Google beruecksichtigen. Bis zur Pruefung keine Altersgrenze als Rechtsfakt festlegen (P6).
+
+**Vorgeschlagene Reihenfolge:** zuerst Alters-/Laender- und Zahlungsanforderungen rechtlich klaeren; parallel Twilio fuer echten OTP-Login abnehmen; danach getrennte Privat-/Brand-Preisregeln und die Entscheidung zu festen oder verhandelbaren Preisen spezifizieren; Stripe Connect erst auf dieser Basis integrieren. Echtgeld bleibt bis zu erfolgreicher Abnahme und ausdruecklicher Freigabe deaktiviert.
+
+## Checkpoint: EAS-Preview-Build erfolgreich, Kamera-Retest offen - 07.10.2026
+
+- EAS-Build `7800d750-08ed-4a18-93e3-f24f3c78de5f` ist **SUCCEEDED**; das APK-Artefakt ist auf der [EAS-Build-Seite](https://expo.dev/accounts/enaff/projects/one-app/builds/7800d750-08ed-4a18-93e3-f24f3c78de5f) verfuegbar.
+- Das neue APK wurde noch nicht lokal abgelegt. Unter `one-app/apk/` liegen weiterhin nur die Versionen vom 24.09. und 29.09.
+- **Naechster Schritt:** APK auf dem Samsung installieren und die neue Einmal-Kamera samt direktem Upload/Publikation testen; danach die offenen P5-Punkte weiter abarbeiten.
+
 ## Checkpoint: Geraetetest-Nacharbeit umgesetzt, neuer Kamera-Retest offen - 05.10.2026
 
 - `TODO.md` und `P5-GERAETETEST.md` an die tatsaechlichen Geraeteergebnisse angepasst. Bestaetigte Ein-Geraet-Smoke-Tests sind abgehakt; nicht ausgefuehrte Zwei-Geraete-, Timeout- und Upload-Edge-Cases bleiben offen.
@@ -9,8 +27,8 @@
 - Kameraaufnahme von nativer Systemkamera auf eigene Expo-Camera-Vorschau mit Countdown und einem Ausloeser umgestellt. Nach dem Ausloesen startet Upload/Publikation ohne Retake-Vorschau; Galerieauswahl und Recovery eines bereits hochgeladenen Fotos bleiben erhalten.
 - **Validierung:** 94 App-Unit-Tests, 9 DB-Vertragstests (1 uebersprungen) und TypeScript-Typecheck gruen. Neue Kamera ist noch nicht in einer aktualisierten APK auf dem echten Telefon abgenommen.
 - **Cloud-E2E (05.10.2026):** erneut gruen nach 12 s; 21 Fixtures, 2 Foto-Publikationen, Engagement-/Market-Konkurrenz-/Moderationschecks bestanden. Inventory-Proof: Queue 0 → 0, Storage 2 → 2, 0 Fixture-Konten uebrig.
-- **Android-Preview:** Build `7800d750-08ed-4a18-93e3-f24f3c78de5f` ist bei EAS eingereiht (Status `IN_QUEUE`); APK-Link noch nicht verfuegbar.
-- **Naechster Schritt:** nach Buildabschluss die APK drahtlos installieren und Einmal-Kamera/Upload auf echtem Geraet testen; danach offene P5-Zwei-Geraete-/Timeout-Handoff-/Storage-HTTP-Punkte abarbeiten.
+- **Android-Preview (aktualisiert 07.10.2026):** Build `7800d750-08ed-4a18-93e3-f24f3c78de5f` wurde nach dem Einreihen erfolgreich abgeschlossen; APK-Artefakt ist auf EAS verfuegbar, aber noch nicht lokal heruntergeladen.
+- **Naechster Schritt:** APK drahtlos installieren und Einmal-Kamera/Upload auf echtem Geraet testen; danach offene P5-Zwei-Geraete-/Timeout-Handoff-/Storage-HTTP-Punkte abarbeiten.
 
 ## Checkpoint: P5-Geraetetest auf echtem Android abgeschlossen - 05.10.2026
 
