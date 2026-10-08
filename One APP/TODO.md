@@ -107,6 +107,7 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 - [ ] Hintergrund/Vordergrund waehrend Queue, Upload und Detailansicht gesondert pruefen.
 - [x] EAS-Preview-Build `508fd447-e787-4044-9c66-b295e8373c87` abgeschlossen und lokal verifiziert (08.10.2026); APK `one-app/apk/one-app-preview-20261008.apk`, SHA256 `9B5F3D831DED383EB02546C11ABD2B9A8D45C1EDB5518D77A91373E1650AB1E5`.
 - [ ] Diese Preview-APK auf mindestens zwei Android-Geraetegroessen testen; nativen Headercheck bei 320 px, Kamera und uebrige P5-Punkte gebuendelt abnehmen, danach finale nummerierte APK bauen und Hash dokumentieren.
+- [x] `device-test-cleanup.mjs` nach dem Testlauf ausgefuehrt (08.10.2026, vom Nutzer bestaetigt); Testkonten/DB-Daten bereinigt und E2E-Fenster geschlossen. Einzelne Testergebnisse sind noch nicht dokumentiert.
 - [ ] Web weiter als Vorschau betreiben. Push ist dort eingeschraenkt; Kamera-, Push- und Deadline-Abnahme bleibt nativ.
 
 **Vor dem naechsten APK-Build (ohne neue APK moeglich):**

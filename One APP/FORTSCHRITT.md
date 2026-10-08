@@ -1,5 +1,11 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Geraetetest-Cleanup ausgefuehrt - 08.10.2026
+
+- Nutzer hat `device-test-cleanup.mjs` nach dem Testlauf als erledigt bestaetigt. Das Skript loescht Testdaten und beide Auth-Testkonten und schliesst das E2E-Fenster.
+- Einzelne Ergebnisse der Kamera-, Queue-, Push- und Accessibility-Pruefungen wurden noch nicht mitgeteilt und bleiben daher in der P5-Checkliste offen.
+- Fuer einen weiteren Geraetetest muss das Setup erneut ausgefuehrt werden; das E2E-Fenster ist nach Cleanup geschlossen.
+
 ## Checkpoint: Android-Preview fertig, APK-Quellstand verifiziert - 08.10.2026
 
 - EAS-Build `508fd447-e787-4044-9c66-b295e8373c87` mit Profil `preview` ist **FINISHED**. [APK herunterladen](https://expo.dev/artifacts/eas/hEnLFqfZgw9te7KeESje0phYMo4aR_R9487IfrX-J_Q.apk).
