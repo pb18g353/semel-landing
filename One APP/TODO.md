@@ -105,7 +105,8 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 - [x] Storage-HTTP-E2E mit echter JPEG-Datei (08.10.2026): Upload, Publikation, kurzlebiger Bildlink, fremder Entwurf gesperrt und abgelaufener oeffentlicher Zugriff gesperrt; Cloud-Cleanup-/Inventory-Proof bestanden.
 - [x] Sessionwechsel A/B, Views/Votes, idempotente Wiederholung, Sessionerhalt nach App-Neustart sowie Offline-/Online- und Market-Smoke-Test auf dem Geraet (05.10.2026). Offline-/Market-Einzelbeobachtungen wurden nicht protokolliert.
 - [ ] Hintergrund/Vordergrund waehrend Queue, Upload und Detailansicht gesondert pruefen.
-- [ ] EAS-Preview-Build `508fd447-e787-4044-9c66-b295e8373c87` (gestartet 08.10.2026) fertigstellen lassen; APK auf mindestens zwei Android-Geraetegroessen testen, nativen Headercheck bei 320 px, Kamera und uebrige P5-Punkte gebuendelt abnehmen, danach finale nummerierte APK bauen und Hash dokumentieren.
+- [x] EAS-Preview-Build `508fd447-e787-4044-9c66-b295e8373c87` abgeschlossen und lokal verifiziert (08.10.2026); APK `one-app/apk/one-app-preview-20261008.apk`, SHA256 `9B5F3D831DED383EB02546C11ABD2B9A8D45C1EDB5518D77A91373E1650AB1E5`.
+- [ ] Diese Preview-APK auf mindestens zwei Android-Geraetegroessen testen; nativen Headercheck bei 320 px, Kamera und uebrige P5-Punkte gebuendelt abnehmen, danach finale nummerierte APK bauen und Hash dokumentieren.
 - [ ] Web weiter als Vorschau betreiben. Push ist dort eingeschraenkt; Kamera-, Push- und Deadline-Abnahme bleibt nativ.
 
 **Vor dem naechsten APK-Build (ohne neue APK moeglich):**
@@ -116,7 +117,7 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 
 **Bisheriger P5-Geraetestand (05.10.2026): Ein-Geraet-Kernflow auf SM-S921B mit eigenstaendiger Preview-APK vom 29.09. ohne USB/Metro bestanden.** Business-Login, Queue, Push (ca. 5 s Verzoegerung), 60-Sekunden-Turn, Kamera/Upload, View-/Vote-Idempotenz, Sessionwechsel, App-Neustart, Offline-/Online- und Market-Smoke-Test bestaetigt. Cleanup erfolgreich: Testdaten und beide Auth-Konten geloescht, E2E-Fenster geschlossen. Offen bleiben Zwei-Geraete-Abnahme, vollstaendig protokollierte Timeout-Uebergabe, Kamera-/Netzwerk-Edge-Cases, Storage-HTTP-E2E, detaillierte Top-100-/Eigenvote-Pruefung, Hintergrund/Vordergrund und weitere Geraetegroessen. Aelterer Build-/USB-Status vom 23./24.09. bleibt als Historie dokumentiert.
 
-**Aktueller Zwischenstand (08.10.2026):** Commit `54016c4` mit mittigem, stummem Kameraausloeser ist auf `origin/master`. Bild-Refresh-Fix und Storage-HTTP-E2E sind lokal getestet; die E2E-Testfunktion wurde in der Entwicklungsumgebung aktualisiert und der Cloud-Lauf samt Cleanup-Proof ist gruen. Der neue Preview-Build bleibt zurueckgestellt, bis weitere geplante Codeaenderungen abgeschlossen sind. Kamera- und sonstige native P5-Abnahmen bleiben offen.
+**Aktueller Zwischenstand (08.10.2026):** Commit `279e155` ist auf `origin/master`; lokaler Arbeitsbaum sauber. Bild-Refresh, Storage-HTTP-E2E, OTP-Fehlermapping und Accessibility-Verbesserungen sind getestet. EAS-Build `508fd447-e787-4044-9c66-b295e8373c87` ist abgeschlossen; lokales APK und SHA256 stehen oben. Kamera- und sonstige native P5-Abnahmen bleiben mangels angeschlossenem Android-Geraet offen.
 
 ## Prioritaet 6 - Sicherheit, Betrieb und Launch
 

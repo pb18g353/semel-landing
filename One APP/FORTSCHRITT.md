@@ -1,10 +1,12 @@
 # ONE App - Projektfortschritt
 
-## Checkpoint: Gebuendelter Android-Preview-Build laeuft - 08.10.2026
+## Checkpoint: Android-Preview fertig, APK-Quellstand verifiziert - 08.10.2026
 
-- EAS-Build `508fd447-e787-4044-9c66-b295e8373c87` wurde mit Profil `preview` gestartet und ist zuletzt `IN_PROGRESS`; EAS hat das Projektarchiv angenommen.
-- Der Build meldet nicht-blockierende Hinweise: `expo-updates` fehlt trotz Preview-Channel-Angabe; `cli.appVersionSource` wird kuenftig verpflichtend. Der Build war beim letzten Statuscheck nicht fehlgeschlagen.
-- ADB listet derzeit kein angeschlossenes Android-Geraet. Nach Build-Abschluss: genau diese APK installieren und die offenen nativen P5-/Accessibility-Punkte gebuendelt testen; keinen weiteren Build starten, solange kein Code geaendert wird.
+- EAS-Build `508fd447-e787-4044-9c66-b295e8373c87` mit Profil `preview` ist **FINISHED**. [APK herunterladen](https://expo.dev/artifacts/eas/hEnLFqfZgw9te7KeESje0phYMo4aR_R9487IfrX-J_Q.apk).
+- Lokal gespeichert unter `one-app/apk/one-app-preview-20261008.apk` (gitignored), SHA256 `9B5F3D831DED383EB02546C11ABD2B9A8D45C1EDB5518D77A91373E1650AB1E5`.
+- EAS-Metadaten nennen als Git-Basis `54016c4`, da der Buildauftrag vor Commit `279e155` erstellt wurde. Das APK-Bundle wurde geprueft und enthaelt die neuen EN/DE-Countdown-Texte, `reduceMotionChanged` und die SMS-Providerfehlerbehandlung; die lokalen App-Aenderungen sind im Artefakt enthalten.
+- Nicht-blockierende Hinweise: `expo-updates` fehlt trotz Preview-Channel-Angabe; `cli.appVersionSource` wird kuenftig verpflichtend.
+- **Noch offen:** ADB findet kein angeschlossenes Android-Geraet. Diese APK fuer die offenen nativen P5-/Accessibility-Punkte gebuendelt verwenden; keinen weiteren Build starten, solange kein Code geaendert wird.
 
 ## Checkpoint: APK-freie Accessibility-Nacharbeit - 08.10.2026
 
