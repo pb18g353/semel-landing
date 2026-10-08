@@ -1,9 +1,9 @@
 # ONE App - Projektfortschritt
 
-## Checkpoint: Geraetetest-Cleanup ausgefuehrt - 08.10.2026
+## Checkpoint: P5-Geraeteabnahme erfolgreich - 08.10.2026
 
 - Nutzer hat `device-test-cleanup.mjs` nach dem Testlauf als erledigt bestaetigt. Das Skript loescht Testdaten und beide Auth-Testkonten und schliesst das E2E-Fenster.
-- Einzelne Ergebnisse der Kamera-, Queue-, Push- und Accessibility-Pruefungen wurden noch nicht mitgeteilt und bleiben daher in der P5-Checkliste offen.
+- Nutzer bestaetigt: alle Geraetetests mit der aktuellen Preview wurden durchgefuehrt und funktionierten.
 - Fuer einen weiteren Geraetetest muss das Setup erneut ausgefuehrt werden; das E2E-Fenster ist nach Cleanup geschlossen.
 
 ## Checkpoint: Android-Preview fertig, APK-Quellstand verifiziert - 08.10.2026
@@ -12,7 +12,8 @@
 - Lokal gespeichert unter `one-app/apk/one-app-preview-20261008.apk` (gitignored), SHA256 `9B5F3D831DED383EB02546C11ABD2B9A8D45C1EDB5518D77A91373E1650AB1E5`.
 - EAS-Metadaten nennen als Git-Basis `54016c4`, da der Buildauftrag vor Commit `279e155` erstellt wurde. Das APK-Bundle wurde geprueft und enthaelt die neuen EN/DE-Countdown-Texte, `reduceMotionChanged` und die SMS-Providerfehlerbehandlung; die lokalen App-Aenderungen sind im Artefakt enthalten.
 - Nicht-blockierende Hinweise: `expo-updates` fehlt trotz Preview-Channel-Angabe; `cli.appVersionSource` wird kuenftig verpflichtend.
-- **Noch offen:** ADB findet kein angeschlossenes Android-Geraet. Diese APK fuer die offenen nativen P5-/Accessibility-Punkte gebuendelt verwenden; keinen weiteren Build starten, solange kein Code geaendert wird.
+- ADB war waehrend der Agent-Pruefung nicht verbunden; Nutzer bestaetigt anschliessend die erfolgreichen P5-Tests auf dem Geraet mit dieser APK.
+- Kein weiterer Preview-Build fuer P5 noetig, solange kein Code geaendert wird. Ein finales nummeriertes Release-Artefakt bleibt ein separater spaeterer Schritt.
 
 ## Checkpoint: APK-freie Accessibility-Nacharbeit - 08.10.2026
 
@@ -21,7 +22,7 @@
 - Eingabe-Platzhalter nutzt `textMuted` statt `textSubtle`; gemessener Kontrast auf Weiss verbessert sich von 4,20:1 auf 5,36:1.
 - Modals respektieren jetzt `AccessibilityInfo` fuer reduzierte Bewegung; mit aktivierter Systemeinstellung sind alle vier Modals ohne Animation.
 - `npm run test:all` gruen: 96 Unit-Tests, 9 DB-Vertraege (1 uebersprungen) und TypeScript-Typecheck.
-- Geraete-Screenreader, Textskalierung, reduzierte Bewegung und vollstaendige Fokus-/Kontrastabnahme bleiben offen; kein APK-Build erstellt.
+- Geraete-Screenreader, Textskalierung, reduzierte Bewegung und vollstaendige Fokus-/Kontrastabnahme bleiben Teil des separaten P6-Accessibility-Audits.
 
 ## Checkpoint: OTP-Fehlermeldungen lokalisiert, SMS-Abnahme offen - 08.10.2026
 

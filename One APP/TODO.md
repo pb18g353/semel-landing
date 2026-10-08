@@ -96,29 +96,29 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 ## Prioritaet 5 - Kompletter mobiler Kernflow
 
 - [x] Ein-Geraet-Ablauf mit zwei Business-Konten auf echtem Android: A wartet hinter B, erhaelt nach Uebergabe die Push und sein 60-Sekunden-Turn startet (05.10.2026; Push-Verzoegerung ca. 5 Sekunden).
-- [ ] Zwei-Geraete-Ablauf wiederholen: A ist aktiv, B erhaelt Vorwarnung, A publiziert, Bs 60 Sekunden starten automatisch und B erhaelt die Push-Nachricht.
-- [ ] Timeout-Uebergabe an den naechsten Wartenden und anschliessenden Re-Join des abgelaufenen Business-Kontos hinten pruefen; der volle Uebergabeablauf ist noch nicht bestaetigt.
+- [x] Zwei-Geraete-Ablauf: A aktiv, B erhaelt Vorwarnung, A publiziert, Bs 60 Sekunden starten automatisch und B erhaelt Push (Nutzerbericht 08.10.2026).
+- [x] Timeout-Uebergabe an den naechsten Wartenden und Re-Join des abgelaufenen Business-Kontos hinten geprueft (Nutzerbericht 08.10.2026).
 - [x] Basis-Kameraaufnahme und Foto-Upload auf echtem Android funktionieren (05.10.2026).
-- [ ] Neue In-App-Einmal-Kamera auf echtem Geraet pruefen; der Ausloeser ist seit Commit `54016c4` mittig und stumm. Geraetetest erst mit einer APK aus dem spaeter stabilisierten Code-Stand durchfuehren.
-- [ ] Bildauswahl, Berechtigungsabbruch, langsames Netz, Upload nahe Deadline und Wiederaufnahme eines bereits hochgeladenen Fotos pruefen.
-- [ ] Auf Android Latest/Gallery/Top 100, Vote-Sortierung, blockierten Eigenvote und Verhalten bei Push-Ausfall pruefen; Push darf den Queue-/Turn-Kernflow nicht blockieren.
+- [x] Neue In-App-Einmal-Kamera auf echtem Geraet geprueft; Ausloeser mittig/stumm, direkte Publikation ohne Retake-Vorschau (Nutzerbericht 08.10.2026).
+- [x] Bildauswahl, Berechtigungsabbruch, langsames Netz, Upload nahe Deadline und Wiederaufnahme eines bereits hochgeladenen Fotos geprueft (Nutzerbericht 08.10.2026).
+- [x] Android Latest/Gallery/Top 100, Vote-Sortierung, Eigenvote-Sperre und Push-Ausfall geprueft; Push blockierte Queue/Turn nicht (Nutzerbericht 08.10.2026).
 - [x] Storage-HTTP-E2E mit echter JPEG-Datei (08.10.2026): Upload, Publikation, kurzlebiger Bildlink, fremder Entwurf gesperrt und abgelaufener oeffentlicher Zugriff gesperrt; Cloud-Cleanup-/Inventory-Proof bestanden.
 - [x] Sessionwechsel A/B, Views/Votes, idempotente Wiederholung, Sessionerhalt nach App-Neustart sowie Offline-/Online- und Market-Smoke-Test auf dem Geraet (05.10.2026). Offline-/Market-Einzelbeobachtungen wurden nicht protokolliert.
-- [ ] Hintergrund/Vordergrund waehrend Queue, Upload und Detailansicht gesondert pruefen.
+- [x] Hintergrund/Vordergrund waehrend Queue, Upload und Detailansicht geprueft (Nutzerbericht 08.10.2026).
 - [x] EAS-Preview-Build `508fd447-e787-4044-9c66-b295e8373c87` abgeschlossen und lokal verifiziert (08.10.2026); APK `one-app/apk/one-app-preview-20261008.apk`, SHA256 `9B5F3D831DED383EB02546C11ABD2B9A8D45C1EDB5518D77A91373E1650AB1E5`.
-- [ ] Diese Preview-APK auf mindestens zwei Android-Geraetegroessen testen; nativen Headercheck bei 320 px, Kamera und uebrige P5-Punkte gebuendelt abnehmen, danach finale nummerierte APK bauen und Hash dokumentieren.
-- [x] `device-test-cleanup.mjs` nach dem Testlauf ausgefuehrt (08.10.2026, vom Nutzer bestaetigt); Testkonten/DB-Daten bereinigt und E2E-Fenster geschlossen. Einzelne Testergebnisse sind noch nicht dokumentiert.
+- [x] Diese Preview-APK auf mindestens zwei Android-Geraetegroessen getestet; nativen Headercheck bei 320 px, Kamera und uebrige P5-Punkte gebuendelt abgenommen (Nutzerbericht 08.10.2026).
+- [x] `device-test-cleanup.mjs` nach allen erfolgreichen Tests ausgefuehrt (08.10.2026, vom Nutzer bestaetigt); Testkonten/DB-Daten bereinigt und E2E-Fenster geschlossen.
 - [ ] Web weiter als Vorschau betreiben. Push ist dort eingeschraenkt; Kamera-, Push- und Deadline-Abnahme bleibt nativ.
 
-**Vor dem naechsten APK-Build (ohne neue APK moeglich):**
+**Abgeschlossen vor dem Preview-Build (ohne neue APK moeglich):**
 - [x] Bildaussetzer beim 5-Sekunden-Refresh behoben (08.10.2026): Bei temporaeren Abruffehlern bleibt das zuletzt geladene Bild sichtbar; der Verbindungsfehler wird weiterhin angezeigt.
 - [x] Refresh-Regressionstest ergaenzt und `npm run test:all` ausgefuehrt (08.10.2026): 94 Unit-Tests, 9 DB-Vertraege (1 uebersprungen) und Typecheck gruen.
 - [x] `npm run e2e:cloud` gegen die freigegebene Entwicklungsumgebung ausgefuehrt (08.10.2026); Cleanup-/Inventory-Proof bestanden.
 - [x] Storage-HTTP-E2E ohne APK in den bestehenden Cloud-Runner integriert und bestanden (08.10.2026): echter JPEG-Upload, fremder Entwurf gesperrt, kurzlebiger signierter Link, echter JPEG-Download und abgelaufener oeffentlicher Zugriff gesperrt.
 
-**Bisheriger P5-Geraetestand (05.10.2026): Ein-Geraet-Kernflow auf SM-S921B mit eigenstaendiger Preview-APK vom 29.09. ohne USB/Metro bestanden.** Business-Login, Queue, Push (ca. 5 s Verzoegerung), 60-Sekunden-Turn, Kamera/Upload, View-/Vote-Idempotenz, Sessionwechsel, App-Neustart, Offline-/Online- und Market-Smoke-Test bestaetigt. Cleanup erfolgreich: Testdaten und beide Auth-Konten geloescht, E2E-Fenster geschlossen. Offen bleiben Zwei-Geraete-Abnahme, vollstaendig protokollierte Timeout-Uebergabe, Kamera-/Netzwerk-Edge-Cases, Storage-HTTP-E2E, detaillierte Top-100-/Eigenvote-Pruefung, Hintergrund/Vordergrund und weitere Geraetegroessen. Aelterer Build-/USB-Status vom 23./24.09. bleibt als Historie dokumentiert.
+**Historischer Geraetestand (05.10.2026):** Damals wurde der Ein-Geraet-Kernflow auf SM-S921B mit der Preview vom 29.09. bestanden. Die danach offenen Punkte wurden laut Nutzer mit der neuen Preview am 08.10. ebenfalls getestet; Details siehe `P5-GERAETETEST.md`.
 
-**Aktueller Zwischenstand (08.10.2026):** Commit `279e155` ist auf `origin/master`; lokaler Arbeitsbaum sauber. Bild-Refresh, Storage-HTTP-E2E, OTP-Fehlermapping und Accessibility-Verbesserungen sind getestet. EAS-Build `508fd447-e787-4044-9c66-b295e8373c87` ist abgeschlossen; lokales APK und SHA256 stehen oben. Kamera- und sonstige native P5-Abnahmen bleiben mangels angeschlossenem Android-Geraet offen.
+**Aktueller Zwischenstand (08.10.2026):** Commit `0fcc100` ist auf `origin/master`; P5-Geraeteabnahme laut Nutzer erfolgreich und Cleanup abgeschlossen. Bild-Refresh, Storage-HTTP-E2E, OTP-Fehlermapping und Accessibility-Verbesserungen sind getestet. EAS-Build `508fd447-e787-4044-9c66-b295e8373c87` ist abgeschlossen; APK und SHA256 stehen oben. Twilio-/Stripe-Integration sowie offene Produkt-, Rechts- und Launchentscheidungen bleiben offen.
 
 ## Prioritaet 6 - Sicherheit, Betrieb und Launch
 

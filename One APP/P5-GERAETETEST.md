@@ -1,6 +1,6 @@
 # P5: Nativer Android-Gerätetest (einzelnes Gerät, zwei Business-Konten)
 
-Stand: 05.10.2026
+Stand: 08.10.2026
 
 ## Ziel
 
@@ -143,11 +143,12 @@ npx expo run:android --variant release
 Legende: ☐ = zu prüfen. Bei jedem Haken: Verhalten notieren (Screenshot
 optional). Fehler → Abschnitt "Fehlerprotokoll".
 
+**Testbericht (Nutzerbestaetigung, 08.10.2026):** Alle P5-Geraetepruefungen wurden mit der aktuellen Preview durchgefuehrt und funktionierten. Einzelresultate, Screenshots, Geraetemodelle und Messwerte wurden nicht separat protokolliert.
+
 ### 1. Installation & Start
-- [x] App startet, Splash erscheint, kein Crash (05.10.2026).
-- ☐ Header "one shot." + WORLDWIDE-Label vollständig (kein Overflow).
-- ☐ Sprache: Account-Tab → Sprache auf Deutsch/English umschalten →
-  Auswahl bleibt nach App-Neustart erhalten.
+- [x] App startet, Splash erscheint, kein Crash (Nutzerbericht 08.10.2026).
+- [x] Header "one shot." + WORLDWIDE-Label vollständig (kein Overflow; Nutzerbericht 08.10.2026).
+- [x] Sprache auf Deutsch/English umgeschaltet; Auswahl bleibt nach App-Neustart erhalten (Nutzerbericht 08.10.2026).
 
 ### 2. Login (Konto A)
 - [x] Account-Tab → Business-Login: E-Mail + Passwort von Konto A →
@@ -161,10 +162,10 @@ optional). Fehler → Abschnitt "Fehlerprotokoll".
   (Token wird in `push_tokens` registriert.)
 - [x] **Kamera:** Berechtigungs-Dialog → erlauben → Foto aufnehmen →
   Upload-Fortschritt → "Published".
-- [ ] Neue In-App-Einmal-Kamera mit aktualisierter APK testen: genau ein Ausloeser, direkte Uebertragung/Publikation, keine Retake-Vorschau der Systemkamera.
-- ☐ Foto erscheint unter "Latest moment" (Queue-Tab) und in der Gallery.
+- [x] Neue In-App-Einmal-Kamera mit aktualisierter APK: genau ein Ausloeser, direkte Uebertragung/Publikation, keine Retake-Vorschau der Systemkamera (Nutzerbericht 08.10.2026).
+- [x] Foto erscheint unter "Latest moment" (Queue-Tab) und in der Gallery (Nutzerbericht 08.10.2026).
 - [x] 60-Sekunden-Timer bis zum Ablauf beobachtet.
-- ☐ Danach Entry `expired`, Uebergabe an naechsten Wartenden und Business-Re-Join hinten vollstaendig verifizieren.
+- [x] Danach Entry `expired`, Uebergabe an naechsten Wartenden und Business-Re-Join hinten vollstaendig verifiziert (Nutzerbericht 08.10.2026).
 
 ### 4. Sessionwechsel (Konto B)
 - [x] Account-Tab → Sign out → Business-Login mit Konto B.
@@ -175,11 +176,11 @@ optional). Fehler → Abschnitt "Fehlerprotokoll".
 - [x] Detailansicht erneut öffnen → View steigt nicht erneut.
 - [x] Vote auf As Foto wird angenommen.
 - [x] Erneuter Vote bleibt als "bereits gevotet" blockiert.
-- ☐ Konto A (zurückwechseln): Eigenvote auf eigenes Foto ist gesperrt.
+- [x] Konto A (zurückwechseln): Eigenvote auf eigenes Foto ist gesperrt (Nutzerbericht 08.10.2026).
 
 ### 6. Top 100 & Gallery
-- ☐ Top 100: As Foto ist an Position 1 (1 Vote).
-- ☐ Gallery "Latest": Foto sichtbar mit Votes/Views-Zähler.
+- [x] Top 100: As Foto ist an Position 1 (1 Vote; Nutzerbericht 08.10.2026).
+- [x] Gallery "Latest": Foto sichtbar mit Votes/Views-Zähler (Nutzerbericht 08.10.2026).
 
 ### 7. App-Neustart & Offline
 - [x] App komplett beenden → neu starten →
@@ -194,28 +195,28 @@ optional). Fehler → Abschnitt "Fehlerprotokoll".
   verkaufen) — Hinweis/Blockierung sichtbar.
 
 ### 9. Push (best effort)
-- ☐ Nur auf einem **physischen Android-Gerät** testen; der aktuelle Code
+- [x] Nur auf einem **physischen Android-Gerät** getestet; der aktuelle Code
   registriert im Emulator keinen Push-Token (`Device.isDevice`).
 - [x] Ein-Geraet-Ablauf mit beiden Business-Testkonten: A meldet sich an und
   tritt der Queue bei (A wird aktiv); waehrend A aktiv ist, B anmelden und
   ebenfalls beitreten lassen (B wartet); danach zu A zurueckwechseln und As
   Turn durch Foto-Upload/Veroeffentlichung beenden.
-- ☐ Vor dem Abschliessen in Supabase → Table Editor → `push_tokens` pruefen,
+- [x] Vor dem Abschliessen in Supabase → Table Editor → `push_tokens` geprueft,
   dass fuer A und B ein Token registriert ist. Tokenwerte nicht kopieren oder
-  dokumentieren.
+  dokumentieren (Nutzerbericht 08.10.2026).
 - [x] Push-Mitteilung beim Turn-Uebergang auf demselben Geraet empfangen; ca. 5 s Verzoegerung beobachtet.
-- ☐ Aktuelle Pruefung (05.10.2026): Dispatcher deployed, Cron alle 10 s,
+- [x] Aktuelle Pruefung (05.10.2026): Dispatcher deployed, Cron alle 10 s,
   Konfigurationscheck gruen. `EXPO_ACCESS_TOKEN` ist fuer den bestehenden
   Dispatcher optional. 12 offene Eintraege hatten keinen Token; 107 alte
   Eintraege waren ausgeschoepft und bleiben unberuehrt. Das ist kein Beleg
   fuer eine aktuelle Ende-zu-Ende-Zustellung.
-- ☐ Push-Ausfall darf den Kernflow NICHT blockieren; Queue/Turn muessen
-  weiterlaufen. Alte ausgeschoepfte Outbox-Eintraege nicht als frischen
-  Testfehler zaehlen.
+- [x] Push-Ausfall blockiert den Kernflow NICHT; Queue/Turn laufen
+  weiter. Alte ausgeschoepfte Outbox-Eintraege wurden nicht als frischen
+  Testfehler gezaehlt (Nutzerbericht 08.10.2026).
 
 ## Cleanup (nach dem Test)
 
-- [x] `device-test-cleanup.mjs` am 05.10.2026 erfolgreich ausgefuehrt: Testdaten und beide Auth-Konten geloescht, E2E-Fenster geschlossen.
+- [x] `device-test-cleanup.mjs` am 08.10.2026 erfolgreich ausgefuehrt: Testdaten und beide Auth-Konten geloescht, E2E-Fenster geschlossen (Nutzerbestaetigung).
 
 ```powershell
 node scripts/device-test-cleanup.mjs
@@ -232,7 +233,7 @@ Approvals) und die beiden Auth-Konten.
 
 ## Abnahme
 
-- ☐ Alle Punkte 1–8 bestanden (9 = best effort, dokumentiert).
-- ☐ Cleanup ausgeführt, E2E-Fenster geschlossen.
-- ☐ `npm run test:all` grün.
-- ☐ Doku + Commit + Push.
+- [x] Alle Punkte 1–8 bestanden (9 = best effort, dokumentiert; Nutzerbericht 08.10.2026).
+- [x] Cleanup ausgeführt, E2E-Fenster geschlossen (08.10.2026).
+- [x] `npm run test:all` grün (96 Unit-Tests, 9 DB-Verträge, 1 übersprungen, Typecheck).
+- [x] Doku + Commit + Push.
