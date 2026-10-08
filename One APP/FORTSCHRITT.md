@@ -1,5 +1,32 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Gebuendelter Android-Preview-Build laeuft - 08.10.2026
+
+- EAS-Build `508fd447-e787-4044-9c66-b295e8373c87` wurde mit Profil `preview` gestartet und ist zuletzt `IN_PROGRESS`; EAS hat das Projektarchiv angenommen.
+- Der Build meldet nicht-blockierende Hinweise: `expo-updates` fehlt trotz Preview-Channel-Angabe; `cli.appVersionSource` wird kuenftig verpflichtend. Der Build war beim letzten Statuscheck nicht fehlgeschlagen.
+- ADB listet derzeit kein angeschlossenes Android-Geraet. Nach Build-Abschluss: genau diese APK installieren und die offenen nativen P5-/Accessibility-Punkte gebuendelt testen; keinen weiteren Build starten, solange kein Code geaendert wird.
+
+## Checkpoint: APK-freie Accessibility-Nacharbeit - 08.10.2026
+
+- Queue-Countdowns haben lokalisierte Screenreader-Namen in EN/DE, inklusive Pluralform.
+- Profil-Schaltflaeche, Gallery-Segmente und Queue-Anmeldeaktion haben mindestens 44 px Touchhoehe/-groesse.
+- Eingabe-Platzhalter nutzt `textMuted` statt `textSubtle`; gemessener Kontrast auf Weiss verbessert sich von 4,20:1 auf 5,36:1.
+- Modals respektieren jetzt `AccessibilityInfo` fuer reduzierte Bewegung; mit aktivierter Systemeinstellung sind alle vier Modals ohne Animation.
+- `npm run test:all` gruen: 96 Unit-Tests, 9 DB-Vertraege (1 uebersprungen) und TypeScript-Typecheck.
+- Geraete-Screenreader, Textskalierung, reduzierte Bewegung und vollstaendige Fokus-/Kontrastabnahme bleiben offen; kein APK-Build erstellt.
+
+## Checkpoint: OTP-Fehlermeldungen lokalisiert, SMS-Abnahme offen - 08.10.2026
+
+- Clientseitiges Fehler-Mapping fuer SMS-Rate-Limit, Provider-HTTP-5xx, Netzfehler, abgelaufene und ungueltige OTP-Codes ergaenzt; EN/DE-Texte vorhanden.
+- `npm run test:all` gruen: 95 Unit-Tests, 9 DB-Vertraege (1 uebersprungen) und TypeScript-Typecheck.
+- Kein SMS-Provider konfiguriert oder kontaktiert; reale OTP-/Providerabnahme bleibt bis zur Twilio-Konfiguration offen.
+
+## Checkpoint: Queue-Countdowns mit lokalisierten Screenreader-Namen - 08.10.2026
+
+- Countdown im aktiven Turn und Launch-Countdown nutzen jetzt Accessibility-Texte aus dem EN/DE-i18n-Bundle.
+- Gezielter Regressionstest prueft beide Sprachbundles und die Verwendung in `LiveMoment`.
+- Vollstaendiger Accessibility-Audit (Screenreader am Geraet, Kontrast, Touchziele, Textskalierung und reduzierte Bewegung) bleibt offen.
+
 ## Checkpoint: Folgeanforderungen SMS, Zahlungen, Preise und Jugendschutz - 07.10.2026
 
 Fuer die naechste Produkt-/Launchplanung festgehalten; noch nicht implementiert und keine der offenen Produkt- oder Rechtsfragen ist damit entschieden:

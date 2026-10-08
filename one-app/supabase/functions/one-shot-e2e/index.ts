@@ -57,6 +57,7 @@ interface FixtureUser {
   email: string;
   phone: string | null;
   kind: 'private' | 'business';
+  accessToken: string;
   client: SupabaseClient;
   entryId: string | null;
   entryStatus: string | null;
@@ -111,6 +112,13 @@ interface E2eResult {
     };
   };
   business: { userId: string; kind: string; listBlocked: boolean };
+  storage: {
+    httpUpload: boolean;
+    foreignDraftDenied: boolean;
+    signedLinkShortLived: boolean;
+    publishedImageDownloaded: boolean;
+    expiredPublicAccessDenied: boolean;
+  };
   moderation: ModerationResult;
   inventory: {
     entriesBefore: number;
@@ -388,6 +396,7 @@ async function createFixtureUsers(
       email,
       phone,
       kind: 'private',
+      accessToken: signIn.session.access_token,
       client: makeUserClient(url, anonKey, signIn.session.access_token),
       entryId: null,
       entryStatus: null,
@@ -416,6 +425,7 @@ async function createFixtureUsers(
     email: bizEmail,
     phone: null,
     kind: 'business',
+    accessToken: bizSignIn.session.access_token,
     client: makeUserClient(url, anonKey, bizSignIn.session.access_token),
     entryId: null,
     entryStatus: null,
@@ -436,7 +446,21 @@ async function joinAndReadState(fixtures: FixtureUser[]): Promise<void> {
   }
 }
 
-async function publishForFixture(fixture: FixtureUser): Promise<string> {
+async function requestImageUrl(url: string, anonKey: string, path: string, accessToken?: string): Promise<Response> {
+  const headers: Record<string, string> = { apikey: anonKey, 'Content-Type': 'application/json' };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  return fetch(`${url}/functions/v1/one-shot-image`, {
+    method: 'POST', headers, body: JSON.stringify({ path }),
+  });
+}
+
+async function publishForFixture(
+  fixture: FixtureUser,
+  url: string,
+  anonKey: string,
+  storagePaths: string[],
+  draftViewer?: FixtureUser,
+): Promise<{ photoId: string; foreignDraftDenied: boolean }> {
   if (!fixture.entryId) throw new Error(`publish: ${fixture.email} has no entry`);
   const state = await rpcOrThrow<{ entry: { id: string; status: string; deadline: string | null } | null }>(
     fixture.client, 'one_shot_state');
@@ -445,11 +469,26 @@ async function publishForFixture(fixture: FixtureUser): Promise<string> {
     throw new Error(`publish: ${fixture.email} entry is not active (status=${entry?.status ?? 'none'})`);
   }
   const path = `${fixture.userId}/${entry.id}.jpg`;
-  const { error: uploadError } = await fixture.client.storage.from('one-shot-photos')
-    .upload(path, base64ToBytes(TINY_JPEG_BASE64), { contentType: 'image/jpeg', upsert: false });
-  if (uploadError) throw new Error(`upload(${fixture.email}): ${uploadError.message}`);
+  storagePaths.push(path);
+  const uploadResponse = await fetch(`${url}/storage/v1/object/one-shot-photos/${path}`, {
+    method: 'POST',
+    headers: {
+      apikey: anonKey,
+      Authorization: `Bearer ${fixture.accessToken}`,
+      'Content-Type': 'image/jpeg',
+      'x-upsert': 'false',
+    },
+    body: base64ToBytes(TINY_JPEG_BASE64),
+  });
+  if (!uploadResponse.ok) throw new Error(`upload(${fixture.email}) returned HTTP ${uploadResponse.status}`);
+  let foreignDraftDenied = false;
+  if (draftViewer) {
+    const draftResponse = await requestImageUrl(url, anonKey, path, draftViewer.accessToken);
+    foreignDraftDenied = draftResponse.status === 404;
+    if (!foreignDraftDenied) throw new Error(`storage: foreign draft returned HTTP ${draftResponse.status}, expected 404`);
+  }
   const photoId = await rpcOrThrow<string>(fixture.client, 'publish_one_shot', { p_entry_id: entry.id });
-  return photoId;
+  return { photoId, foreignDraftDenied };
 }
 
 async function runE2e(
@@ -481,6 +520,7 @@ async function runE2e(
   const fixtures = await createFixtureUsers(serviceClient, url, anonKey, suffix);
   const userIds = fixtures.map((f) => f.userId);
   const storagePaths: string[] = [];
+  let expiredPublicAccessDenied = false;
 
   try {
     await joinAndReadState(fixtures);
@@ -667,10 +707,28 @@ async function runE2e(
     }
 
     // --- Photo publishing (p1, p2) ---
-    const photo1 = await publishForFixture(fixtures[0]);
-    storagePaths.push(`${fixtures[0].userId}/${fixtures[0].entryId}.jpg`);
-    const photo2 = await publishForFixture(fixtures[1]);
-    storagePaths.push(`${fixtures[1].userId}/${fixtures[1].entryId}.jpg`);
+    const photo1Result = await publishForFixture(fixtures[0], url, anonKey, storagePaths, fixtures[1]);
+    const photo1 = photo1Result.photoId;
+    const photo2Result = await publishForFixture(fixtures[1], url, anonKey, storagePaths);
+    const photo2 = photo2Result.photoId;
+    const photo1StoragePath = `${fixtures[0].userId}/${fixtures[0].entryId}.jpg`;
+    const imageLinkResponse = await requestImageUrl(url, anonKey, photo1StoragePath);
+    if (!imageLinkResponse.ok) throw new Error(`storage: published image signing returned HTTP ${imageLinkResponse.status}`);
+    const imageLink = await imageLinkResponse.json() as { signedUrl?: unknown; validForMs?: unknown };
+    const signedLinkShortLived = typeof imageLink.signedUrl === 'string'
+      && typeof imageLink.validForMs === 'number'
+      && imageLink.validForMs > 0
+      && imageLink.validForMs <= 60_000
+      && new URL(imageLink.signedUrl).origin === new URL(url).origin;
+    if (!signedLinkShortLived) throw new Error('storage: signed image link was invalid or exceeded 60 seconds');
+    const imageResponse = await fetch(imageLink.signedUrl as string);
+    const imageBytes = new Uint8Array(await imageResponse.arrayBuffer());
+    const expectedImageBytes = base64ToBytes(TINY_JPEG_BASE64);
+    const publishedImageDownloaded = imageResponse.ok
+      && (imageResponse.headers.get('content-type') ?? '').toLowerCase().startsWith('image/jpeg')
+      && imageBytes.length === expectedImageBytes.length
+      && imageBytes.every((byte, index) => byte === expectedImageBytes[index]);
+    if (!publishedImageDownloaded) throw new Error(`storage: signed JPEG download returned HTTP ${imageResponse.status} or unexpected content`);
 
     // --- Vote/view engagement (P3: real-account semantics) ---
     // photo1 is owned by p1, photo2 by p2. The client only fires a 'view' on
@@ -750,6 +808,13 @@ async function runE2e(
     const { error: backdateError } = await serviceClient
       .from('one_shot_photos').update({ visible_until: pastIso }).eq('id', photo2);
     if (backdateError) throw new Error(`engage: backdate photo2 failed: ${backdateError.message}`);
+    const expiredImageResponse = await requestImageUrl(
+      url, anonKey, `${fixtures[1].userId}/${fixtures[1].entryId}.jpg`,
+    );
+    expiredPublicAccessDenied = expiredImageResponse.status === 404;
+    if (!expiredPublicAccessDenied) {
+      throw new Error(`storage: expired public image returned HTTP ${expiredImageResponse.status}, expected 404`);
+    }
     let expiredEngageBlocked = false;
     try {
       await rpcOrThrow(fixtures[11].client, 'engage_one_shot_photo', { p_photo_id: photo2, p_action: 'view' });
@@ -878,6 +943,13 @@ async function runE2e(
         },
       },
       business: { userId: business.userId, kind: bizState.account?.kind ?? 'unknown', listBlocked },
+      storage: {
+        httpUpload: true,
+        foreignDraftDenied: photo1Result.foreignDraftDenied,
+        signedLinkShortLived,
+        publishedImageDownloaded,
+        expiredPublicAccessDenied,
+      },
       moderation,
       inventory: {
         entriesBefore: entriesBefore ?? 0,

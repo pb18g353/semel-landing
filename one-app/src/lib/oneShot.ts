@@ -147,9 +147,31 @@ export function normalizeOneShotPhone(phone: string): string {
   return e164(phone);
 }
 
+function oneShotAuthErrorMessage(error: unknown): string {
+  const details = typeof error === 'object' && error !== null
+    ? error as { code?: unknown; message?: unknown; status?: unknown }
+    : null;
+  const normalized = `${String(details?.code ?? '')} ${String(details?.message ?? error ?? '')}`.toLowerCase();
+  if (details?.status === 429 || /rate.?limit|too many requests/.test(normalized)) {
+    return i18n.t('errors.smsRateLimited');
+  }
+  if (/otp_expired|expired.*(?:otp|token)|(?:otp|token).*expired/.test(normalized)) {
+    return i18n.t('errors.smsCodeExpired');
+  }
+  if (/invalid_otp|invalid.*(?:otp|verification code)|(?:otp|verification code).*invalid/.test(normalized)) {
+    return i18n.t('errors.smsCodeInvalid');
+  }
+  if ((typeof details?.status === 'number' && details.status >= 500)
+    || /sms_send_failed|phone_provider_disabled|sms provider|error sending sms|could not send sms/.test(normalized)
+    || /failed to fetch|fetch failed|network request failed|network error|connection timed out|timeout/.test(normalized)) {
+    return i18n.t('errors.smsUnavailable');
+  }
+  return oneShotErrorMessage(error);
+}
+
 export async function sendOneShotOtp(phone: string): Promise<void> {
   const { error } = await withNetworkDeadline(supabase.auth.signInWithOtp({ phone: normalizeOneShotPhone(phone) }));
-  if (error) throw error;
+  if (error) throw new Error(oneShotAuthErrorMessage(error));
 }
 
 export async function verifyOneShotOtp(phone: string, token: string): Promise<void> {
@@ -157,7 +179,7 @@ export async function verifyOneShotOtp(phone: string, token: string): Promise<vo
   const { error } = await withNetworkDeadline(supabase.auth.verifyOtp({
     phone: normalizeOneShotPhone(phone), token: token.trim(), type: 'sms',
   }));
-  if (error) throw error;
+  if (error) throw new Error(oneShotAuthErrorMessage(error));
 }
 
 export async function signInOneShotBusiness(email: string, password: string): Promise<void> {

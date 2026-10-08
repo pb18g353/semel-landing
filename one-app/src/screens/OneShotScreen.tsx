@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, AppState, Image, Modal, Pressable, RefreshControl,
+  AccessibilityInfo, ActivityIndicator, AppState, Image, Modal, Pressable, RefreshControl,
   ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -64,7 +64,7 @@ function Field({ label, value, onChangeText, placeholder, secure = false, showPa
   const [focused, setFocused] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const input = <TextInput accessibilityLabel={accessibilityLabel} placeholder={placeholder}
-    placeholderTextColor={colors.textSubtle}
+    placeholderTextColor={colors.textMuted}
     style={secure ? styles.secureInput : [styles.input, multiline && styles.inputMultiline, focused && styles.inputFocused]}
     value={value} onChangeText={onChangeText}
     onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
@@ -140,6 +140,7 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
   const { t, i18n } = useTranslation();
   const [tab, setTab] = useState<Tab>('Queue');
   const [language, setLanguage] = useState<string>(i18n.language);
+  const [reduceMotion, setReduceMotion] = useState(false);
   const [galleryView, setGalleryView] = useState<'latest' | 'top'>('latest');
   const [state, setState] = useState<OneShotState | null>(null);
   const [photos, setPhotos] = useState<OneShotPhoto[]>([]);
@@ -186,6 +187,18 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
   const [appealText, setAppealText] = useState('');
   const [blocks, setBlocks] = useState<OneShotBlock[] | null>(null);
 
+  useEffect(() => {
+    let mounted = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      if (mounted) setReduceMotion(enabled);
+    }).catch(() => {});
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    return () => {
+      mounted = false;
+      subscription.remove();
+    };
+  }, []);
+
   const refresh = useCallback(async () => {
     const current = ++request.current;
     const work: Promise<void>[] = [];
@@ -215,7 +228,6 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
         setLatestError(null);
       }, (failure) => {
         if (current !== request.current) return;
-        setLatestPhoto(null);
         setLatestError(oneShotErrorMessage(failure));
       }).finally(() => {
         if (latestInFlight.current === current) latestInFlight.current = null;
@@ -699,7 +711,7 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
           </View>
         </>}
       </ScrollView>
-      <Modal visible={cameraOpen} animationType="slide" onRequestClose={() => setCameraOpen(false)}>
+      <Modal visible={cameraOpen} animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={() => setCameraOpen(false)}>
         <View style={styles.cameraScreen}>
           <CameraView ref={cameraRef} style={styles.cameraPreview} facing="back" mode="picture"
             onCameraReady={() => setCameraReady(true)}
@@ -730,7 +742,7 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
           <Text numberOfLines={1} style={[styles.tabText, selected && styles.selectedText]}>{t(tabLabelKeys[name])}</Text>
         </Pressable>;
       })}</View>
-      <Modal visible={!!detail} animationType="slide" onRequestClose={closePhoto}>
+      <Modal visible={!!detail} animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={closePhoto}>
         <SafeAreaView style={styles.container}><ScrollView contentContainerStyle={styles.content}>
           <Button title={t('detail.close')} onPress={closePhoto} />
           {detail && <>
@@ -802,7 +814,7 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
           </>}
         </ScrollView></SafeAreaView>
       </Modal>
-      <Modal visible={!!pendingBuy} animationType="fade" transparent onRequestClose={() => setPendingBuy(null)}>
+      <Modal visible={!!pendingBuy} animationType={reduceMotion ? 'none' : 'fade'} transparent onRequestClose={() => setPendingBuy(null)}>
         <Pressable style={styles.modalBackdrop} onPress={() => !busy && setPendingBuy(null)}>
           <Pressable style={styles.modalCard} onPress={() => {}}>
             <Text style={styles.modalTitle}>{t('buy.title', { position: pendingBuy?.position ?? '—' })}</Text>
@@ -824,7 +836,7 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
           </Pressable>
         </Pressable>
       </Modal>
-      <Modal visible={!!pendingAdBuy} animationType="fade" transparent onRequestClose={() => setPendingAdBuy(null)}>
+      <Modal visible={!!pendingAdBuy} animationType={reduceMotion ? 'none' : 'fade'} transparent onRequestClose={() => setPendingAdBuy(null)}>
         <Pressable style={styles.modalBackdrop} onPress={() => !busy && setPendingAdBuy(null)}>
           <Pressable style={styles.modalCard} onPress={() => {}}>
             <Text style={styles.modalTitle}>{t('adMarket.buyTitle', { position: pendingAdBuy?.position ?? '—' })}</Text>
@@ -857,10 +869,10 @@ const styles = StyleSheet.create({
   brandDot: { color: colors.accent },
   headerActions: { flexDirection: 'row', gap: 14, alignItems: 'center', flexShrink: 0 },
   worldLabel: { flexDirection: 'row', gap: 6, alignItems: 'center' },
-  profileButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  profileButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
   galleryHeader: { gap: 10 },
   segmented: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 8, padding: 3 },
-  segment: { flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
+  segment: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
   segmentSelected: { backgroundColor: colors.background },
   segmentText: { color: colors.textMuted, fontSize: 14, fontFamily: 'DMSans_600SemiBold' },
   segmentTextSelected: { color: colors.text },

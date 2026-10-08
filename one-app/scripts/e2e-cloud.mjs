@@ -119,6 +119,11 @@ if (inventory.objectsBefore !== inventory.objectsAfter) {
 if (inventory.fixtureUsersAfter !== 0) {
   fail(`Inventory mismatch: ${inventory.fixtureUsersAfter} fixture accounts remain`);
 }
+const storage = body.storage;
+if (!storage) fail('Response is missing the storage HTTP proof.');
+for (const key of ['httpUpload', 'foreignDraftDenied', 'signedLinkShortLived', 'publishedImageDownloaded', 'expiredPublicAccessDenied']) {
+  if (storage[key] !== true) fail(`Storage HTTP check failed (${key} !== true).`);
+}
 if (body.market?.settled !== true) fail('Market settlement was not confirmed.');
 if (body.market?.pricing?.currency !== 'CHF') fail('Market currency was not CHF.');
 if (body.market?.pricing?.fee !== 10) fail(`Market fee was not 10 (got ${body.market?.pricing?.fee}).`);

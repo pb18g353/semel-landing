@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   signInWithPassword: vi.fn(), signOut: vi.fn(), signInAnonymously: vi.fn(),
   from: vi.fn(), upload: vi.fn(), createSignedUrl: vi.fn(), remove: vi.fn(),
   manipulateAsync: vi.fn(), registerForPushNotifications: vi.fn(), invoke: vi.fn(),
+  getReduceMotion: vi.fn(), addReduceMotionListener: vi.fn(),
 }));
 
 // react-i18next mock: useTranslation must not consume the manually-driven React
@@ -66,6 +67,7 @@ vi.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator', Image: 'Image', Modal: 'Modal', Pressable: 'Pressable',
   RefreshControl: 'RefreshControl', ScrollView: 'ScrollView', Text: 'Text', TextInput: 'TextInput',
   View: 'View', StyleSheet: { create: (styles: unknown) => styles },
+  AccessibilityInfo: { isReduceMotionEnabled: mocks.getReduceMotion, addEventListener: mocks.addReduceMotionListener },
   AppState: { addEventListener: () => ({ remove: () => {} }) },
 }));
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));
@@ -78,6 +80,7 @@ vi.mock('lucide-react-native', () => Object.fromEntries([
 ].map((name) => [name, name])));
 import OneShotScreen from '../src/screens/OneShotScreen';
 import en from '../src/i18n/en';
+import de from '../src/i18n/de';
 
 i18nMocks.setResources(en);
 
@@ -109,6 +112,8 @@ describe('global one-shot mobile service', () => {
     mocks.upload.mockResolvedValue({ error: null });
     mocks.manipulateAsync.mockResolvedValue({ base64: 'aGVsbG8=' });
     mocks.registerForPushNotifications.mockResolvedValue('push-token');
+    mocks.getReduceMotion.mockResolvedValue(false);
+    mocks.addReduceMotionListener.mockReturnValue({ remove: vi.fn() });
   });
 
   it('restores public browsing without ever creating an anonymous session', async () => {
@@ -169,7 +174,38 @@ describe('global one-shot mobile service', () => {
     await expect(verifyOneShotOtp('+491701234567', 'oops')).rejects.toThrow('verification code');
     expect(mocks.verifyOtp).not.toHaveBeenCalled();
     mocks.verifyOtp.mockResolvedValue({ error: new Error('Expired OTP') });
-    await expect(verifyOneShotOtp('+491701234567', '123456')).rejects.toThrow('Expired OTP');
+    await expect(verifyOneShotOtp('+491701234567', '123456')).rejects.toThrow(en.errors.smsCodeExpired);
+  });
+
+  it('translates SMS provider rate limits and network failures', async () => {
+    mocks.signInWithOtp.mockResolvedValue({
+      error: Object.assign(new Error('Too many requests'), { code: 'over_sms_send_rate_limit', status: 429 }),
+    });
+    await expect(sendOneShotOtp('+491701234567')).rejects.toThrow(en.errors.smsRateLimited);
+    mocks.signInWithOtp.mockResolvedValue({ error: new Error('Failed to fetch') });
+    await expect(sendOneShotOtp('+491701234567')).rejects.toThrow(en.errors.smsUnavailable);
+    mocks.signInWithOtp.mockResolvedValue({
+      error: Object.assign(new Error('SMS provider failed'), { code: 'sms_send_failed', status: 500 }),
+    });
+    await expect(sendOneShotOtp('+491701234567')).rejects.toThrow(en.errors.smsUnavailable);
+    mocks.verifyOtp.mockResolvedValue({ error: Object.assign(new Error('Invalid token'), { code: 'invalid_otp' }) });
+    await expect(verifyOneShotOtp('+491701234567', '123456')).rejects.toThrow(en.errors.smsCodeInvalid);
+  });
+
+  it('uses localized accessibility descriptions for queue countdowns', () => {
+    expect(en.queue.secondsRemaining_one).toContain('{{count}}');
+    expect(en.queue.launchCountdownAccessibility).toMatch(/days, hours, minutes and seconds/);
+    expect(de.queue.secondsRemaining_one).toContain('{{count}}');
+    expect(de.queue.launchCountdownAccessibility).toMatch(/Tagen, Stunden, Minuten und Sekunden/);
+    const liveMoment = readFileSync(new URL('../src/components/LiveMoment.tsx', import.meta.url), 'utf8');
+    expect(liveMoment).toContain("t('queue.secondsRemaining', { count: seconds })");
+    expect(liveMoment).toContain("t('queue.launchCountdownAccessibility')");
+    expect(liveMoment).toContain('signInLink: { flexDirection:');
+    expect(liveMoment).toContain('minHeight: 44');
+    const screen = readFileSync(new URL('../src/screens/OneShotScreen.tsx', import.meta.url), 'utf8');
+    expect(screen).toContain('placeholderTextColor={colors.textMuted}');
+    expect(screen).toContain('profileButton: { width: 44, height: 44');
+    expect(screen).toContain('segment: { flex: 1, minHeight: 44');
   });
 
   it('uses only existing email sign-in, without self-approving businesses', async () => {
@@ -254,6 +290,7 @@ describe('global one-shot mobile service', () => {
 
   it('refreshes open Queue photo A after latest advances to B, including votes, errors and expiry', async () => {
     vi.useFakeTimers();
+    mocks.getReduceMotion.mockResolvedValue(true);
     // Drive the screen's hooks and event handlers without requiring a native renderer.
     const slots: unknown[] = [];
     let cursor = 0;
@@ -277,7 +314,7 @@ describe('global one-shot mobile service', () => {
       if (mounting) effects.push(effect);
     });
     const render = () => { cursor = 0; return OneShotScreen({ userId: 'viewer', userIdentity: 'viewer@example.com' }); };
-    type Node = { type?: unknown; props?: { title?: string; disabled?: boolean; accessibilityLabel?: string; secureTextEntry?: boolean; onPress?: () => void; onOpen?: () => void; children?: unknown } };
+    type Node = { type?: unknown; props?: { title?: string; disabled?: boolean; accessibilityLabel?: string; secureTextEntry?: boolean; animationType?: string; onPress?: () => void; onOpen?: () => void; photo?: OneShotPhoto | null; children?: unknown } };
     const nodes = (tree: unknown): Node[] => {
       if (Array.isArray(tree)) return tree.flatMap(nodes);
       if (!tree || typeof tree !== 'object') return [];
@@ -299,6 +336,7 @@ describe('global one-shot mobile service', () => {
     };
     const b = { ...a, id: 'photo-b', storage_path: 'b.jpg' };
     let latest = a;
+    let latestOffline = false;
     let available = true;
     let offline = false;
     mocks.rpc.mockImplementation(async (name: string, params?: { p_photo_id: string; p_action?: string }) => {
@@ -306,7 +344,9 @@ describe('global one-shot mobile service', () => {
         server_now: new Date().toISOString(), entry: null, waiting_count: 0,
         account: { user_id: 'viewer', kind: 'private', eligible: true, consumed: false, sold: false, bought: false },
       }, error: null };
-      if (name === 'one_shot_latest_photo') return { data: { ...latest }, error: null };
+      if (name === 'one_shot_latest_photo') return latestOffline
+        ? { data: null, error: new Error('Offline latest') }
+        : { data: { ...latest }, error: null };
       if (name === 'one_shot_photo') {
         expect(params?.p_photo_id).toBe('photo-a');
         return { data: available ? { ...a } : null, error: offline ? new Error('Offline details') : null };
@@ -327,12 +367,14 @@ describe('global one-shot mobile service', () => {
         if (cleanup) cleanups.push(cleanup);
       }
       await vi.advanceTimersByTimeAsync(0);
+      expect(nodes(render()).filter((node) => node.type === 'Modal').map((node) => node.props?.animationType))
+        .toEqual(['none', 'none', 'none', 'none']);
       nodes(render()).find((node) => node.props?.accessibilityLabel === 'Open profile')?.props?.onPress?.();
       expect(text(render())).toContain('Signed in as viewer@example.com');
       const screen = readFileSync(new URL('../src/screens/OneShotScreen.tsx', import.meta.url), 'utf8');
       expect(screen).toContain('secureTextEntry={secure && !passwordVisible}');
       expect(screen).toContain("accessibilityLabel={passwordVisible ? hidePasswordLabel : showPasswordLabel}");
-      expect(screen).toContain('takePictureAsync({ quality: 1 })');
+      expect(screen).toContain('takePictureAsync({ quality: 1, shutterSound: false })');
       expect(screen).not.toContain('launchCameraAsync');
       nodes(render()).find((node) => node.props?.accessibilityLabel === 'Live')?.props?.onPress?.();
       const live = nodes(render()).find((node) => node.props?.onOpen);
@@ -342,6 +384,14 @@ describe('global one-shot mobile service', () => {
       expect(text(render())).toContain('0 votes · 12 views');
       latest = b;
       await vi.advanceTimersByTimeAsync(5_000);
+      expect(nodes(render()).find((node) => node.props?.onOpen)?.props?.photo).toMatchObject({ id: 'photo-b' });
+      latestOffline = true;
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(nodes(render()).find((node) => node.props?.onOpen)?.props?.photo).toMatchObject({ id: 'photo-b' });
+      expect(text(render())).toContain('Offline latest');
+      latestOffline = false;
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(text(render())).not.toContain('Offline latest');
       button('Vote once').onPress!();
       await vi.advanceTimersByTimeAsync(0);
       expect(button('Already voted').disabled).toBe(true);

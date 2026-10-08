@@ -2,11 +2,17 @@
 
 <!-- markdownlint-disable MD013 -->
 
-Stand: 05.10.2026
+Stand: 08.10.2026
 
 ## Zielbild fuer die naechste Etappe
 
 Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Kreislauf mit zwei echten mobilen Konten: SMS-Anmeldung, Queue, Foto, Vote, View und ein simulierter Positionskauf ohne Bank oder Echtgeld. Die bestehende Cloud bleibt Entwicklungsumgebung. Echtgeld bleibt technisch gesperrt.
+
+## Build- und Teststrategie (08.10.2026)
+
+- **Vor dem Build:** Produktregeln und offene Entscheidungen klaeren; Code, UI, Doku und serverseitige Aenderungen gebuendelt umsetzen. `npm run test:all`, Datenbank-/Cloud-E2E und Storage-HTTP pruefen. Diese Arbeiten benoetigen keine APK.
+- **Gebundelter Geraetest:** Erst nach dem Code-Freeze einen neuen EAS-Preview-Build installieren und die offenen nativen P5-Szenarien in einem Testfenster abarbeiten: Queue/Push/Timeout, Kamera/Upload, Gallery/Votes, Offline sowie Hintergrund/Vordergrund und beide Geraetegroessen. Testkonten danach bereinigen.
+- **Weitere Builds vermeiden:** Nach dem Preview-Build nur dann eine separate nummerierte/finale APK erzeugen, wenn sich seit dem getesteten Stand noch Code geaendert hat oder ein Release-Artefakt benoetigt wird. Kein Preview-Build fuer reine Dokumentations-, Entscheidungs- oder API-/Cloud-Arbeiten.
 
 ## Decks fuer die aktuelle ONE SHOT App (Stand 21.09.2026)
 
@@ -46,11 +52,12 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 
 ## Prioritaet 2 - SMS-Login echt abnehmen
 
-- [ ] Im Supabase-Dashboard einen SMS-Anbieter mit eigenem Anbieterzugang konfigurieren und Phone Auth aktivieren. Zugangsdaten ausschliesslich direkt im Anbieter-/Supabase-Dashboard eingeben, nie in Chat, Git oder App-Bundle.
+- [ ] Twilio als SMS-Anbieter anbinden und Phone Auth in Supabase aktivieren. Zugangsdaten ausschliesslich direkt im Anbieter-/Supabase-Dashboard eingeben, nie in Chat, Git oder App-Bundle.
 - [ ] SMS-Budget, Laenderfreigaben, Sender, Rate Limits und Missbrauchsschutz festlegen. Fuer den ersten Test mindestens Schweiz und die tatsaechlich verwendete Testnummer freigeben.
 - [ ] Auf zwei echten Geraeten testen: E.164-Eingabe, OTP-Versand, korrekter Code, falscher Code, abgelaufener Code, erneuter Versand und App-Neustart nach erfolgreicher Anmeldung.
 - [ ] Verifizieren, dass dieselbe Telefonnummer wieder denselben Auth-Account erhaelt und keinen zweiten lebenslangen Shot erzeugen kann.
-- [ ] Fehlerbilder fuer Provider-Ausfall, Netzverlust und Rate Limit benutzerfreundlich anzeigen.
+- [x] Clientseitig lokalisierte Meldungen fuer Provider-5xx, Netzfehler, Rate Limit, abgelaufenen und ungueltigen Code implementiert und getestet (08.10.2026).
+- [ ] Diese Fehlerfaelle mit aktivem SMS-Provider Ende-zu-Ende abnehmen.
 - [ ] Recovery- und Supportprozess fuer verlorene Nummern, recycelte Nummern und Account-Loeschung definieren.
 
 ## Prioritaet 3 - Votes und Views mit echten Konten testen
@@ -76,7 +83,11 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 - [x] Konkurrenzfaelle testen (23.09.2026, Cloud-E2E): zwei Kaeufer fuer dasselbe Inserat (genau 1 Gewinner, Verlierer blockiert, 1 Authorization), Positionsaenderung waehrend Bestaetigung (stale Authorization wird von `swap_positions`-Re-Validierung blockiert, Listing bleibt open), Wiederholung nach Netzabbruch (Retry auf soldes Listing blockiert, keine 2. Authorization) und idempotentes Settlement (erneutes Fulfill ist No-Op).
 - [x] Jede Testautorisierung sichtbar als Simulation markieren und revisionsfaehig protokollieren; Cleanup und Deaktivierung des Testmodus pruefen.
 - [x] Preislogik, Mindestpreis und Provision serverseitig umgesetzt (22.09.2026, **simuliert**): Verkaeufer setzt Preis selbst (kein Cap), Mindestpreis CHF 10, 10% Gebuehr (0–50% konfigurierbar), Abrechnung `seller_net = price - fee`. Migration `20260922120000_one_shot_market_pricing.sql` (cloud-deployed 22.09.2026). UI mit Preis-Input + Fee-Aufstellung, i18n EN/DE.
-- [ ] Rest fuer Echtgeld entscheiden: Zahlungsanbieter, Settlement, Refunds, Store-Regeln, Steuern und rechtliche Einordnung. Bis dahin bleibt das echte Payment-Gate gesperrt.
+- [ ] Privatnutzer- und Brand-Preise getrennt festlegen und umsetzen. Die Beispiele 100 $ / 1.000 $ sind noch keine beschlossenen Preise oder Waehrungsregeln; mit Mindestpreis, Gebuehr und dem bestehenden simulierten Market abstimmen.
+- [ ] Optionale Biete-/Auktionsvariante gegen Festpreis entscheiden und spezifizieren. Offen sind positionsabhaengige Zeitstufen (insbesondere fuer Platz 11), Queue-Verschiebungen und ein Ablauf, der vor dem angebotenen Turn endet. Bereits festgelegt: kein Chat/keine Verhandlung, Gleichstand nach zuerst serverseitig registriertem Gebot, kein Rueckzug.
+- [x] Keine Chat-/Verhandlungsfunktion (Nutzerentscheid 07.10.2026). Eine Bewertungsfunktion ist nicht vorhanden.
+- [ ] Entscheiden, ob eine Bewertungsfunktion kuenftig benoetigt wird.
+- [ ] Echtgeld-Zahlungen mit Stripe Connect pruefen und planen: Onboarding/KYC, Settlement/Auszahlungen, Gebuehren, Webhooks/Idempotenz, Refunds/Disputes, Laender, Store-Regeln, Steuern und rechtliche Einordnung. Bis dahin bleibt das echte Payment-Gate gesperrt.
 
 **P4-Status (23.09.2026): Kern + E2E + Konkurrenzfaelle ABGESCHLOSSEN.** Migration `20260918120000_one_shot_test_trade.sql` auf der Cloud deployed: `one_shot_settings.test_trade_enabled` (Default `false`, fail-closed), `test_trade_one_shot_position(p_listing_id)` (security definer, 10 Guardrails, simulierter 2er-Tausch ueber `swap_positions`, `provider_reference = 'sim-…'`) und `one_shot_test_trade_enabled()` (read-only, anon + authenticated). Client: `buyOneShotPosition` + `getOneShotTestTradeEnabled`. Market-UI: Buy-Button pro fremdem Inserat, Bestaetigungs-Modal, Test-Trade-Hinweis, konditionale Titel/Texte. E2E-Erweiterung fuer den user-scoped RPC (Pricing) erledigt (23.09.2026, Cloud-Lauf gruen). **Konkurrenzfaelle (23.09.2026, Cloud-E2E):** Race (2 Kaeufer → 1 Gewinner), Stale-Settlement (Re-Validierung blockiert), Retry nach Netzabbruch (kein Double-Settlement), idempotentes Settlement (No-Op) — alle 9 Checks gruen. Offen: nur die Echtgeld-Entscheidung (Zahlungsanbieter, Settlement, Refunds, Store-Regeln, Steuern, Recht).
 
@@ -88,15 +99,24 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 - [ ] Zwei-Geraete-Ablauf wiederholen: A ist aktiv, B erhaelt Vorwarnung, A publiziert, Bs 60 Sekunden starten automatisch und B erhaelt die Push-Nachricht.
 - [ ] Timeout-Uebergabe an den naechsten Wartenden und anschliessenden Re-Join des abgelaufenen Business-Kontos hinten pruefen; der volle Uebergabeablauf ist noch nicht bestaetigt.
 - [x] Basis-Kameraaufnahme und Foto-Upload auf echtem Android funktionieren (05.10.2026).
-- [ ] Neue In-App-Einmal-Kamera auf echtem Geraet mit aktualisierter APK pruefen; Foto geht nach einem Ausloeser direkt in Upload/Publikation, ohne native Retake-Vorschau.
+- [ ] Neue In-App-Einmal-Kamera auf echtem Geraet pruefen; der Ausloeser ist seit Commit `54016c4` mittig und stumm. Geraetetest erst mit einer APK aus dem spaeter stabilisierten Code-Stand durchfuehren.
 - [ ] Bildauswahl, Berechtigungsabbruch, langsames Netz, Upload nahe Deadline und Wiederaufnahme eines bereits hochgeladenen Fotos pruefen.
-- [ ] Storage-HTTP-E2E mit echter JPEG-Datei pruefen: Upload, Publikation, kurzlebiger Bildlink, fremder Entwurf gesperrt und abgelaufener oeffentlicher Zugriff gesperrt.
+- [ ] Auf Android Latest/Gallery/Top 100, Vote-Sortierung, blockierten Eigenvote und Verhalten bei Push-Ausfall pruefen; Push darf den Queue-/Turn-Kernflow nicht blockieren.
+- [x] Storage-HTTP-E2E mit echter JPEG-Datei (08.10.2026): Upload, Publikation, kurzlebiger Bildlink, fremder Entwurf gesperrt und abgelaufener oeffentlicher Zugriff gesperrt; Cloud-Cleanup-/Inventory-Proof bestanden.
 - [x] Sessionwechsel A/B, Views/Votes, idempotente Wiederholung, Sessionerhalt nach App-Neustart sowie Offline-/Online- und Market-Smoke-Test auf dem Geraet (05.10.2026). Offline-/Market-Einzelbeobachtungen wurden nicht protokolliert.
 - [ ] Hintergrund/Vordergrund waehrend Queue, Upload und Detailansicht gesondert pruefen.
-- [ ] Aktuelle Preview-APK auf mindestens zwei Android-Geraetegroessen pruefen; danach neue nummerierte APK bauen und Hash dokumentieren.
+- [ ] EAS-Preview-Build `508fd447-e787-4044-9c66-b295e8373c87` (gestartet 08.10.2026) fertigstellen lassen; APK auf mindestens zwei Android-Geraetegroessen testen, nativen Headercheck bei 320 px, Kamera und uebrige P5-Punkte gebuendelt abnehmen, danach finale nummerierte APK bauen und Hash dokumentieren.
 - [ ] Web weiter als Vorschau betreiben. Push ist dort eingeschraenkt; Kamera-, Push- und Deadline-Abnahme bleibt nativ.
 
-**P5-Status (05.10.2026): Ein-Geraet-Kernflow auf SM-S921B mit eigenstaendiger Preview-APK vom 29.09. ohne USB/Metro bestanden.** Business-Login, Queue, Push (ca. 5 s Verzoegerung), 60-Sekunden-Turn, Kamera/Upload, View-/Vote-Idempotenz, Sessionwechsel, App-Neustart, Offline-/Online- und Market-Smoke-Test bestaetigt. Cleanup erfolgreich: Testdaten und beide Auth-Konten geloescht, E2E-Fenster geschlossen. Offen bleiben Zwei-Geraete-Abnahme, vollstaendig protokollierte Timeout-Uebergabe, Kamera-/Netzwerk-Edge-Cases, Storage-HTTP-E2E, detaillierte Top-100-/Eigenvote-Pruefung, Hintergrund/Vordergrund und weitere Geraetegroessen. Aelterer Build-/USB-Status vom 23./24.09. bleibt als Historie dokumentiert.
+**Vor dem naechsten APK-Build (ohne neue APK moeglich):**
+- [x] Bildaussetzer beim 5-Sekunden-Refresh behoben (08.10.2026): Bei temporaeren Abruffehlern bleibt das zuletzt geladene Bild sichtbar; der Verbindungsfehler wird weiterhin angezeigt.
+- [x] Refresh-Regressionstest ergaenzt und `npm run test:all` ausgefuehrt (08.10.2026): 94 Unit-Tests, 9 DB-Vertraege (1 uebersprungen) und Typecheck gruen.
+- [x] `npm run e2e:cloud` gegen die freigegebene Entwicklungsumgebung ausgefuehrt (08.10.2026); Cleanup-/Inventory-Proof bestanden.
+- [x] Storage-HTTP-E2E ohne APK in den bestehenden Cloud-Runner integriert und bestanden (08.10.2026): echter JPEG-Upload, fremder Entwurf gesperrt, kurzlebiger signierter Link, echter JPEG-Download und abgelaufener oeffentlicher Zugriff gesperrt.
+
+**Bisheriger P5-Geraetestand (05.10.2026): Ein-Geraet-Kernflow auf SM-S921B mit eigenstaendiger Preview-APK vom 29.09. ohne USB/Metro bestanden.** Business-Login, Queue, Push (ca. 5 s Verzoegerung), 60-Sekunden-Turn, Kamera/Upload, View-/Vote-Idempotenz, Sessionwechsel, App-Neustart, Offline-/Online- und Market-Smoke-Test bestaetigt. Cleanup erfolgreich: Testdaten und beide Auth-Konten geloescht, E2E-Fenster geschlossen. Offen bleiben Zwei-Geraete-Abnahme, vollstaendig protokollierte Timeout-Uebergabe, Kamera-/Netzwerk-Edge-Cases, Storage-HTTP-E2E, detaillierte Top-100-/Eigenvote-Pruefung, Hintergrund/Vordergrund und weitere Geraetegroessen. Aelterer Build-/USB-Status vom 23./24.09. bleibt als Historie dokumentiert.
+
+**Aktueller Zwischenstand (08.10.2026):** Commit `54016c4` mit mittigem, stummem Kameraausloeser ist auf `origin/master`. Bild-Refresh-Fix und Storage-HTTP-E2E sind lokal getestet; die E2E-Testfunktion wurde in der Entwicklungsumgebung aktualisiert und der Cloud-Lauf samt Cleanup-Proof ist gruen. Der neue Preview-Build bleibt zurueckgestellt, bis weitere geplante Codeaenderungen abgeschlossen sind. Kamera- und sonstige native P5-Abnahmen bleiben offen.
 
 ## Prioritaet 6 - Sicherheit, Betrieb und Launch
 
@@ -104,11 +124,15 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 - [x] Moderation ausgerollt (29.09.2026): Migration gepusht, `one-shot-scan` + `one-shot-e2e` deployed, `npm run e2e:cloud` gruen inkl. 28 Moderations-Checks.
 - [x] Moderation aktiviert (29.09.2026): Sightengine Free Tier + Secrets gesetzt, erster Moderator eingetragen, `admin/moderation.html` Login getestet. Offen: erster echter Scan und Moderationsablauf auf dem Geraet (P5).
 - [ ] Moderation rechtlich abrunden: Nutzungsbedingungen mit Liste verbotener Inhalte, oeffentliche Kontaktadresse fuer Meldungen ohne Konto (DSA Art. 16), Meldeweg an Behoerden (fedpol) fuer Missbrauchsdarstellungen, DPA mit Sightengine, spaeter Transparenzbericht aus dem Audit-Log.
+- [ ] Jugendschutz rechtlich klaeren: globale 18+-Beschraenkung oder Zulassung Minderjaehriger mit Schutzmechanismen; Ziel-Laender, oeffentliche Fotos, Moderation, Datenschutz, Market sowie Apple-/Google-Vorgaben beruecksichtigen. Keine Altersgrenze ohne Pruefung als Rechtsfakt festlegen.
 - [ ] Datenschutz und Retention festlegen: Loeschung von Bildern, Accounts, Telefonnummer-Bindungen, Votes/Views, Backups und signierten URLs; Datenschutzerklaerung und Nutzungsbedingungen erstellen.
 - [ ] Monitoring und Alarmierung fuer Queue-Cron, Push-Outbox, Edge Functions, Storage, SMS-Kosten und ungewoehnliche Vote/View-Aktivitaet einrichten.
 - [ ] Backup-/Restore-Prozess fuer Datenbank und Storage dokumentieren und mindestens einmal in einer getrennten Umgebung testen.
 - [ ] Rate Limits und Mehrkonten-/Bot-Schutz unter Last testen; insbesondere SMS, Votes, Views, Queue-Beitritt und Market.
 - [ ] Barrierefreiheit pruefen: Screenreader-Namen, Kontrast, Fokus, Textskalierung, Touchziele und reduzierte Bewegung.
+- [x] Queue-Countdowns fuer Screenreader in EN/DE lokalisiert (08.10.2026); vollstaendiger Accessibility-Audit bleibt offen.
+- [x] Statische Kontrast-/Touchziel-Pruefung: Eingabe-Platzhalter auf 5,36:1 verbessert; Profilzugriff, Gallery-Segmente und Queue-Anmeldeaktion auf mindestens 44 px gesetzt (08.10.2026).
+- [x] Modals respektieren die Systemeinstellung „Bewegung reduzieren“; Regressionstest deckt alle vier Modals ab (08.10.2026).
 - [ ] Endgueltigen Produktnamen rechtlich pruefen; danach App-Name, Domain, Paketmetadaten, Icons, Splash und Store-Texte aktualisieren.
 - [ ] iOS-Geraetetest, Apple-Developer-/Store-Konfiguration und Release-Build nachholen.
 - [ ] Launch-Generalprobe mit festem Runbook: Testmodus aus, Payment-Gate zu, SMS/Push aktiv, Launchzeit/Zeitzone korrekt, Monitoring besetzt und Rollback-Verantwortung geklaert.
@@ -136,7 +160,7 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 - [x] PDF-Export neu erzeugt: `One APP/canva-pitch/ONE-APP-ONE-SHOT-PITCH.pdf` (Edge Headless `--print-to-pdf`, 8 Seiten, 1:1 mit dem HTML).
 - [x] 4 aktuelle App-Screenshots aufgenommen (390x844): `assets/oneshot-live.png`, `oneshot-gallery.png`, `oneshot-market.png`, `oneshot-account.png`.
 - [x] `canva-pitch/README.md` aktualisiert (neuer Look dokumentiert, altes Sponsor-Deck als archiviert markiert).
-- Offen: Deck in Canva importieren und dort final anpassen (Schriften/Umbrueche pruefen, Kontaktdaten ergaenzen).
+- [ ] Deck in Canva importieren und final anpassen: Schriften/Umbrueche pruefen und Kontaktdaten ergaenzen.
 
 ## Services & Abhaengigkeiten (Stand 21.09.2026)
 

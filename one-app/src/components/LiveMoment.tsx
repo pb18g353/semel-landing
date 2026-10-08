@@ -71,7 +71,7 @@ export default function LiveMoment(props: Props) {
       <View style={styles.timerRow}>
         <View style={styles.flex}><Text style={styles.queueTitle}>{seconds > 0 ? t('queue.activeTitle') : t('queue.timeUpTitle')}</Text>
           <Text style={styles.muted}>{seconds > 0 ? t('queue.activeSubtitle') : t('queue.timeUpSubtitle')}</Text></View>
-        <Text accessibilityLabel={`${seconds} seconds remaining`} style={[styles.timer, seconds <= 10 && styles.urgent]}>{String(seconds).padStart(2, '0')}<Text style={styles.timerUnit}>s</Text></Text>
+        <Text accessibilityLabel={t('queue.secondsRemaining', { count: seconds })} style={[styles.timer, seconds <= 10 && styles.urgent]}>{String(seconds).padStart(2, '0')}<Text style={styles.timerUnit}>s</Text></Text>
       </View>
       <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 60, now: Math.min(seconds, 60) }} style={styles.track}>
         <View style={[styles.progress, { width: `${Math.min(100, Math.max(0, seconds / 60 * 100))}%` }, seconds <= 10 && styles.urgentTrack]} />
@@ -110,7 +110,7 @@ export default function LiveMoment(props: Props) {
         </Pressable>
         {beforeLaunch ? <View style={styles.launchBlock}>
           <Text style={styles.launch}>{t('queue.launchAt', { date: formatLaunchDate(props.launchAt, i18n.language) })}</Text>
-          <Text accessibilityLabel="Time until launch in days, hours, minutes and seconds" style={styles.launchCountdown}>
+          <Text accessibilityLabel={t('queue.launchCountdownAccessibility')} style={styles.launchCountdown}>
             {formatLaunchCountdown(props.launchSeconds)}
           </Text>
           <Text style={styles.small}>{t('queue.countdownUnits')}</Text>
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
   iconAction: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, minWidth: 44, justifyContent: 'center' },
   count: { color: colors.text, fontWeight: '600', fontSize: 14, fontVariant: ['tabular-nums'] },
   photoByline: { color: colors.text, fontSize: 14, fontWeight: '600' },
-  signInLink: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 32 },
+  signInLink: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44 },
   link: { color: colors.accent, fontSize: 12, fontWeight: '600' },
   launch: { color: colors.accent, fontSize: 14, fontFamily: 'DMSans_600SemiBold' },
   launchBlock: { gap: 3 },
