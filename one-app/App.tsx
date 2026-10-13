@@ -11,6 +11,22 @@ import { useFonts, DMSans_400Regular, DMSans_600SemiBold, DMSans_700Bold } from 
 import { initI18n } from './src/i18n';
 
 export default function App() {
+  const [i18nReady, setI18nReady] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    void initI18n().finally(() => { if (mounted) setI18nReady(true); });
+    return () => { mounted = false; };
+  }, []);
+
+  if (!i18nReady) return <View style={styles.loader}>
+    <Text style={styles.title}>one shot.</Text>
+    <ActivityIndicator color={colors.accent} />
+  </View>;
+
+  return <AppReady />;
+}
+
+function AppReady() {
   const { t } = useTranslation();
   const [fontsLoaded, fontError] = useFonts({ DMSans_400Regular, DMSans_600SemiBold, DMSans_700Bold });
   const [loading, setLoading] = useState(true);
@@ -33,7 +49,6 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    void initI18n();
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUserId(session?.user.id ?? null);
       setUserIdentity(session?.user.email ?? session?.user.phone ?? null);

@@ -2,7 +2,7 @@
 
 <!-- markdownlint-disable MD013 -->
 
-Stand: 08.10.2026
+Stand: 13.10.2026
 
 ## Zielbild fuer die naechste Etappe
 
@@ -13,6 +13,58 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 - **Vor dem Build:** Produktregeln und offene Entscheidungen klaeren; Code, UI, Doku und serverseitige Aenderungen gebuendelt umsetzen. `npm run test:all`, Datenbank-/Cloud-E2E und Storage-HTTP pruefen. Diese Arbeiten benoetigen keine APK.
 - **Gebundelter Geraetest:** Erst nach dem Code-Freeze einen neuen EAS-Preview-Build installieren und die offenen nativen P5-Szenarien in einem Testfenster abarbeiten: Queue/Push/Timeout, Kamera/Upload, Gallery/Votes, Offline sowie Hintergrund/Vordergrund und beide Geraetegroessen. Testkonten danach bereinigen.
 - **Weitere Builds vermeiden:** Nach dem Preview-Build nur dann eine separate nummerierte/finale APK erzeugen, wenn sich seit dem getesteten Stand noch Code geaendert hat oder ein Release-Artefakt benoetigt wird. Kein Preview-Build fuer reine Dokumentations-, Entscheidungs- oder API-/Cloud-Arbeiten.
+
+## Aktuelle naechste Schritte (Stand 13.10.2026)
+
+**Projektstand:** Der technische Kern, Cloud-E2E/Storage-HTTP-E2E und die Android-P5-Geraeteabnahme sind laut Checkpoint vom 08.10. abgeschlossen. Die aktuelle Preview-APK ist getestet; Testkonten und E2E-Fenster wurden bereinigt. Echtgeld bleibt gesperrt. Fuer die folgenden Entscheidungen und Cloud-Arbeiten ist kein neuer APK-Build erforderlich.
+
+### P0 - Launch-Umfang und Compliance festlegen
+
+- [ ] Start-Laender und Altersmodell entscheiden (18+ oder Minderjaehrige mit Schutzmechanismen); Fotos, Market, Moderation sowie Apple-/Google-Regeln einbeziehen.
+- [ ] Moderationspflichten und Datenschutz konkretisieren: Nutzungsbedingungen, Datenschutzerklaerung, Retention/Loeschung, Kontakt fuer Meldungen, Behoerden-Meldeweg und DPA mit Sightengine.
+- [ ] Entscheidungen und offene Rechtsfragen mit qualifizierter Beratung pruefen; keine Alters- oder Rechtsannahme als bereits bestaetigte Vorgabe behandeln.
+
+### P1 - Echte SMS-Anmeldung abnehmen
+
+- [ ] Twilio und Supabase Phone Auth fuer die beschlossenen Start-Laender konfigurieren; Zugangsdaten nur direkt in den Dashboards hinterlegen.
+- [ ] SMS-Budget, Sender, Rate Limits und Missbrauchsschutz festlegen.
+- [ ] Auf zwei echten Geraeten OTP-Erfolg, falschen/abgelaufenen Code, erneuten Versand, Provider-/Netzfehler und App-Neustart testen.
+- [ ] Kontowiederherstellung bei verlorener oder recycelter Nummer definieren und verifizieren, dass eine Telefonnummer keinen zweiten lebenslangen Shot erzeugt.
+
+### P2 - Market- und Geschaeftsregeln entscheiden
+
+- [ ] Privatnutzer- und Brand-Preise, Waehrung sowie Gebuehren mit dem bestehenden simulierten Markt (Mindestpreis CHF 10, aktuell 10% Gebuehr) abstimmen. 100/1.000 USD sind bisher nur Beispiele.
+- [ ] Festpreis gegen optionale Auktion entscheiden; bei Auktion Zeitstufen je Position, Queue-Verschiebungen und Ende vor dem angebotenen Turn spezifizieren.
+- [ ] Entscheiden, ob Bewertungen benoetigt werden.
+- [ ] Stripe Connect und Echtgeld-Zahlungen erst nach diesen Produkt-, Rechts- und Store-Entscheidungen planen. Payment-Gate bis zu ausdruecklicher Freigabe geschlossen lassen.
+
+### P3 - Eigenes Brand-Content-Feature
+
+- [x] Produktregeln bestaetigt (13.10.2026): vorbereitete Brand-Posts laufen den vollen 60-Sekunden-Turn; Brand-Posts erscheinen nur waehrenddessen, nicht in Gallery/Votes/Top 100 und nicht in einer Brand-Gallery; Nutzer koennen den Ton steuern; private Konten bleiben zunaechst Foto-only; Brand-Videos maximal 30 Sekunden.
+- [ ] Technisches Videoprofil validieren: 30 Sekunden/50 MiB werden geprueft; iOS-Picker exportiert H.264 bis 1080p, Android garantiert hier noch keinen einheitlichen Codec oder eine Transkodierung. Auf echten Geraeten und in Web testen.
+- [x] Wiederverwendung bestaetigt: ein unveraendertes, freigegebenes Werbevideo darf mehreren spaeteren Brand-Slots zugeordnet werden; Video-Dateien werden nach der letzten geplanten Ausstrahlung entfernt.
+- [ ] Aufbewahrungsfrist fuer Reporting- und Audit-Metadaten festlegen; die Medienloeschung darf die fuer Queue und Reporting benoetigten minimalen Metadaten nicht ungeplant entfernen.
+- [x] Additive Backend-Migration `20261013000000_one_shot_brand_content.sql` und Loesch-Hotfix `20261013010000_one_shot_brand_retired_media_delete.sql` am 13.10.2026 auf dem Supabase-Dev-Projekt deployed.
+- [x] Business-Client fuer Foto/Video-Upload, Status, Wiederholung, Ad-Slot-Zuordnung und Loeschen nach letzter geplanter Ausstrahlung; private Nutzer bleiben Foto-only.
+- [x] Signierte Medienauslieferung, aktiver Live-Brand-Moment und stumm startender Player mit Ton-/Pause-Steuerung umgesetzt. Brand-Beitraege bleiben aus Gallery, Votes und Top 100 heraus.
+- [x] Moderationsoberflaeche um manuelle Brand-Foto-/Video-Pruefung erweitert; Videos ueber 30 Sekunden bzw. groesser 1080p koennen nicht freigegeben werden.
+- [ ] Automatische Video-Pruefung/Transkodierung fuer Android und externe Medienanbieter evaluieren. Bis dahin bleibt Brand-Medienfreigabe manuell und fail-closed.
+- [x] Unit-/Contract-/pgTAP-Faelle fuer Upload, Review, Broadcast, Signaturgrenzen und Loeschung ergaenzt; App-Suite gruen.
+- [x] Geschuetztes Cloud-E2E mit Brand-Szenarien bestanden (13.10.2026): 22 Fixtures; prepared/live Slots, Freigabe, Zeitfenster, Gallery-Ausschluss, Wiederverwendung und Loeschung gruen. Inventory-Proof: Queue 0→0, Fotos 7→7, Brand-Dateien 0→0, 0 Fixture-Konten; E2E-/Payment-Testflags danach geschlossen.
+- [ ] pgTAP-Ende-zu-Ende lokal ausfuehren (Docker/Postgres fehlt auf diesem Rechner); Migration ist bereits auf dem Dev-Projekt deployed.
+
+### P4 - Betriebs- und Plattformreife
+
+- [ ] Vollstaendigen Accessibility-Audit auf echten Geraeten abschliessen: Screenreader, Fokus, Kontrast, Textskalierung, Touchziele und reduzierte Bewegung.
+- [ ] Monitoring/Alarmierung und einen dokumentierten, getesteten Backup-/Restore-Ablauf fuer Datenbank und Storage einrichten.
+- [ ] Rate Limits sowie Mehrkonten-/Bot-Schutz unter Last fuer SMS, Votes, Views, Queue und Market pruefen.
+- [ ] Produktnamen rechtlich pruefen; anschliessend Domain, Paketmetadaten, Icons, Splash und Store-Texte aktualisieren.
+- [ ] iOS-Geraetetest sowie Apple-Developer-/Store-Konfiguration und Release-Build durchfuehren.
+
+### P5 - Launch vorbereiten
+
+- [ ] Launch-Generalprobe anhand eines Runbooks durchfuehren: Testmodus aus, Payment-Gate geschlossen, SMS/Push aktiv, Launchzeit Europe/Zurich korrekt, Monitoring besetzt und Rollback-Verantwortung geklaert.
+- [ ] Webversion als Vorschau betreiben; Push- und Kameraeinschraenkungen im Web nicht als Ersatz fuer die native Abnahme werten.
 
 ## Decks fuer die aktuelle ONE SHOT App (Stand 21.09.2026)
 
@@ -139,7 +191,9 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 - [ ] iOS-Geraetetest, Apple-Developer-/Store-Konfiguration und Release-Build nachholen.
 - [ ] Launch-Generalprobe mit festem Runbook: Testmodus aus, Payment-Gate zu, SMS/Push aktiv, Launchzeit/Zeitzone korrekt, Monitoring besetzt und Rollback-Verantwortung geklaert.
 
-## Empfohlene Reihenfolge (Stand 17.09.2026)
+## Historische Reihenfolge (Stand 17.09.2026)
+
+> Diese fruehere Planung ist durch die aktuelle To-do-Liste oben ersetzt.
 
 1. Geschuetzten Cloud-E2E-Testmodus und reproduzierbare Fixtures planen/implementieren (P0) — erledigt (18.09.2026).
 2. Vote/View-E2E durchfuehren und gefundene UI-/Refreshfehler beheben (P3) — erledigt (23.09.2026, Cloud-Lauf gruen).

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ArrowRight, ArrowUpRight, Camera, ChevronDown, Clock3, Eye, Globe2, Heart, ImagePlus, LogOut, Users } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import type { OneShotPhoto, OneShotState } from '../lib/oneShot';
+import type { OneShotBrandBroadcast, OneShotPhoto, OneShotState } from '../lib/oneShot';
 import { canJoinOneShot } from '../lib/oneShot';
 import { oneShotColors as colors } from '../theme';
 
@@ -28,6 +28,8 @@ function formatLaunchDate(value: string | null, language: string): string {
 
 type Props = {
   state: OneShotState | null;
+  brandBroadcast: OneShotBrandBroadcast | null;
+  brandMedia: React.ReactNode;
   photo: OneShotPhoto | null;
   image: React.ReactNode;
   loading: boolean;
@@ -53,6 +55,7 @@ export default function LiveMoment(props: Props) {
   const entry = state?.entry;
   const account = state?.account;
   const active = entry?.status === 'active';
+  const preparedBrandTurn = active && props.brandBroadcast?.entry_id === entry?.id;
   const waiting = entry?.status === 'waiting';
   const consumed = account?.kind === 'private' && account.consumed;
   const eligible = canJoinOneShot(account ?? null);
@@ -76,16 +79,18 @@ export default function LiveMoment(props: Props) {
       <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 60, now: Math.min(seconds, 60) }} style={styles.track}>
         <View style={[styles.progress, { width: `${Math.min(100, Math.max(0, seconds / 60 * 100))}%` }, seconds <= 10 && styles.urgentTrack]} />
       </View>
-      <View style={styles.captureActions}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('queue.takePhoto')} disabled={busy || !seconds}
-          onPress={props.onCamera} style={[styles.capture, (busy || !seconds) && styles.dim]}>
-          <Camera size={24} color="#FFFFFF" /><Text style={styles.actionText}>{t('queue.takePhoto')}</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('queue.upload')} disabled={busy || !seconds}
-          onPress={props.onUpload} style={[styles.capture, styles.secondary, (busy || !seconds) && styles.dim]}>
-          <ImagePlus size={24} color={colors.text} /><Text style={styles.secondaryText}>{t('queue.upload')}</Text>
-        </Pressable>
-      </View>
+      {preparedBrandTurn
+        ? <Text style={styles.muted}>{t('brandContent.preparedTurn')}</Text>
+        : <View style={styles.captureActions}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('queue.takePhoto')} disabled={busy || !seconds}
+            onPress={props.onCamera} style={[styles.capture, (busy || !seconds) && styles.dim]}>
+            <Camera size={24} color="#FFFFFF" /><Text style={styles.actionText}>{t('queue.takePhoto')}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('queue.upload')} disabled={busy || !seconds}
+            onPress={props.onUpload} style={[styles.capture, styles.secondary, (busy || !seconds) && styles.dim]}>
+            <ImagePlus size={24} color={colors.text} /><Text style={styles.secondaryText}>{t('queue.upload')}</Text>
+          </Pressable>
+        </View>}
     </> : waiting ? <>
       <View style={styles.timerRow}><View style={styles.flex}>
         <Text style={styles.queueTitle}>{entry.position === 1 ? t('queue.nextTitle') : t('queue.comingTitle')}</Text>
@@ -133,7 +138,7 @@ export default function LiveMoment(props: Props) {
       <View style={styles.inline}><View style={styles.liveDot} /><Text style={styles.eyebrow}>{t('live.latestMoment')}</Text></View>
       <View style={styles.inline}><Globe2 size={14} color={colors.textMuted} /><Text style={styles.small}>{t('live.worldwide')}</Text></View>
     </View>
-    {photo ? <View>
+    {props.brandBroadcast ? props.brandMedia : photo ? <View>
       <Pressable accessibilityRole="button" accessibilityLabel={t('live.openLatest')} disabled={busy} onPress={props.onOpen}>
         {props.image}
       </Pressable>

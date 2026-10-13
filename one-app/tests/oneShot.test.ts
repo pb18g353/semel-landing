@@ -60,6 +60,7 @@ vi.mock('../src/lib/supabase', () => ({
 vi.mock('expo-image-manipulator', () => ({
   manipulateAsync: mocks.manipulateAsync, SaveFormat: { JPEG: 'jpeg' },
 }));
+vi.mock('expo-file-system', () => ({ File: class {} }));
 vi.mock('../src/lib/notifications', () => ({
   registerForPushNotifications: mocks.registerForPushNotifications,
 }));
@@ -74,9 +75,11 @@ vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' 
 vi.mock('expo-image-picker', () => ({}));
 vi.mock('expo-camera', () => ({ Camera: { requestCameraPermissionsAsync: vi.fn() }, CameraView: 'CameraView' }));
 vi.mock('expo-status-bar', () => ({ StatusBar: 'StatusBar' }));
+vi.mock('expo-video', () => ({ VideoView: 'VideoView', useVideoPlayer: () => ({ loop: false, muted: true, play: () => {}, pause: () => {} }) }));
 vi.mock('lucide-react-native', () => Object.fromEntries([
   'Globe2', 'Grid2X2', 'Trophy', 'UserRound', 'ArrowUpDown', 'Eye', 'EyeOff', 'Circle', 'X', 'ArrowRight', 'ArrowUpRight',
-  'Camera', 'ChevronDown', 'Clock3', 'Eye', 'Heart', 'ImagePlus', 'LogOut', 'Users',
+  'Camera', 'ChevronDown', 'Clock3', 'Eye', 'Heart', 'ImagePlus', 'LogOut', 'Users', 'Check', 'RefreshCw', 'Trash2', 'Video',
+  'Pause', 'Play', 'Volume2', 'VolumeX',
 ].map((name) => [name, name])));
 import OneShotScreen from '../src/screens/OneShotScreen';
 import en from '../src/i18n/en';
@@ -89,6 +92,7 @@ import {
   getOneShotHistory, getOneShotMarket, getOneShotMarketPricing, getOneShotPhotoUrl, getOneShotState, getOneShotLatestPhoto, getTimedOneShotState, getOneShotPhoto,
   joinOneShot, leaveOneShot, listOneShotPosition, OneShotEntry, OneShotPhoto, publishOneShot,
   remainingSeconds, reportOneShotPhoto, restoreOneShotSession, sendOneShotOtp, signInOneShotBusiness,
+  validateOneShotBrandVideo,
   signOutOneShot, unblockOneShotUser, uploadAndPublishOneShot, verifyOneShotOtp,
 } from '../src/lib/oneShot';
 
@@ -136,6 +140,23 @@ describe('global one-shot mobile service', () => {
     expect(canJoinOneShot({ user_id: 'u', kind: 'business', eligible: true, consumed: true, sold: true, bought: true })).toBe(true);
     expect(canJoinOneShot({ user_id: 'u', kind: 'business', eligible: false, consumed: false, sold: false, bought: false })).toBe(false);
     expect(canJoinOneShot(null)).toBe(false);
+  });
+
+  it('enforces Brand video duration, size, and MP4 format limits', () => {
+    expect(() => validateOneShotBrandVideo(50 * 1024 * 1024, 30_000, 'video/mp4')).not.toThrow();
+    expect(() => validateOneShotBrandVideo(50 * 1024 * 1024 + 1, 30_000, 'video/mp4'))
+      .toThrow(en.errors.brandMediaTooLarge);
+    expect(() => validateOneShotBrandVideo(1, 30_001, 'video/mp4')).toThrow(en.errors.brandVideoTooLong);
+    expect(() => validateOneShotBrandVideo(1, 30_000, 'video/quicktime')).toThrow(en.errors.brandVideoFormat);
+  });
+
+  it('requires Storage to confirm deletion of a retired Brand asset', async () => {
+    const path = 'brand/owner/asset.jpg';
+    mocks.remove.mockResolvedValueOnce({ data: [{ name: path }], error: null });
+    const { deleteRetiredOneShotBrandAssetMedia } = await import('../src/lib/oneShot');
+    await expect(deleteRetiredOneShotBrandAssetMedia(path)).resolves.toBeUndefined();
+    mocks.remove.mockResolvedValueOnce({ data: [], error: null });
+    await expect(deleteRetiredOneShotBrandAssetMedia(path)).rejects.toThrow(en.errors.brandDeleteUnconfirmed);
   });
 
   it('times out stalled startup and RPC requests without inventing a successful outcome', async () => {
@@ -528,6 +549,14 @@ describe('global one-shot mobile service', () => {
       { contentType: 'image/jpeg', upsert: false });
     expect(mocks.rpc).toHaveBeenCalledWith('publish_one_shot', { p_entry_id: 'entry-1' });
     expect(mocks.remove).not.toHaveBeenCalled();
+  });
+
+  it('routes live photos from Brand ad slots to the non-gallery broadcast RPC', async () => {
+    mocks.rpc.mockResolvedValue({ data: 'broadcast-uuid', error: null });
+    expect(await uploadAndPublishOneShot('file://photo', 'user-1', { ...activeEntry, is_ad: true }))
+      .toBe('broadcast-uuid');
+    expect(mocks.rpc).toHaveBeenCalledWith('publish_one_shot_brand_live_photo', { p_entry_id: 'entry-1' });
+    expect(mocks.rpc).not.toHaveBeenCalledWith('publish_one_shot', { p_entry_id: 'entry-1' });
   });
 
   it('does not upload or publish if image conversion fails', async () => {

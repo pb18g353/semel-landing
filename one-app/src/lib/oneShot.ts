@@ -1,4 +1,5 @@
 import * as ImageManipulator from 'expo-image-manipulator';
+import { File } from 'expo-file-system';
 import { decode } from 'base64-arraybuffer';
 import i18n from '../i18n';
 import { supabase } from './supabase';
@@ -97,6 +98,29 @@ export type OneShotAdListing = {
   created_at: string;
 };
 
+export type OneShotBrandAssetAssignment = { entry_id: string; status: string };
+export type OneShotBrandAsset = {
+  id: string;
+  media_type: 'photo' | 'video';
+  storage_path: string;
+  declared_size_bytes: number;
+  declared_duration_ms: number | null;
+  status: 'uploading' | 'pending_review' | 'ready' | 'rejected' | 'retired';
+  created_at: string;
+  review_note: string | null;
+  assignments: OneShotBrandAssetAssignment[];
+};
+export type OneShotBrandBroadcast = {
+  id: string;
+  entry_id: string;
+  media_type: 'photo' | 'video';
+  storage_path: string;
+  started_at: string;
+  visible_until: string;
+};
+export const ONE_SHOT_BRAND_VIDEO_MAX_BYTES = 50 * 1024 * 1024;
+export const ONE_SHOT_BRAND_VIDEO_MAX_DURATION_MS = 30_000;
+
 export type OneShotMarketPricing = {
   currency: string;
   fee_percent: number;
@@ -105,6 +129,16 @@ export type OneShotMarketPricing = {
 
 export function canJoinOneShot(account: OneShotAccount | null): boolean {
   return !!account?.eligible && (account.kind === 'business' || !account.consumed);
+}
+
+export function validateOneShotBrandVideo(size: number, durationMs: number, mimeType: string): void {
+  if (!Number.isSafeInteger(size) || size < 1 || size > ONE_SHOT_BRAND_VIDEO_MAX_BYTES) {
+    throw new Error(i18n.t('errors.brandMediaTooLarge'));
+  }
+  if (!Number.isFinite(durationMs) || durationMs < 1 || durationMs > ONE_SHOT_BRAND_VIDEO_MAX_DURATION_MS) {
+    throw new Error(i18n.t('errors.brandVideoTooLong'));
+  }
+  if (mimeType.toLowerCase() !== 'video/mp4') throw new Error(i18n.t('errors.brandVideoFormat'));
 }
 
 async function withNetworkDeadline<T>(request: PromiseLike<T>, timeoutMs = 15_000): Promise<T> {
@@ -219,6 +253,68 @@ export const getOneShotAdMarket = () => rpc<OneShotAdListing[]>('one_shot_ad_mar
 export const buyOneShotAdSlot = (listingId: string) =>
   rpc<OneShotTradeResult>('buy_one_shot_ad_slot', { p_listing_id: listingId });
 export const getOneShotAdBuyingEnabled = () => rpc<boolean>('one_shot_ad_buying_enabled');
+export const getOneShotBrandAssets = () => rpc<OneShotBrandAsset[]>('one_shot_my_brand_assets');
+export const getOneShotCurrentBrandBroadcast = () => rpc<OneShotBrandBroadcast | null>('one_shot_current_brand_broadcast');
+export const assignOneShotBrandAsset = (entryId: string, assetId: string | null) =>
+  rpc<void>('assign_one_shot_brand_asset', { p_entry_id: entryId, p_asset_id: assetId });
+export const submitOneShotBrandAsset = (assetId: string) =>
+  rpc<void>('submit_one_shot_brand_asset', { p_asset_id: assetId });
+export const retireOneShotBrandAsset = async (assetId: string): Promise<void> => {
+  const path = await rpc<string>('retire_one_shot_brand_asset', { p_asset_id: assetId });
+  await deleteRetiredOneShotBrandAssetMedia(path);
+};
+export const deleteRetiredOneShotBrandAssetMedia = async (path: string): Promise<void> => {
+  const { data, error } = await withNetworkDeadline(supabase.storage.from('one-shot-brand-media').remove([path]));
+  if (error) throw error;
+  const fileName = path.split('/').at(-1);
+  if (!fileName || !data?.some((file) => file.name === path || file.name === fileName || file.name.endsWith(`/${fileName}`))) {
+    throw new Error(i18n.t('errors.brandDeleteUnconfirmed'));
+  }
+};
+
+export async function uploadOneShotBrandAsset(
+  uri: string, mediaType: 'photo' | 'video', durationMs: number | null, pickerMimeType: string | null,
+  existingAsset?: Pick<OneShotBrandAsset, 'id' | 'storage_path'>,
+): Promise<void> {
+  let body: ArrayBuffer | Blob;
+  let contentType: string;
+  let size: number;
+  if (mediaType === 'photo') {
+    const image = await ImageManipulator.manipulateAsync(
+      uri, [{ resize: { width: 1080 } }],
+      { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+    );
+    if (!image.base64) throw new Error(i18n.t('errors.prepareFailed'));
+    body = decode(image.base64);
+    size = body.byteLength;
+    contentType = 'image/jpeg';
+  } else {
+    if (!pickerMimeType || pickerMimeType.toLowerCase() !== 'video/mp4') {
+      throw new Error(i18n.t('errors.brandVideoFormat'));
+    }
+    const file = new File(uri);
+    if (!file.exists) throw new Error(i18n.t('errors.brandUploadFailed'));
+    body = file;
+    size = file.size;
+    contentType = pickerMimeType.toLowerCase();
+    validateOneShotBrandVideo(size, durationMs ?? 0, contentType);
+  }
+
+  if (size < 1 || size > ONE_SHOT_BRAND_VIDEO_MAX_BYTES) throw new Error(i18n.t('errors.brandMediaTooLarge'));
+  const duration = mediaType === 'video' ? durationMs : null;
+  const created = existingAsset ?? await rpc<{ id: string; storage_path: string }>('create_one_shot_brand_asset', {
+    p_media_type: mediaType, p_declared_size_bytes: size, p_declared_duration_ms: duration,
+  });
+  const { error } = await withNetworkDeadline(supabase.storage.from('one-shot-brand-media').upload(
+    created.storage_path, body, { contentType, upsert: false },
+  ));
+  if (error) {
+    // Reconcile a previous upload whose response was lost before retrying the immutable object write.
+    await submitOneShotBrandAsset(created.id);
+    return;
+  }
+  await submitOneShotBrandAsset(created.id);
+}
 
 export function reportOneShotPhoto(photoId: string, reason: OneShotReportReason, details?: string) {
   if (!ONE_SHOT_REPORT_REASONS.includes(reason)) throw new Error('Unsupported report reason');
@@ -278,6 +374,9 @@ export function remainingSeconds(until: string | null, now = Date.now(), serverO
 export function publishOneShot(entryId: string): Promise<string> {
   return rpc<string>('publish_one_shot', { p_entry_id: entryId });
 }
+export function publishOneShotBrandLivePhoto(entryId: string): Promise<string> {
+  return rpc<string>('publish_one_shot_brand_live_photo', { p_entry_id: entryId });
+}
 
 export class OneShotUploadError extends Error {
   constructor(message: string, public readonly stage: 'prepare' | 'upload' | 'blocked' | 'publish') {
@@ -333,7 +432,7 @@ export async function uploadAndPublishOneShot(
     if (scan.verdict === 'blocked') throw new OneShotUploadError(i18n.t('errors.photoBlocked'), 'blocked');
   }
   try {
-    return await publishOneShot(entry.id);
+    return await (entry.is_ad ? publishOneShotBrandLivePhoto(entry.id) : publishOneShot(entry.id));
   } catch (error) {
     throw new OneShotUploadError(oneShotErrorMessage(error), 'publish');
   }

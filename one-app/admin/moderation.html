@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="no-referrer" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://esm.sh; connect-src https://evtqswcjkpleoianiztd.supabase.co https://esm.sh; img-src https://evtqswcjkpleoianiztd.supabase.co; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://esm.sh; connect-src https://evtqswcjkpleoianiztd.supabase.co https://esm.sh; img-src https://evtqswcjkpleoianiztd.supabase.co; media-src https://evtqswcjkpleoianiztd.supabase.co; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'" />
     <title>ONE SHOT · Moderation</title>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
     <style>
@@ -20,6 +20,7 @@
       .card.minor { outline: 3px solid var(--danger); }
       .card.compact { grid-template-columns: minmax(0, 1fr); }
       .photo { width: 260px; aspect-ratio: 1; object-fit: contain; border-radius: 8px; background: #fff; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; text-align: center; }
+      .video-preview { width: 260px; aspect-ratio: 9 / 16; object-fit: contain; border-radius: 8px; background: #111; border: 1px solid var(--border); }
       .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
       .badge { padding: 3px 8px; border-radius: 999px; background: #fff; border: 1px solid var(--border); font-size: 12px; font-weight: 600; }
       .badge.danger { background: #fee4e2; border-color: #fecdca; color: var(--danger); }
@@ -71,6 +72,8 @@
         <p class="meta">Illegale Inhalte (insbesondere Missbrauchsdarstellungen von Kindern) nicht löschen: entfernen, Autor sperren und den Fall an die zuständige Behörde melden. Bilder bleiben als Beweismittel gespeichert.</p>
         <h2>Fotos zur Prüfung <span id="photoCount" class="badge"></span></h2>
         <div id="photos"></div>
+        <h2>Brand-Medien zur Prüfung <span id="brandCount" class="badge"></span></h2>
+        <div id="brandAssets"></div>
         <h2>Vom automatischen Scan blockierte Uploads <span id="blockedCount" class="badge"></span></h2>
         <div id="blocked"></div>
         <h2>Einsprüche gegen Sperren <span id="appealCount" class="badge"></span></h2>
@@ -162,6 +165,12 @@
           renderList('#blocked', '#blockedCount', queue.blocked_uploads, renderBlocked, 'Keine blockierten Uploads.');
           renderList('#appeals', '#appealCount', queue.suspension_appeals, renderSuspensionAppeal, 'Keine offenen Einsprüche.');
           renderList('#suspensions', '#suspensionCount', queue.active_suspensions, renderSuspension, 'Keine aktiven Sperren.');
+          try {
+            const brandAssets = await rpc('one_shot_brand_moderation_queue');
+            renderList('#brandAssets', '#brandCount', brandAssets, renderBrandAsset, 'Keine Brand-Medien zur Prüfung.');
+          } catch {
+            renderList('#brandAssets', '#brandCount', [], renderBrandAsset, 'Brand-Prüfung ist nach dem Backend-Update verfügbar.');
+          }
         } catch (error) { showNotice(error.message); }
       }
 
@@ -188,6 +197,46 @@
         const payload = await response.json();
         if (!response.ok || !payload.signedUrl) throw new Error(payload.error ?? 'Bild nicht verfügbar');
         return payload.signedUrl;
+      }
+
+      function brandMediaFrame(item, onVideoMetadata = () => {}) {
+        const frame = el('div', { class: 'photo' }, 'Medium wird geladen …');
+        void loadImage(item.storage_path).then((url) => {
+          if (item.media_type === 'video') {
+            const video = el('video', { class: 'video-preview', controls: true, playsinline: true, preload: 'metadata' });
+            video.addEventListener('loadedmetadata', () => onVideoMetadata(video.duration, video.videoWidth, video.videoHeight));
+            video.src = url;
+            frame.replaceChildren(video);
+          } else {
+            frame.replaceChildren(el('img', { class: 'photo', src: url, alt: 'Brand-Foto zur Prüfung' }));
+          }
+        }).catch(() => { frame.textContent = 'Medium nicht verfügbar'; });
+        return frame;
+      }
+
+      function renderBrandAsset(item) {
+        const note = el('input', { class: 'note', maxlength: '1000', placeholder: 'Prüfnotiz', 'aria-label': 'Prüfnotiz' });
+        const duration = el('p', { class: 'meta' }, 'Videolänge wird geprüft …');
+        const approve = el('button', { class: 'btn primary', disabled: item.media_type === 'video', onclick: () => void review('ready') }, 'Freigeben');
+        const review = (decision) => act(() => rpc('review_one_shot_brand_asset', {
+          p_asset_id: item.id, p_decision: decision, p_note: note.value || null,
+        }), decision === 'ready' ? 'Brand-Medium freigegeben.' : 'Brand-Medium abgelehnt.');
+        if (item.media_type === 'photo') approve.disabled = false;
+        return el('article', { class: 'card' },
+          brandMediaFrame(item, (actualSeconds, width, height) => {
+            const validDuration = Number.isFinite(actualSeconds) && actualSeconds > 0 && actualSeconds <= 30;
+            const validDimensions = width > 0 && height > 0 && Math.max(width, height) <= 1920;
+            approve.disabled = !validDuration || !validDimensions;
+            duration.textContent = `Videolänge: ${Number.isFinite(actualSeconds) ? actualSeconds.toFixed(1) : 'unbekannt'} s · ${width} × ${height}${!validDuration ? ' · über 30 Sekunden oder ungültig' : !validDimensions ? ' · über 1080p' : ''}`;
+          }),
+          el('div', {},
+            el('div', { class: 'badges' }, badge(item.media_type === 'video' ? 'Kurzvideo' : 'Foto'), badge('Brand', 'accent')),
+            el('p', { class: 'meta' }, `Konto: ${item.owner_email ?? 'unbekannt'}`),
+            el('p', { class: 'meta' }, `Eingereicht ${formatDate(item.submitted_at)} · ${Math.ceil(item.declared_size_bytes / 1024 / 1024)} MiB${item.declared_duration_ms ? ` · ${Math.ceil(item.declared_duration_ms / 1000)} s` : ''}`),
+            item.media_type === 'video' && duration,
+            el('div', { class: 'actions' }, note,
+              approve,
+              el('button', { class: 'btn danger', onclick: () => void review('rejected') }, 'Ablehnen'))));
       }
 
       function suspendControls(entryId, reason) {

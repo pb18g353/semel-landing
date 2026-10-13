@@ -5,6 +5,7 @@ module.exports = () => {
 
   return {
     ...expo,
+    plugins: [...(expo.plugins ?? []), 'expo-video'],
     android: {
       ...expo.android,
       config: googleMapsApiKey

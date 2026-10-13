@@ -23,25 +23,27 @@ Diese Doku listet **alle externen Services, Abhängigkeiten und Umgebungsvariabl
 - **Token-Speicher:** `expo-secure-store` (mobil) bzw. `sessionStorage` (Web-Fallback).
 
 ### 1.2 Postgres (Datenbank)
-- **Migrations:** 34 Dateien unter `one-app/supabase/migrations/`.
-- **Aktuellste Migration:** `20260918120000_one_shot_test_trade.sql`.
-- **Kern-Objekte:** `one_shot_entries` (Queue), `one_shot_photos`, `one_shot_listings` (Market), `one_shot_private.phone_claims`, Top-10-Schutz, Launch-Gate, Test-Trade-Guardrails.
+- **Migrations:** 36 Dateien unter `one-app/supabase/migrations/`.
+- **Aktuellste Migration:** `20261013010000_one_shot_brand_retired_media_delete.sql` (beide Brand-Migrationen am 13.10.2026 auf dem Dev-Projekt deployed; Cloud-E2E bestanden).
+- **Kern-Objekte:** `one_shot_entries` (Queue), `one_shot_photos`, `one_shot_brand_assets`/`one_shot_brand_broadcasts`, `one_shot_listings` (Market), `one_shot_private.phone_claims`, Top-10-Schutz, Launch-Gate, Test-Trade-Guardrails.
 - **Zeitbasis:** Alle Fristen (60 s, 24 h Sichtbarkeit, Launch) laufen über **gesperrte Serverzeit** (`clock_timestamp()`), nie über die Client-Uhr.
 - **Zugriffsschutz:** Legacy-Storage-Writes blockiert, private Tabellen von öffentlichen Daten getrennt, `one_shot_private`-Funktionen für Anon/Authenticated revoked.
 
-### 1.3 Storage (Fotos)
+### 1.3 Storage (Fotos und Brand-Medien)
 - **Bucket:** `one-shot-photos` (**privat**).
-- **Format:** JPEG, **max. 10 MiB**.
+- **Format:** JPEG, **max. 10 MiB** fuer Nutzerfotos.
 - **Pfad-Schema:** `ACCOUNT_UUID/ENTRY_UUID.jpg`.
 - **Zugriff:** Nur über **signierte URLs** (zeitlich begrenzt). Legacy-Write-Policies wurden entfernt.
+- **Brand-Bucket:** `one-shot-brand-media` (**privat**), JPEG/MP4, **max. 50 MiB**.
+- **Brand-Pfad:** `brand/ACCOUNT_UUID/ASSET_UUID.jpg|mp4`; Upload nur fuer freigegebene Firmen, Auslieferung nur fuer Moderatorpruefung oder aktiven Broadcast. Live-Foto-Fallback bleibt im Nutzerfoto-Bucket, wird aber nur als zeitlich begrenzter Broadcast signiert.
 
 ### 1.4 Edge Functions
 | Funktion | Zweck | Status |
 | --- | --- | --- |
-| `one-shot-image` | Foto-Upload/Verarbeitung (Manipulation, Integrität) | **aktiv** |
+| `one-shot-image` | Zeitlich begrenzte Signierung von Nutzerfotos und aktiven Brand-Fotos/-Videos | **aktiv; Brand-Migration deployed** |
 | `one-shot-scan` | Automatischer Sicherheits-Scan vor der Veröffentlichung (Sightengine), fail-open → Prüfliste | **neu (28.09.2026)** |
 | `database-contracts` | Read-only Prüfungen der DB-Verträge (12 Checks) | **aktiv** |
-| `one-shot-e2e` | End-to-End-Testlauf (opt-in, read-only) | **aktiv** |
+| `one-shot-e2e` | Mutierender Cloud-E2E-Test (Operator-JWT, Secret, Dev-Ref und Zeitfenster; Cleanup-Proof) | **aktiv, fail-closed** |
 | `push-outbox-dispatch` | Versand der Push-Nachrichten (Outbox) | aktiv (Legacy-Teile) |
 | `revenuecat-webhook` | RevenueCat-Webhook | **Legacy** (Zahlungen deaktiviert) |
 | `sponsor-pilot-admin` | Sponsor-Backoffice | **Legacy** (altes regionales Konzept) |
@@ -77,6 +79,8 @@ Diese Doku listet **alle externen Services, Abhängigkeiten und Umgebungsvariabl
 - **Sightengine** (Frankreich/EU) — automatischer Bild-Scan vor der Veröffentlichung. Modelle: `nudity-2.1`, `violence`, `gore-2.0`, `offensive-2.0`, `self-harm`, `face-age`. Nur das Bild wird übermittelt, keine Nutzer-IDs. Auftragsverarbeitungsvertrag (DPA) mit Sightengine abschliessen, bevor echte Nutzerfotos gescannt werden.
 - **Ausfallverhalten:** fail-open — ohne Scan-Ergebnis wird veröffentlicht und das Foto landet in der Prüfliste (`needs_review`).
 - **Moderations-Oberfläche:** `admin/moderation.html` (lokal: `npm run admin` → `http://localhost:5500/moderation.html`). Zugang nur für Konten in `public.one_shot_moderators`.
+- **Brand-Medien:** manuelle Freigabe/Audit vor `ready`; automatische Video-Prüfung und Android-Transkodierung sind noch nicht eingerichtet.
+- **Brand-Medien:** Vorbereitete Brand-Fotos/-Videos werden vor `ready` manuell freigegeben und protokolliert. Es gibt noch keinen automatischen Video-Scan oder Android-Transcoder; Android-Codec/Resolution muss vor Launch praktisch validiert werden.
 
 ---
 
@@ -98,6 +102,8 @@ Diese Doku listet **alle externen Services, Abhängigkeiten und Umgebungsvariabl
 ### 4.4 Kamera & Bild
 - **`expo-image-picker`** — Foto aufnehmen / aus Bibliothek wählen.
 - **`expo-image-manipulator`** — Aufbereitung vor dem Upload.
+- **`expo-video`** — Brand-Short-Playback mit stummem Start und Nutzersteuerung für Ton.
+- **`expo-video`** — Brand-Short-Playback mit stummem Start und Nutzersteuerung fuer Ton.
 
 ### 4.5 UI & Typografie
 - **`lucide-react-native`** — Icons.

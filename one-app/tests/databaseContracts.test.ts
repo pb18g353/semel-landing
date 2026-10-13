@@ -16,7 +16,9 @@ describe('global database/mobile contracts', () => {
     + readFileSync('supabase/migrations/20260918120000_one_shot_test_trade.sql', 'utf8')
     + readFileSync('supabase/migrations/20260922000000_one_shot_ad_slots.sql', 'utf8')
     + readFileSync('supabase/migrations/20260922120000_one_shot_market_pricing.sql', 'utf8')
-    + readFileSync('supabase/migrations/20260928000000_one_shot_moderation.sql', 'utf8');
+    + readFileSync('supabase/migrations/20260928000000_one_shot_moderation.sql', 'utf8')
+    + readFileSync('supabase/migrations/20261013000000_one_shot_brand_content.sql', 'utf8')
+    + readFileSync('supabase/migrations/20261013010000_one_shot_brand_retired_media_delete.sql', 'utf8');
   const service = readFileSync('src/lib/oneShot.ts', 'utf8');
 
   it('hides reported photos, enforces suspensions and keeps moderation server-side', () => {
@@ -124,6 +126,30 @@ describe('global database/mobile contracts', () => {
     expect(migration).toContain("'redeem_purchase', 'advance_queue_internal'");
     const app = readFileSync('App.tsx', 'utf8');
     expect(app).not.toMatch(/RegionProvider|ShopScreen|signInAnonymously/);
+  });
+
+  it('keeps reusable Brand media private and publishes only approved assets on ad-slot activation', () => {
+    const brand = readFileSync('supabase/migrations/20261013000000_one_shot_brand_content.sql', 'utf8');
+    expect(brand).toContain("values ('one-shot-brand-media', 'one-shot-brand-media', false, 52428800");
+    expect(brand).toContain("status in ('uploading', 'pending_review', 'ready', 'rejected', 'retired')");
+    expect(brand).toContain("declared_duration_ms > 30000");
+    expect(brand).toContain("asset.status = 'ready' and new.is_ad");
+    expect(brand).toContain('on conflict (entry_id) do nothing');
+    expect(brand).toContain('visible_until');
+    expect(brand).toContain('publish_one_shot_brand_live_photo(p_entry_id uuid)');
+    expect(brand).toContain("values (entry.id, null, actor_id, 'photo', 'one-shot-photos', expected_path");
+    expect(brand).toContain('public.one_shot_brand_broadcasts broadcast');
+    expect(brand).toContain("entry.status in ('waiting', 'offered', 'active')");
+    expect(brand).toContain('public.one_shot_moderators where user_id = reviewer_id');
+    expect(brand).toContain('public.one_shot_brand_asset_reviews(asset_id, moderator_id, decision, note)');
+    for (const helper of ['e2e_activate_brand_slot', 'e2e_mark_brand_slot', 'e2e_finish_brand_slot']) {
+      const body = brand.split(`create function public.${helper}`)[1].split('$$;')[0];
+      expect(body).toContain('one_shot_private.e2e_active()');
+    }
+    expect(brand).toContain('public.one_shot_brand_upload_allowed(name)');
+    expect(brand).toContain('public.one_shot_brand_delete_allowed(name)');
+    expect(migration).toContain('Brand owners can select retired media for deletion');
+    expect(brand).toContain('revoke all on table public.one_shot_brand_assets');
   });
 });
 

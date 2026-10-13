@@ -1,5 +1,6 @@
 type Config = { url: string; anonKey: string; serviceKey: string };
-const pathPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/;
+const photoPathPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/;
+const brandMediaPathPattern = /^brand\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|mp4)$/;
 const headers = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
@@ -18,9 +19,11 @@ export function createImageHandler(config: Config, requestFetch: typeof fetch = 
       const text = await request.text();
       if (text.length > 256) return response(400, { error: 'Invalid image request' });
       const input = JSON.parse(text);
-      if (!input || Object.keys(input).length !== 1 || typeof input.path !== 'string' || !pathPattern.test(input.path)) {
+      if (!input || Object.keys(input).length !== 1 || typeof input.path !== 'string'
+        || (!photoPathPattern.test(input.path) && !brandMediaPathPattern.test(input.path))) {
         return response(400, { error: 'Invalid image request' });
       }
+      const isBrandMedia = brandMediaPathPattern.test(input.path);
       let userId: string | null = null;
       const authorization = request.headers.get('authorization');
       if (authorization && authorization !== ['Bearer', config.anonKey].join(' ')) {
@@ -38,25 +41,29 @@ export function createImageHandler(config: Config, requestFetch: typeof fetch = 
         apikey: config.serviceKey, Authorization: ['Bearer', config.serviceKey].join(' '), 'Content-Type': 'application/json',
       };
       const started = Date.now();
-      const lookup = await requestFetch(`${config.url}/rest/v1/rpc/resolve_one_shot_image`, {
+      const bucket = isBrandMedia ? 'one-shot-brand-media' : 'one-shot-photos';
+      const resolver = isBrandMedia ? 'resolve_one_shot_brand_media' : 'resolve_one_shot_image';
+      const lookup = await requestFetch(`${config.url}/rest/v1/rpc/${resolver}`, {
         method: 'POST', headers: serviceHeaders, body: JSON.stringify({ p_path: input.path, p_user_id: userId }),
         signal: AbortSignal.timeout(10_000),
       });
       if (!lookup.ok) return response(503, { error: 'Image service unavailable' });
       const permission = await lookup.json();
-      if (!permission || permission.path !== input.path) return response(404, { error: 'Photo unavailable' });
+      if (!permission || permission.path !== input.path || (permission.bucket && permission.bucket !== bucket)) {
+        return response(404, { error: 'Media unavailable' });
+      }
       const serverNow = Date.parse(permission.server_now);
       const cutoff = Date.parse(permission.expires_at);
       // Subtract the entire lookup round trip and a second for Storage rounding.
       const expiresIn = Math.min(60, Math.floor((cutoff - serverNow - (Date.now() - started)) / 1000) - 1);
       if (!Number.isFinite(expiresIn) || expiresIn < 1) return response(404, { error: 'Photo unavailable' });
-      const signed = await requestFetch(`${config.url}/storage/v1/object/sign/one-shot-photos/${permission.path}`, {
+      const signed = await requestFetch(`${config.url}/storage/v1/object/sign/${bucket}/${permission.path}`, {
         method: 'POST', headers: serviceHeaders, body: JSON.stringify({ expiresIn }),
         signal: AbortSignal.timeout(10_000),
       });
       if (!signed.ok) return response(503, { error: 'Image service unavailable' });
       const result = await signed.json();
-      const expectedPath = `/object/sign/one-shot-photos/${permission.path}`;
+      const expectedPath = `/object/sign/${bucket}/${permission.path}`;
       const signedUrl = new URL(`${config.url}/storage/v1${result.signedURL}`);
       if (signedUrl.pathname !== `/storage/v1${expectedPath}`) throw new Error('Unexpected signing response');
       const token = signedUrl.searchParams.get('token')?.split('.')[1];

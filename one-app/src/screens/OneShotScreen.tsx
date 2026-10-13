@@ -9,13 +9,16 @@ import * as ImagePicker from 'expo-image-picker';
 import { Circle, Eye, EyeOff, Globe2, Grid2X2, Trophy, UserRound, ArrowUpDown, X } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import LiveMoment from '../components/LiveMoment';
+import BrandContentPanel from '../components/BrandContentPanel';
+import BrandMomentMedia from '../components/BrandMomentMedia';
 import { StatusBar } from 'expo-status-bar';
 import { SUPPORTED_LANGUAGES, changeLanguage, type AppLanguage } from '../i18n';
 import {
   appealOneShotPhoto, appealOneShotSuspension, blockOneShotAuthor, buyOneShotAdSlot, buyOneShotPosition, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotAdBuyingEnabled, getOneShotAdMarket, getOneShotBlocks, getOneShotGallery,
   getOneShotHistory, getOneShotMarket, getOneShotMarketPricing, getOneShotPhotoUrl, getOneShotTestTradeEnabled, getTimedOneShotState, getOneShotLatestPhoto, getOneShotPhoto,
+  getOneShotCurrentBrandBroadcast,
   joinOneShot, leaveOneShot, listOneShotPosition, normalizeOneShotPhone, ONE_SHOT_REPORT_REASONS, oneShotErrorMessage,
-  OneShotAdListing, OneShotBlock, OneShotListing, OneShotMarketPricing, OneShotPhoto, OneShotReportReason, OneShotState, OneShotUploadError, publishOneShot,
+  OneShotAdListing, OneShotBlock, OneShotBrandBroadcast, OneShotListing, OneShotMarketPricing, OneShotPhoto, OneShotReportReason, OneShotState, OneShotUploadError, publishOneShot, publishOneShotBrandLivePhoto,
   remainingSeconds, reportOneShotPhoto, sendOneShotOtp, signInOneShotBusiness, signOutOneShot, unblockOneShotUser,
   uploadAndPublishOneShot, verifyOneShotOtp,
 } from '../lib/oneShot';
@@ -145,6 +148,7 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
   const [state, setState] = useState<OneShotState | null>(null);
   const [photos, setPhotos] = useState<OneShotPhoto[]>([]);
   const [latestPhoto, setLatestPhoto] = useState<OneShotPhoto | null>(null);
+  const [brandBroadcast, setBrandBroadcast] = useState<OneShotBrandBroadcast | null>(null);
   const [latestError, setLatestError] = useState<string | null>(null);
   const [listings, setListings] = useState<OneShotListing[]>([]);
   const [pricing, setPricing] = useState<OneShotMarketPricing | null>(null);
@@ -206,7 +210,8 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
     // subsequent queue clock updates or discovery of a new publication.
     if (stateInFlight.current !== current) {
       stateInFlight.current = current;
-      work.push(getTimedOneShotState().then((result) => {
+      const stateRequest = getTimedOneShotState();
+      work.push(stateRequest.then((result) => {
         if (current !== request.current) return;
         setState(result.state);
         setOffset(result.offset);
@@ -218,6 +223,11 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
         setStateError(oneShotErrorMessage(failure));
       }).finally(() => {
         if (stateInFlight.current === current) stateInFlight.current = null;
+      }));
+      work.push(stateRequest.catch(() => null).then(() => getOneShotCurrentBrandBroadcast()).then((broadcast) => {
+        if (current === request.current) setBrandBroadcast(broadcast);
+      }, () => {
+        if (current === request.current) setBrandBroadcast(null);
       }));
     }
     if (latestInFlight.current !== current) {
@@ -403,7 +413,7 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
     try {
       await uploadAndPublishOneShot(result.assets[0].uri, userId, active, offset);
       setPendingEntry(null);
-      setNotice(t('queue.publishedNotice'));
+      setNotice(t(active.is_ad ? 'brandContent.livePublished' : 'queue.publishedNotice'));
     } catch (failure) {
       // A blocked upload ended the turn; retrying publication cannot succeed.
       if (failure instanceof OneShotUploadError && failure.stage !== 'prepare' && failure.stage !== 'blocked') {
@@ -427,7 +437,7 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
         setCameraOpen(false);
         await uploadAndPublishOneShot(picture.uri, userId, active, offset);
         setPendingEntry(null);
-        setNotice(t('queue.publishedNotice'));
+        setNotice(t(active.is_ad ? 'brandContent.livePublished' : 'queue.publishedNotice'));
       } catch (failure) {
         setCameraOpen(false);
         if (failure instanceof OneShotUploadError && failure.stage !== 'prepare' && failure.stage !== 'blocked') {
@@ -523,8 +533,10 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
         </View>}
 
         {tab === 'Queue' && <>
-          <LiveMoment state={state} photo={latestPhoto && !isExpired(latestPhoto) ? latestPhoto : null}
-            image={latestPhoto ? <PhotoImage path={latestPhoto.storage_path} /> : null}
+          <LiveMoment state={state} brandBroadcast={brandBroadcast}
+            brandMedia={brandBroadcast ? <BrandMomentMedia key={brandBroadcast.id} broadcast={brandBroadcast} /> : null}
+            photo={!brandBroadcast && latestPhoto && !isExpired(latestPhoto) ? latestPhoto : null}
+            image={!brandBroadcast && latestPhoto ? <PhotoImage path={latestPhoto.storage_path} /> : null}
             loading={loading} photoError={!!latestError} busy={busy} seconds={seconds}
             visibleSeconds={remainingSeconds(latestPhoto?.visible_until ?? null, now, offset)}
             launchSeconds={launchSeconds} launchAt={state?.launch_at ?? null}
@@ -542,11 +554,11 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
           {pendingEntry && <View style={styles.card}>
             <Text style={styles.muted}>{t('queue.retryPublishInfo')}</Text>
             <Button title={t('queue.retryPublish')} disabled={busy} onPress={() => void act(async () => {
-              await publishOneShot(pendingEntry); setPendingEntry(null);
+              await (entry?.is_ad ? publishOneShotBrandLivePhoto(pendingEntry) : publishOneShot(pendingEntry)); setPendingEntry(null);
               setNotice(t('queue.publishedCheck'));
             })} />
           </View>}
-          {entry?.status === 'active' && pendingEntry !== entry.id && <Button
+          {entry?.status === 'active' && !entry.is_ad && pendingEntry !== entry.id && <Button
             title={t('queue.recoverUpload')} disabled={busy}
             onPress={() => void act(async () => {
               await publishOneShot(entry.id); setNotice(t('queue.published')); setPendingEntry(null);
@@ -649,6 +661,8 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
             })}</Text>}
             {userId && <Button title={t('account.signOut')} disabled={busy} onPress={() => void act(signOutOneShot)} />}
           </View>
+          {account?.kind === 'business' && !account.suspended &&
+            <BrandContentPanel entry={entry ?? null} disabled={busy} onChanged={() => { void refresh(); }} />}
           <View style={styles.card}>
             <Text style={styles.title}>{t('account.languageTitle')}</Text>
             <Text style={styles.muted}>{t('account.languageInfo')}</Text>

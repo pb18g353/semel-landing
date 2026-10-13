@@ -16,9 +16,9 @@ import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2';
 //   5. DB flag one_shot_settings.e2e_enabled is true inside its time window
 //      (set by this function at run start, auto-expires if the run crashes)
 //
-// Fixtures: 13 private admin accounts (fake E.164 phone + phone_confirm) that
+// Fixtures: 20 private admin accounts (fake E.164 phone + phone_confirm) that
 // run the real private path (phone verification, lifetime shot, phone-claim),
-// plus 1 business account (secondary check: can join, cannot sell).
+// plus 2 approved business accounts for the secondary and Brand-content checks.
 // No SMS is ever sent.
 // ============================================================================
 
@@ -112,6 +112,7 @@ interface E2eResult {
     };
   };
   business: { userId: string; kind: string; listBlocked: boolean };
+  brandContent: BrandContentResult;
   storage: {
     httpUpload: boolean;
     foreignDraftDenied: boolean;
@@ -125,14 +126,43 @@ interface E2eResult {
     entriesAfter: number;
     objectsBefore: number;
     objectsAfter: number;
+    brandObjectsBefore: number;
+    brandObjectsAfter: number;
     fixtureUsersAfter: number;
   };
+}
+
+interface BrandContentResult {
+  nonBrandCreateBlocked: boolean;
+  privateBeforeBroadcast: boolean;
+  selfApprovalBlocked: boolean;
+  reviewRequiredBeforeAssignment: boolean;
+  preparedBroadcastCreated: boolean;
+  preparedBroadcastSigned: boolean;
+  preparedBrandPhotoExcludedFromGallery: boolean;
+  liveFallbackBroadcastCreated: boolean;
+  liveFallbackKeptTurnActive: boolean;
+  liveFallbackPhotoExcludedFromGallery: boolean;
+  liveFallbackDeniedAfterSlot: boolean;
+  assetReusedInLaterSlot: boolean;
+  assetDeletedAfterLastUse: boolean;
 }
 
 async function rpcOrThrow<T>(client: SupabaseClient, name: string, params?: Record<string, unknown>): Promise<T> {
   const { data, error } = params ? await client.rpc(name, params) : await client.rpc(name);
   if (error) throw new Error(`${name}: ${error.message}`);
   return data as T;
+}
+
+async function countStorageFiles(serviceClient: SupabaseClient, bucket: string, prefix = ''): Promise<number> {
+  const { data, error } = await serviceClient.storage.from(bucket).list(prefix, { limit: 1000 });
+  if (error) throw new Error(`inventory(${bucket}/${prefix}): ${error.message}`);
+  let count = 0;
+  for (const item of data ?? []) {
+    if (item.id) count++;
+    else count += await countStorageFiles(serviceClient, bucket, prefix ? `${prefix}/${item.name}` : item.name);
+  }
+  return count;
 }
 
 interface ModerationResult {
@@ -361,6 +391,172 @@ async function runModerationChecks(
   };
 }
 
+async function runBrandContentChecks(
+  serviceClient: SupabaseClient,
+  url: string,
+  anonKey: string,
+  fixtures: FixtureUser[],
+  userIds: string[],
+  storagePaths: string[],
+  brandStoragePaths: string[],
+): Promise<BrandContentResult> {
+  const preparedBrand = fixtures[20];
+  const liveBrand = fixtures[21];
+  const moderator = fixtures[19];
+  if (!preparedBrand?.entryId || !liveBrand?.entryId) throw new Error('brand: business fixture entries missing');
+
+  const blockedCreate = await rejects(rpcOrThrow(preparedBrand.client, 'create_one_shot_brand_asset', {
+    p_media_type: 'photo', p_declared_size_bytes: 4, p_declared_duration_ms: null,
+  }), /Only approved brands/);
+  if (blockedCreate) throw new Error('brand: approved business was blocked from creating an asset');
+  const nonBrandCreateBlocked = await rejects(rpcOrThrow(fixtures[0].client, 'create_one_shot_brand_asset', {
+    p_media_type: 'photo', p_declared_size_bytes: 4, p_declared_duration_ms: null,
+  }), /Only approved brands/);
+  if (!nonBrandCreateBlocked) throw new Error('brand: private account created Brand media');
+
+  const initialState = await rpcOrThrow<{ entry: { id: string; status: string } | null }>(
+    preparedBrand.client, 'one_shot_state');
+  const preparedEntryId = initialState.entry?.id;
+  if (!preparedEntryId || initialState.entry?.status !== 'waiting') {
+    throw new Error(`brand: prepared Brand entry must wait (status=${initialState.entry?.status ?? 'none'})`);
+  }
+  await rpcOrThrow(serviceClient, 'e2e_mark_brand_slot', { p_entry_id: preparedEntryId, p_user_ids: userIds });
+
+  const jpeg = base64ToBytes(TINY_JPEG_BASE64);
+  const asset = await rpcOrThrow<{ id: string; storage_path: string; status: string }>(
+    preparedBrand.client, 'create_one_shot_brand_asset', {
+      p_media_type: 'photo', p_declared_size_bytes: jpeg.byteLength, p_declared_duration_ms: null,
+    });
+  brandStoragePaths.push(asset.storage_path);
+  const { error: uploadError } = await preparedBrand.client.storage.from('one-shot-brand-media')
+    .upload(asset.storage_path, jpeg, { contentType: 'image/jpeg', upsert: false });
+  if (uploadError) throw new Error(`brand: prepared asset upload failed: ${uploadError.message}`);
+  await rpcOrThrow(preparedBrand.client, 'submit_one_shot_brand_asset', { p_asset_id: asset.id });
+
+  const privateBeforeBroadcast = (await requestImageUrl(url, anonKey, asset.storage_path)).status === 404;
+  if (!privateBeforeBroadcast) throw new Error('brand: unapproved asset was publicly signable');
+  const selfApprovalBlocked = await rejects(rpcOrThrow(preparedBrand.client, 'review_one_shot_brand_asset', {
+    p_asset_id: asset.id, p_decision: 'ready', p_note: 'self-approval E2E check',
+  }), /Only approved moderators/);
+  if (!selfApprovalBlocked) throw new Error('brand: asset owner approved their own media');
+  const reviewRequiredBeforeAssignment = await rejects(rpcOrThrow(preparedBrand.client, 'assign_one_shot_brand_asset', {
+    p_entry_id: preparedEntryId, p_asset_id: asset.id,
+  }), /approved before assignment/);
+  if (!reviewRequiredBeforeAssignment) throw new Error('brand: unreviewed asset was assigned');
+  const pendingModeratorPreview = await requestImageUrl(url, anonKey, asset.storage_path, moderator.accessToken);
+  if (!pendingModeratorPreview.ok) throw new Error(`brand: moderator preview failed (${pendingModeratorPreview.status})`);
+  await rpcOrThrow(moderator.client, 'review_one_shot_brand_asset', {
+    p_asset_id: asset.id, p_decision: 'ready', p_note: 'E2E manual approval',
+  });
+  const { data: reviewedAsset, error: reviewedAssetError } = await serviceClient.from('one_shot_brand_assets')
+    .select('status').eq('id', asset.id).single();
+  if (reviewedAssetError || reviewedAsset?.status !== 'ready') {
+    throw new Error(`brand: moderator approval did not set ready (${reviewedAssetError?.message ?? reviewedAsset?.status})`);
+  }
+  const { count: reviewCount, error: reviewCountError } = await serviceClient.from('one_shot_brand_asset_reviews')
+    .select('*', { count: 'exact', head: true }).eq('asset_id', asset.id).eq('decision', 'ready');
+  if (reviewCountError || reviewCount !== 1) throw new Error(`brand: expected one audit row (${reviewCountError?.message ?? reviewCount})`);
+  await rpcOrThrow(preparedBrand.client, 'assign_one_shot_brand_asset', {
+    p_entry_id: preparedEntryId, p_asset_id: asset.id,
+  });
+
+  await rpcOrThrow(serviceClient, 'e2e_activate_brand_slot', { p_entry_id: preparedEntryId, p_user_ids: userIds });
+  const preparedBroadcast = await rpcOrThrow<{
+    id: string; entry_id: string; media_type: string; storage_bucket: string; storage_path: string; visible_until: string;
+  } | null>(preparedBrand.client, 'one_shot_current_brand_broadcast');
+  const preparedBroadcastCreated = !!preparedBroadcast && preparedBroadcast.entry_id === preparedEntryId
+    && preparedBroadcast.media_type === 'photo' && preparedBroadcast.storage_bucket === 'one-shot-brand-media'
+    && preparedBroadcast.storage_path === asset.storage_path;
+  if (!preparedBroadcastCreated) throw new Error('brand: prepared asset was not broadcast on slot activation');
+  const preparedLink = await requestImageUrl(url, anonKey, asset.storage_path);
+  const preparedBroadcastSigned = preparedLink.ok;
+  if (!preparedBroadcastSigned) throw new Error(`brand: active prepared media could not be signed (${preparedLink.status})`);
+  const { data: preparedPhoto, error: preparedPhotoError } = await serviceClient.from('one_shot_photos')
+    .select('id').eq('entry_id', preparedEntryId).maybeSingle();
+  if (preparedPhotoError) throw new Error(`brand: prepared photo lookup failed: ${preparedPhotoError.message}`);
+  const preparedGallery = await latestGalleryIds(preparedBrand);
+  const preparedBrandPhotoExcludedFromGallery = !preparedPhoto && !preparedGallery.includes(preparedBroadcast.id);
+  if (!preparedBrandPhotoExcludedFromGallery) throw new Error('brand: prepared asset entered user photo discovery');
+
+  await rpcOrThrow(liveBrand.client, 'join_one_shot');
+  const liveWaitingState = await rpcOrThrow<{ entry: { id: string; status: string } | null }>(liveBrand.client, 'one_shot_state');
+  const liveEntryId = liveWaitingState.entry?.id;
+  if (!liveEntryId || liveWaitingState.entry?.status !== 'waiting') {
+    throw new Error(`brand: second business did not wait behind first slot (${liveWaitingState.entry?.status ?? 'none'})`);
+  }
+  await rpcOrThrow(serviceClient, 'e2e_mark_brand_slot', { p_entry_id: liveEntryId, p_user_ids: userIds });
+  await rpcOrThrow(serviceClient, 'e2e_finish_brand_slot', { p_entry_id: preparedEntryId, p_user_ids: userIds });
+  if ((await requestImageUrl(url, anonKey, asset.storage_path)).status !== 404) {
+    throw new Error('brand: prepared media remained signable after its first slot');
+  }
+
+  const liveState = await rpcOrThrow<{ entry: { id: string; status: string } | null }>(liveBrand.client, 'one_shot_state');
+  if (liveState.entry?.id !== liveEntryId || liveState.entry.status !== 'active') {
+    throw new Error(`brand: live fallback slot did not activate (${liveState.entry?.status ?? 'none'})`);
+  }
+  const livePath = `${liveBrand.userId}/${liveEntryId}.jpg`;
+  storagePaths.push(livePath);
+  const { error: liveUploadError } = await liveBrand.client.storage.from('one-shot-photos')
+    .upload(livePath, jpeg, { contentType: 'image/jpeg', upsert: false });
+  if (liveUploadError) throw new Error(`brand: live photo upload failed: ${liveUploadError.message}`);
+  await rpcOrThrow(serviceClient, 'record_one_shot_scan', {
+    p_entry_id: liveEntryId, p_user_id: liveBrand.userId, p_provider: 'e2e',
+    p_verdict: 'passed', p_reason: null, p_scores: {},
+  });
+  await rpcOrThrow(liveBrand.client, 'publish_one_shot_brand_live_photo', { p_entry_id: liveEntryId });
+  const liveAfterPublish = await rpcOrThrow<{ entry: { id: string; status: string } | null }>(liveBrand.client, 'one_shot_state');
+  const liveFallbackKeptTurnActive = liveAfterPublish.entry?.id === liveEntryId && liveAfterPublish.entry.status === 'active';
+  if (!liveFallbackKeptTurnActive) throw new Error('brand: live photo ended the 60-second slot early');
+  const { data: livePhotoRow, error: livePhotoError } = await serviceClient.from('one_shot_photos')
+    .select('id').eq('entry_id', liveEntryId).maybeSingle();
+  if (livePhotoError) throw new Error(`brand: live photo gallery lookup failed: ${livePhotoError.message}`);
+  const liveGallery = await latestGalleryIds(liveBrand);
+  const liveFallbackPhotoExcludedFromGallery = !livePhotoRow && !liveGallery.includes(liveEntryId);
+  if (!liveFallbackPhotoExcludedFromGallery) throw new Error('brand: live fallback entered user photo discovery');
+  const liveSigned = await requestImageUrl(url, anonKey, livePath);
+  const liveFallbackBroadcastCreated = liveSigned.ok;
+  if (!liveFallbackBroadcastCreated) throw new Error(`brand: live fallback was not signable (${liveSigned.status})`);
+
+  await rpcOrThrow(preparedBrand.client, 'join_one_shot');
+  const reusedWaiting = await rpcOrThrow<{ entry: { id: string; status: string } | null }>(
+    preparedBrand.client, 'one_shot_state');
+  const reusedEntryId = reusedWaiting.entry?.id;
+  if (!reusedEntryId || reusedWaiting.entry?.status !== 'waiting') {
+    throw new Error(`brand: original brand could not rejoin behind live slot (${reusedWaiting.entry?.status ?? 'none'})`);
+  }
+  await rpcOrThrow(serviceClient, 'e2e_mark_brand_slot', { p_entry_id: reusedEntryId, p_user_ids: userIds });
+  await rpcOrThrow(preparedBrand.client, 'assign_one_shot_brand_asset', {
+    p_entry_id: reusedEntryId, p_asset_id: asset.id,
+  });
+  await rpcOrThrow(serviceClient, 'e2e_finish_brand_slot', { p_entry_id: liveEntryId, p_user_ids: userIds });
+  await rpcOrThrow(serviceClient, 'e2e_finish_brand_slot', { p_entry_id: reusedEntryId, p_user_ids: userIds });
+  const { data: broadcasts, error: broadcastsError } = await serviceClient.from('one_shot_brand_broadcasts')
+    .select('id, asset_id').eq('asset_id', asset.id);
+  if (broadcastsError) throw new Error(`brand: broadcast reuse lookup failed: ${broadcastsError.message}`);
+  const assetReusedInLaterSlot = broadcasts?.length === 2 && broadcasts[0].id !== broadcasts[1].id
+    && broadcasts.every((broadcast) => broadcast.asset_id === asset.id);
+  if (!assetReusedInLaterSlot) throw new Error(`brand: expected two separate uses of one asset, got ${broadcasts?.length ?? 0}`);
+  const liveFallbackDeniedAfterSlot = (await requestImageUrl(url, anonKey, livePath)).status === 404;
+  if (!liveFallbackDeniedAfterSlot) throw new Error('brand: live fallback remained signable after its slot ended');
+
+  const retiredPath = await rpcOrThrow<string>(preparedBrand.client, 'retire_one_shot_brand_asset', { p_asset_id: asset.id });
+  if (retiredPath !== asset.storage_path) throw new Error('brand: retired asset path did not match its original object');
+  const { error: deleteError } = await preparedBrand.client.storage.from('one-shot-brand-media').remove([retiredPath]);
+  if (deleteError) throw new Error(`brand: post-use media delete failed: ${deleteError.message}`);
+  const { data: remainingFiles, error: remainingFilesError } = await serviceClient.storage
+    .from('one-shot-brand-media').list(`brand/${preparedBrand.userId}`, { limit: 1000 });
+  if (remainingFilesError) throw new Error(`brand: deleted file inventory failed: ${remainingFilesError.message}`);
+  const assetDeletedAfterLastUse = !(remainingFiles ?? []).some((file) => file.name === `${asset.id}.jpg`);
+  if (!assetDeletedAfterLastUse) throw new Error('brand: reusable asset file remained after final use');
+
+  return {
+    nonBrandCreateBlocked, privateBeforeBroadcast, selfApprovalBlocked, reviewRequiredBeforeAssignment,
+    preparedBroadcastCreated, preparedBroadcastSigned, preparedBrandPhotoExcludedFromGallery,
+    liveFallbackBroadcastCreated, liveFallbackKeptTurnActive, liveFallbackPhotoExcludedFromGallery,
+    liveFallbackDeniedAfterSlot, assetReusedInLaterSlot, assetDeletedAfterLastUse,
+  };
+}
+
 async function createFixtureUsers(
   serviceClient: SupabaseClient,
   url: string,
@@ -427,6 +623,35 @@ async function createFixtureUsers(
     kind: 'business',
     accessToken: bizSignIn.session.access_token,
     client: makeUserClient(url, anonKey, bizSignIn.session.access_token),
+    entryId: null,
+    entryStatus: null,
+  });
+
+  const secondBizEmail = `e2e-biz-live-${suffix}@e2e.invalid`;
+  const { data: secondBiz, error: secondBizError } = await serviceClient.auth.admin.createUser({
+    email: secondBizEmail,
+    password,
+    email_confirm: true,
+  });
+  if (secondBizError || !secondBiz.user) throw new Error(`createUser(second biz): ${secondBizError?.message ?? 'no user'}`);
+  const { error: secondApprovalError } = await serviceClient
+    .from('one_shot_business_approvals')
+    .insert({ user_id: secondBiz.user.id, operator_note: 'E2E Brand live fallback fixture' });
+  if (secondApprovalError) throw new Error(`second business approval: ${secondApprovalError.message}`);
+  const secondBizProbe = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: secondBizSignIn, error: secondBizSignInError } = await secondBizProbe.auth.signInWithPassword({
+    email: secondBizEmail, password,
+  });
+  if (secondBizSignInError || !secondBizSignIn.session?.access_token) {
+    throw new Error(`signIn(second biz): ${secondBizSignInError?.message ?? 'no session'}`);
+  }
+  fixtures.push({
+    userId: secondBiz.user.id,
+    email: secondBizEmail,
+    phone: null,
+    kind: 'business',
+    accessToken: secondBizSignIn.session.access_token,
+    client: makeUserClient(url, anonKey, secondBizSignIn.session.access_token),
     entryId: null,
     entryStatus: null,
   });
@@ -502,10 +727,8 @@ async function runE2e(
   const { count: entriesBefore, error: countBeforeError } = await serviceClient
     .from('one_shot_entries').select('*', { count: 'exact', head: true });
   if (countBeforeError) throw new Error(`inventory(before): ${countBeforeError.message}`);
-  const { data: objectsBeforeData, error: objectsBeforeError } = await serviceClient.storage
-    .from('one-shot-photos').list('', { limit: 1000 });
-  if (objectsBeforeError) throw new Error(`inventory(objects before): ${objectsBeforeError.message}`);
-  const objectsBefore = objectsBeforeData?.length ?? 0;
+  const objectsBefore = await countStorageFiles(serviceClient, 'one-shot-photos');
+  const brandObjectsBefore = await countStorageFiles(serviceClient, 'one-shot-brand-media');
 
   // Precondition: no live (offered/active) entry may exist, otherwise p1 would
   // not be first to activate and all waiting positions would shift.
@@ -516,10 +739,17 @@ async function runE2e(
   if ((liveBefore ?? 0) > 0) {
     throw new Error(`Precondition failed: ${liveBefore} live queue entries exist; the global queue must be idle`);
   }
+  const { count: waitingBefore, error: waitingBeforeError } = await serviceClient
+    .from('one_shot_entries').select('*', { count: 'exact', head: true }).eq('status', 'waiting');
+  if (waitingBeforeError) throw new Error(`precondition(waiting): ${waitingBeforeError.message}`);
+  if ((waitingBefore ?? 0) > 0) {
+    throw new Error(`Precondition failed: ${waitingBefore} waiting entries exist; the global queue must be empty`);
+  }
 
   const fixtures = await createFixtureUsers(serviceClient, url, anonKey, suffix);
   const userIds = fixtures.map((f) => f.userId);
   const storagePaths: string[] = [];
+  const brandStoragePaths: string[] = [];
   let expiredPublicAccessDenied = false;
 
   try {
@@ -868,11 +1098,19 @@ async function runE2e(
     }
     if (!listBlocked) throw new Error('business: listing was not blocked for a business account');
 
+    const brandContent = await runBrandContentChecks(
+      serviceClient, url, anonKey, fixtures, userIds, storagePaths, brandStoragePaths,
+    );
+
     // --- Cleanup (DB rows, storage objects, auth users) ---
     await rpcOrThrow(serviceClient, 'e2e_cleanup', { p_user_ids: userIds });
     for (const path of storagePaths) {
       const { error: deleteError } = await serviceClient.storage.from('one-shot-photos').remove([path]);
       if (deleteError) throw new Error(`cleanup storage(${path}): ${deleteError.message}`);
+    }
+    for (const path of brandStoragePaths) {
+      const { error: deleteError } = await serviceClient.storage.from('one-shot-brand-media').remove([path]);
+      if (deleteError) throw new Error(`cleanup Brand storage(${path}): ${deleteError.message}`);
     }
     for (const userId of userIds) {
       const { error: userError } = await serviceClient.auth.admin.deleteUser(userId);
@@ -885,10 +1123,8 @@ async function runE2e(
     const { count: entriesAfter, error: countAfterError } = await serviceClient
       .from('one_shot_entries').select('*', { count: 'exact', head: true });
     if (countAfterError) throw new Error(`inventory(after): ${countAfterError.message}`);
-    const { data: objectsAfterData, error: objectsAfterError } = await serviceClient.storage
-      .from('one-shot-photos').list('', { limit: 1000 });
-    if (objectsAfterError) throw new Error(`inventory(objects after): ${objectsAfterError.message}`);
-    const objectsAfter = objectsAfterData?.length ?? 0;
+    const objectsAfter = await countStorageFiles(serviceClient, 'one-shot-photos');
+    const brandObjectsAfter = await countStorageFiles(serviceClient, 'one-shot-brand-media');
     const { count: fixtureUsersAfter, error: fixtureCountError } = await serviceClient
       .from('one_shot_accounts').select('*', { count: 'exact', head: true })
       .in('user_id', userIds);
@@ -943,6 +1179,7 @@ async function runE2e(
         },
       },
       business: { userId: business.userId, kind: bizState.account?.kind ?? 'unknown', listBlocked },
+      brandContent,
       storage: {
         httpUpload: true,
         foreignDraftDenied: photo1Result.foreignDraftDenied,
@@ -956,6 +1193,8 @@ async function runE2e(
         entriesAfter: entriesAfter ?? 0,
         objectsBefore,
         objectsAfter,
+        brandObjectsBefore,
+        brandObjectsAfter,
         fixtureUsersAfter: fixtureUsersAfter ?? 0,
       },
     };
@@ -966,6 +1205,9 @@ async function runE2e(
     } catch { /* ignore secondary cleanup failure */ }
     for (const path of storagePaths) {
       await serviceClient.storage.from('one-shot-photos').remove([path]).catch(() => {});
+    }
+    for (const path of brandStoragePaths) {
+      await serviceClient.storage.from('one-shot-brand-media').remove([path]).catch(() => {});
     }
     for (const userId of userIds) {
       await serviceClient.auth.admin.deleteUser(userId).catch(() => {});

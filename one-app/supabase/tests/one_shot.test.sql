@@ -23,6 +23,20 @@ select ok(not has_function_privilege('anon', 'public.join_one_shot()', 'execute'
 select ok(not has_function_privilege('anon', 'public.resolve_one_shot_image(text,uuid)', 'execute'), 'anonymous clients cannot call privileged image resolver');
 select ok(not has_function_privilege('authenticated', 'public.resolve_one_shot_image(text,uuid)', 'execute'), 'authenticated clients cannot forge image owner identity');
 select ok(has_function_privilege('service_role', 'public.resolve_one_shot_image(text,uuid)', 'execute'), 'only server can resolve image authorization');
+select ok(not has_table_privilege('authenticated', 'public.one_shot_brand_assets', 'select'), 'clients cannot read Brand asset rows directly');
+select ok(not has_function_privilege('anon', 'public.resolve_one_shot_brand_media(text,uuid)', 'execute'), 'anonymous clients cannot call privileged Brand media resolver');
+select ok(not has_function_privilege('authenticated', 'public.resolve_one_shot_brand_media(text,uuid)', 'execute'), 'authenticated clients cannot forge Brand media authorization');
+select ok(has_function_privilege('service_role', 'public.resolve_one_shot_brand_media(text,uuid)', 'execute'), 'only server can resolve Brand media authorization');
+select ok(has_function_privilege('service_role', 'public.e2e_activate_brand_slot(uuid,uuid[])', 'execute')
+  and has_function_privilege('service_role', 'public.e2e_mark_brand_slot(uuid,uuid[])', 'execute')
+  and has_function_privilege('service_role', 'public.e2e_finish_brand_slot(uuid,uuid[])', 'execute'),
+  'server-only E2E Brand helpers are granted');
+select ok(not has_function_privilege('authenticated', 'public.e2e_activate_brand_slot(uuid,uuid[])', 'execute')
+  and not has_function_privilege('authenticated', 'public.e2e_mark_brand_slot(uuid,uuid[])', 'execute')
+  and not has_function_privilege('authenticated', 'public.e2e_finish_brand_slot(uuid,uuid[])', 'execute'),
+  'clients cannot call E2E Brand helpers');
+select ok(exists (select 1 from storage.buckets where id = 'one-shot-brand-media' and not public
+  and file_size_limit = 52428800 and allowed_mime_types = array['image/jpeg', 'video/mp4']), 'Brand media bucket is private and bounded');
 select ok(not has_function_privilege('authenticated', 'public.fulfill_one_shot_trade(uuid)', 'execute'), 'clients cannot fulfill a trade');
 select ok(not has_function_privilege('service_role', 'one_shot_private.swap_positions(uuid)', 'execute'), 'service callers cannot bypass the payment gate');
 select ok(not has_table_privilege('authenticated', 'public.one_shot_accounts', 'update'), 'clients cannot reset consumed/sold flags');
@@ -372,6 +386,106 @@ select is(public.resolve_one_shot_image((select storage_path from public.one_sho
 select ok((public.one_shot_latest_photo()->>'created_at')::timestamptz <= clock_timestamp(), 'future-dated photo is not global latest');
 select is(public.one_shot_photo((select id from public.one_shot_photos where created_at > clock_timestamp())),
   null::jsonb, 'future-dated photo details are unavailable');
+
+-- Exercise the separate Brand asset lifecycle and ensure Brand media never enters photo discovery.
+update public.one_shot_entries set status = 'completed', ended_at = clock_timestamp()
+  where status = 'active';
+update public.one_shot_entries set status = 'cancelled', ended_at = clock_timestamp()
+  where status in ('waiting', 'offered');
+insert into public.one_shot_business_approvals(user_id, operator_note)
+  values ('10000000-0000-0000-0000-000000000004', 'Brand asset lifecycle fixture')
+  on conflict (user_id) do nothing;
+insert into auth.users(id, email, email_confirmed_at, is_anonymous)
+  values ('10000000-0000-0000-0000-000000000011', 'brand-moderator@example.invalid', now(), false);
+insert into public.one_shot_moderators(user_id, role, note)
+  values ('10000000-0000-0000-0000-000000000011', 'moderator', 'Brand moderation fixture');
+insert into public.one_shot_entries(user_id, status, is_ad)
+  values ('10000000-0000-0000-0000-000000000004', 'waiting', true);
+select set_config('test.brand_entry_id', (select id::text from public.one_shot_entries
+  where user_id = '10000000-0000-0000-0000-000000000004' and status = 'waiting'), true);
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', true);
+set local role authenticated;
+select set_config('test.brand_asset', public.create_one_shot_brand_asset('video', 4, 30000)->>'id', true);
+select set_config('test.brand_path', public.one_shot_my_brand_assets()->0->>'storage_path', true);
+select lives_ok($sql$insert into storage.objects(bucket_id, name, metadata)
+  values ('one-shot-brand-media', current_setting('test.brand_path'), '{"mimetype":"video/mp4","size":"4"}')$sql$,
+  'approved Brand can upload its bounded private MP4 asset');
+select lives_ok('select public.submit_one_shot_brand_asset(current_setting(''test.brand_asset'')::uuid)',
+  'Brand can submit its complete upload for review');
+select throws_ok(format('select public.review_one_shot_brand_asset(%L, ''ready'', null)', current_setting('test.brand_asset')::uuid),
+  '42501', null, 'Brand cannot self-approve its own media');
+reset role;
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000011', true);
+set local role authenticated;
+select lives_ok(format('select public.review_one_shot_brand_asset(%L, ''ready'', ''Duration checked'')', current_setting('test.brand_asset')::uuid),
+  'moderator can approve a reviewed Brand asset');
+reset role;
+select is((select status from public.one_shot_brand_assets where id = current_setting('test.brand_asset')::uuid),
+  'ready', 'approved Brand asset is reusable');
+select is((select count(*) from public.one_shot_brand_asset_reviews
+  where asset_id = current_setting('test.brand_asset')::uuid and decision = 'ready'), 1::bigint,
+  'Brand approval is recorded in the moderator audit trail');
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', true);
+set local role authenticated;
+select lives_ok(format('select public.assign_one_shot_brand_asset(%L, %L)',
+  current_setting('test.brand_entry_id')::uuid, current_setting('test.brand_asset')::uuid),
+  'Brand can assign an approved asset to its waiting ad slot');
+reset role;
+select one_shot_private.advance();
+select is((select count(*) from public.one_shot_brand_broadcasts
+  where entry_id = current_setting('test.brand_entry_id')::uuid), 1::bigint,
+  'activation atomically creates one Brand broadcast');
+select ok(public.resolve_one_shot_brand_media(current_setting('test.brand_path'), null) is not null,
+  'only active Brand broadcast can be signed for public playback');
+select ok(not exists (
+  select 1 from jsonb_array_elements(public.one_shot_gallery('latest')) photo
+  where photo->>'storage_path' = current_setting('test.brand_path')
+), 'Brand broadcast is absent from the user photo gallery');
+select throws_ok(format('select public.retire_one_shot_brand_asset(%L)', current_setting('test.brand_asset')::uuid),
+  'P0001', null, 'Brand media cannot be removed during an active broadcast');
+update public.one_shot_entries set status = 'completed', ended_at = clock_timestamp()
+  where id = current_setting('test.brand_entry_id')::uuid;
+select is(public.resolve_one_shot_brand_media(current_setting('test.brand_path'), null), null::jsonb,
+  'Brand media stops signing immediately after its sixty-second slot ends');
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', true);
+set local role authenticated;
+select is(public.retire_one_shot_brand_asset(current_setting('test.brand_asset')::uuid),
+  current_setting('test.brand_path'), 'Brand can retire media after its final scheduled slot');
+select is((select count(*) from storage.objects where bucket_id = 'one-shot-brand-media'
+  and name = current_setting('test.brand_path')), 1::bigint, 'owner can select retired object for delete confirmation');
+select lives_ok($sql$delete from storage.objects
+  where bucket_id = 'one-shot-brand-media' and name = current_setting('test.brand_path')$sql$,
+  'retired Brand media file can be deleted');
+reset role;
+select is((select status from public.one_shot_brand_assets where id = current_setting('test.brand_asset')::uuid),
+  'retired', 'deleted Brand asset retains only its lifecycle metadata');
+
+insert into public.one_shot_entries(user_id, status, is_ad)
+  values ('10000000-0000-0000-0000-000000000004', 'waiting', true);
+select set_config('test.brand_live_entry_id', (select id::text from public.one_shot_entries
+  where user_id = '10000000-0000-0000-0000-000000000004' and status = 'waiting'), true);
+select one_shot_private.advance();
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', true);
+set local role authenticated;
+select lives_ok($sql$insert into storage.objects(bucket_id, name, metadata)
+  values ('one-shot-photos', auth.uid()::text || '/' || current_setting('test.brand_live_entry_id') || '.jpg',
+    '{"mimetype":"image/jpeg","size":"4"}')$sql$,
+  'Brand can upload a live-photo fallback in its active ad slot');
+select lives_ok('select public.publish_one_shot_brand_live_photo(current_setting(''test.brand_live_entry_id'')::uuid)',
+  'live Brand photo publishes as a separate broadcast');
+reset role;
+select is((select status from public.one_shot_entries where id = current_setting('test.brand_live_entry_id')::uuid),
+  'active', 'live Brand photo does not end the sixty-second turn early');
+select is((select count(*) from public.one_shot_photos where entry_id = current_setting('test.brand_live_entry_id')::uuid),
+  0::bigint, 'live Brand photo is not inserted into user gallery or voting tables');
+select ok(public.resolve_one_shot_image(
+  (select storage_path from public.one_shot_brand_broadcasts where entry_id = current_setting('test.brand_live_entry_id')::uuid), null
+) is not null, 'live Brand fallback can be signed during its active slot');
+update public.one_shot_entries set status = 'completed', ended_at = clock_timestamp()
+  where id = current_setting('test.brand_live_entry_id')::uuid;
+select is(public.resolve_one_shot_image(
+  (select storage_path from public.one_shot_brand_broadcasts where entry_id = current_setting('test.brand_live_entry_id')::uuid), null
+), null::jsonb, 'live Brand fallback is no longer signable after the slot');
 
 insert into auth.users(id, phone, phone_confirmed_at, email, email_confirmed_at, is_anonymous, raw_user_meta_data) values
   ('10000000-0000-0000-0000-000000000008', '15550000008', now(), null, null, false, '{}'),

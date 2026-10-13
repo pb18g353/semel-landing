@@ -116,6 +116,9 @@ if (inventory.entriesBefore !== inventory.entriesAfter) {
 if (inventory.objectsBefore !== inventory.objectsAfter) {
   fail(`Inventory mismatch: storage objects ${inventory.objectsBefore} -> ${inventory.objectsAfter}`);
 }
+if (inventory.brandObjectsBefore !== inventory.brandObjectsAfter) {
+  fail(`Inventory mismatch: Brand storage objects ${inventory.brandObjectsBefore} -> ${inventory.brandObjectsAfter}`);
+}
 if (inventory.fixtureUsersAfter !== 0) {
   fail(`Inventory mismatch: ${inventory.fixtureUsersAfter} fixture accounts remain`);
 }
@@ -167,6 +170,17 @@ for (const [key, label] of concurrencyChecks) {
   if (concurrency[key] !== true) fail(`${label} (market.concurrency.${key} !== true).`);
 }
 if (body.business?.listBlocked !== true) fail('Business listing was not blocked as expected.');
+const brandContent = body.brandContent;
+if (!brandContent) fail('Response is missing the Brand content proof.');
+const brandChecks = [
+  'nonBrandCreateBlocked', 'privateBeforeBroadcast', 'selfApprovalBlocked', 'reviewRequiredBeforeAssignment',
+  'preparedBroadcastCreated', 'preparedBroadcastSigned', 'preparedBrandPhotoExcludedFromGallery',
+  'liveFallbackBroadcastCreated', 'liveFallbackKeptTurnActive', 'liveFallbackPhotoExcludedFromGallery',
+  'liveFallbackDeniedAfterSlot', 'assetReusedInLaterSlot', 'assetDeletedAfterLastUse',
+];
+for (const key of brandChecks) {
+  if (brandContent[key] !== true) fail(`Brand content check failed (brandContent.${key} !== true).`);
+}
 const moderation = body.moderation;
 if (!moderation) fail('Response is missing the moderation proof.');
 const moderationChecks = [

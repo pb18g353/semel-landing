@@ -1,5 +1,23 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Brand Content Dev-Backend deployed - 13.10.2026
+
+- Migration `20261013000000_one_shot_brand_content.sql` erfolgreich auf `evtqswcjkpleoianiztd` angewendet; `one-shot-image` und `one-shot-e2e` anschliessend deployed.
+- `supabase migration list --linked` bestaetigt die Migration lokal und remote. Kein Produktionsprojekt veraendert.
+- Lokale Gate erneut gruen: 101 Unit-Tests, 10 DB-Vertraege, 1 optionaler Remote-Test uebersprungen, TypeScript-Typecheck; SQL-/pgTAP-Parsing und Web-Export gruen.
+- `npm run e2e:cloud` erfolgreich: 22 Fixtures, alle Brand-Checks gruen (prepared/live Slot, Moderatorfreigabe, Gallery-Ausschluss, Wiederverwendung, Signaturende, Loeschung nach letzter Nutzung).
+- Inventory-Proof: Queue 0→0, Foto-Storage 7→7, Brand-Storage 0→0, 0 Fixture-Konten uebrig. Direkte DB-Pruefung danach bestaetigt `e2e_enabled=false`, `e2e_enabled_until=NULL` und `test_trade_enabled=false`.
+- Das E2E-Secret wurde nur im Dev-Projekt mit dem lokalen Shell-Wert synchronisiert; kein Secretwert wurde ausgegeben.
+- Wiederaufnahme morgen: P0 Startlaender/Altersmodell und Datenschutz-/Moderationspflichten entscheiden; parallel Brand-Videoprofil auf Android/Web sowie Retention der Audit-/Reporting-Metadaten festlegen. Echtgeld bleibt gesperrt.
+
+## Checkpoint: Brand Content initial lokal implementiert - 13.10.2026
+
+- Additive Migration `20261013000000_one_shot_brand_content.sql`: private Brand-Assets, manuelle Freigabe/Audit, Wiederverwendung in mehreren Ad-Slots, Broadcast beim echten Turnstart und separater Live-Foto-Fallback ohne Galerieeintrag.
+- App: EN/DE Brand-Verwaltung fuer Upload/Retry/Status/Zuordnung/Loeschung, signierte Live-Foto-/Videoausgabe, Player startet stumm; Nutzer steuern Ton und Wiedergabe.
+- Moderation: `admin/moderation.html` zeigt Brand-Foto-/Video-Assets zur manuellen Freigabe; Videolaenge und Aufloesung werden im Browser geprueft.
+- Verifikation: `npm run test:all` gruen (100 Unit-Tests, 10 DB-Vertraege, 1 optionaler Remote-Test uebersprungen, Typecheck). Migration und pgTAP-Test syntaktisch geparst.
+- Dieser lokale Zwischenstand ist durch den Cloud-Deploy-/E2E-Checkpoint oben ueberholt. Lokal bleibt nur der Docker-abhaengige pgTAP-Lauf nicht verfuegbar.
+
 ## Checkpoint: P5-Geraeteabnahme erfolgreich - 08.10.2026
 
 - Nutzer hat `device-test-cleanup.mjs` nach dem Testlauf als erledigt bestaetigt. Das Skript loescht Testdaten und beide Auth-Testkonten und schliesst das E2E-Fenster.

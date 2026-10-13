@@ -3,6 +3,7 @@ import { createImageHandler } from '../supabase/functions/one-shot-image/handler
 
 const config = { url: 'https://project.example.invalid', anonKey: 'public-test-key', serviceKey: 'server-test-key' };
 const path = '10000000-0000-0000-0000-000000000001/20000000-0000-0000-0000-000000000001.jpg';
+const brandPath = 'brand/10000000-0000-0000-0000-000000000001/30000000-0000-0000-0000-000000000001.mp4';
 const now = Date.parse('2026-09-14T00:00:00Z');
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
 const request = (input: unknown = { path }, authorization?: string) => new Request('https://edge.example.invalid', {
@@ -15,8 +16,17 @@ const signed = (expires: number) => {
     signedURL: `/object/sign/one-shot-photos/${path}?token=header.${payload}.signature`,
   });
 };
+const signedBrand = (expires: number) => {
+  const payload = btoa(JSON.stringify({ exp: expires / 1000 }))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  return json({ signedURL: `/object/sign/one-shot-brand-media/${brandPath}?token=header.${payload}.signature` });
+};
 const permission = (remaining = 60_000) => json({
   path, server_now: new Date(now).toISOString(), expires_at: new Date(now + remaining).toISOString(),
+});
+const brandPermission = (remaining = 60_000) => json({
+  path: brandPath, bucket: 'one-shot-brand-media',
+  server_now: new Date(now).toISOString(), expires_at: new Date(now + remaining).toISOString(),
 });
 
 describe('server-controlled one-shot image endpoint', () => {
@@ -51,7 +61,17 @@ describe('server-controlled one-shot image endpoint', () => {
     expect(fetcher).toHaveBeenCalledOnce();
   });
 
-  it.each([{ path: '../private.jpg' }, { path, expiresIn: 86400 }, { path, userId: 'foreign' }, { path, server_now: '2099-01-01' }, { photoId: path }, null])(
+  it('signs Brand media only through the live/review resolver and Brand bucket', async () => {
+    vi.useFakeTimers(); vi.setSystemTime(now);
+    const fetcher = vi.fn().mockResolvedValueOnce(brandPermission()).mockResolvedValueOnce(signedBrand(now + 59_000));
+    const result = await createImageHandler(config, fetcher)(request({ path: brandPath }));
+    expect(result.status).toBe(200);
+    expect(fetcher.mock.calls[0][0]).toBe(`${config.url}/rest/v1/rpc/resolve_one_shot_brand_media`);
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ p_path: brandPath, p_user_id: null });
+    expect(fetcher.mock.calls[1][0]).toBe(`${config.url}/storage/v1/object/sign/one-shot-brand-media/${brandPath}`);
+  });
+
+  it.each([{ path: '../private.jpg' }, { path: 'brand/../private.mp4' }, { path, expiresIn: 86400 }, { path, userId: 'foreign' }, { path, server_now: '2099-01-01' }, { photoId: path }, null])(
     'rejects arbitrary paths and caller-controlled authorization/time fields: %j', async (input) => {
       const fetcher = vi.fn();
       expect((await createImageHandler(config, fetcher)(request(input))).status).toBe(400);
