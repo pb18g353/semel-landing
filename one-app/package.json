@@ -14,6 +14,7 @@
     "test:watch": "vitest",
     "test:db": "vitest run tests/databaseContracts.test.ts",
     "test:db:cloud": "node scripts/test-cloud-db.mjs",
+    "test:beta:cloud": "node scripts/test-cloud-db.mjs --beta",
     "e2e:cloud": "node scripts/e2e-cloud.mjs",
     "device-test:setup": "node scripts/device-test-setup.mjs",
     "device-test:cleanup": "node scripts/device-test-cleanup.mjs",

@@ -1,0 +1,61 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
+select pg_advisory_xact_lock(71024, 1);
+do $$
+begin
+  if exists (select 1 from public.one_shot_entries where status in ('waiting', 'offered', 'active')) then
+    raise exception 'Beta test requires an empty active queue';
+  end if;
+end;
+$$;
+create or replace function public.dispatch_pending_pushes()
+returns bigint language sql security definer set search_path = '' as $$ select null::bigint; $$;
+update public.one_shot_settings set launch_at = clock_timestamp() + interval '1 day',
+  e2e_enabled = false, e2e_enabled_until = null, beta_enabled_until = null,
+  test_trade_enabled = true where singleton;
+insert into auth.users(id, phone, phone_confirmed_at, is_anonymous, raw_user_meta_data) values
+  ('20000000-0000-0000-0000-000000000001', '15550000101', clock_timestamp(), false, '{}'),
+  ('20000000-0000-0000-0000-000000000002', '15550000102', clock_timestamp(), false, '{}');
+select no_plan();
+select ok(not has_table_privilege('authenticated', 'public.one_shot_beta_testers', 'select')
+  and not has_table_privilege('authenticated', 'public.one_shot_beta_testers', 'insert'),
+  'client cannot read or enroll beta accounts');
+select ok(not has_function_privilege('authenticated', 'public.test_trade_one_shot_position_internal(uuid)', 'execute'),
+  'client cannot bypass the guarded simulated trade');
+select set_config('request.jwt.claim.sub', '20000000-0000-0000-0000-000000000001', true);
+set local role authenticated;
+select throws_ok('select public.join_one_shot()', 'P0001', null, 'default prelaunch queue is closed');
+select is(public.one_shot_test_trade_enabled(), false, 'no trade outside beta window');
+select throws_ok('select public.test_trade_one_shot_position(gen_random_uuid())', '42501', null,
+  'direct trade call is blocked outside beta window');
+reset role;
+update public.one_shot_settings set beta_enabled_until = clock_timestamp() + interval '30 minutes' where singleton;
+set local role authenticated;
+select throws_ok('select public.join_one_shot()', 'P0001', null, 'window without enrolment is closed');
+select is(public.one_shot_test_trade_enabled(), false, 'unlisted account cannot trade');
+select throws_ok('select public.test_trade_one_shot_position(gen_random_uuid())', '42501', null,
+  'direct trade call is blocked for unlisted accounts');
+reset role;
+insert into public.one_shot_beta_testers(user_id, expires_at) values
+  ('20000000-0000-0000-0000-000000000001', clock_timestamp() + interval '30 minutes'),
+  ('20000000-0000-0000-0000-000000000002', clock_timestamp() - interval '1 second');
+set local role authenticated;
+select is(public.one_shot_test_trade_enabled(), true, 'listed user can see bankless trade');
+reset role;
+select set_config('request.jwt.claim.sub', '20000000-0000-0000-0000-000000000002', true);
+set local role authenticated;
+select throws_ok('select public.join_one_shot()', 'P0001', null, 'expired tester cannot join');
+select is(public.one_shot_test_trade_enabled(), false, 'expired tester cannot trade');
+reset role;
+select set_config('request.jwt.claim.sub', '20000000-0000-0000-0000-000000000001', true);
+set local role authenticated;
+select lives_ok('select public.join_one_shot()', 'enrolled tester joins before launch');
+select is(public.one_shot_state()->'entry'->>'status', 'active', 'enrolled tester gets active turn');
+reset role;
+update public.one_shot_settings set beta_enabled_until = null where singleton;
+select ok(not one_shot_private.beta_active(), 'closing window disables beta');
+select is((select count(*) from public.one_shot_entries where status = 'active'), 1::bigint,
+  'active turn is not cancelled by closing the admission window');
+select * from finish();
+rollback;

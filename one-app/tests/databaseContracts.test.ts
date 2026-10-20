@@ -18,8 +18,22 @@ describe('global database/mobile contracts', () => {
     + readFileSync('supabase/migrations/20260922120000_one_shot_market_pricing.sql', 'utf8')
     + readFileSync('supabase/migrations/20260928000000_one_shot_moderation.sql', 'utf8')
     + readFileSync('supabase/migrations/20261013000000_one_shot_brand_content.sql', 'utf8')
-    + readFileSync('supabase/migrations/20261013010000_one_shot_brand_retired_media_delete.sql', 'utf8');
+    + readFileSync('supabase/migrations/20261013010000_one_shot_brand_retired_media_delete.sql', 'utf8')
+    + readFileSync('supabase/migrations/20261020000000_one_shot_closed_beta.sql', 'utf8');
   const service = readFileSync('src/lib/oneShot.ts', 'utf8');
+
+  it('limits prelaunch beta joins and simulated trades to expiring enrolled accounts', () => {
+    const beta = readFileSync('supabase/migrations/20261020000000_one_shot_closed_beta.sql', 'utf8');
+    expect(beta).toContain('beta_enabled_until > clock_timestamp()');
+    expect(beta).toContain('expires_at > clock_timestamp()');
+    expect(beta).toContain('enable row level security');
+    expect(beta).toContain('not one_shot_private.beta_allowed(actor_id)');
+    expect(beta).toContain('not one_shot_private.beta_active() then return');
+    expect(beta).toContain('not one_shot_private.beta_allowed(buyer_id)');
+    expect(beta).toContain('not one_shot_private.beta_allowed(seller_account_id)');
+    expect(beta).toContain('revoke all on function public.test_trade_one_shot_position_internal(uuid)');
+    expect(beta).toContain('test_trade_one_shot_position_internal(p_listing_id)');
+  });
 
   it('hides reported photos, enforces suspensions and keeps moderation server-side', () => {
     const moderation = readFileSync('supabase/migrations/20260928000000_one_shot_moderation.sql', 'utf8');

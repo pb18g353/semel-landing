@@ -17,7 +17,7 @@ Diese Doku listet **alle externen Services, Abhängigkeiten und Umgebungsvariabl
 - **Zugriff:** Anon-Key (public) + Service-Rolle (nur serverseitig, nie im Client)
 
 ### 1.1 Auth (Benutzer)
-- **Privat (Endnutzer):** SMS-Login (E.164) über **Twilio** — *konfiguriert, aber noch nicht aktiviert*. Einmalig im Leben, serverseitig geprüft.
+- **Privat (Endnutzer):** SMS-Login (E.164) im Client implementiert; **Twilio/Supabase Phone Auth noch nicht fuer echte SMS konfiguriert oder abgenommen**. Einmalig im Leben, serverseitig geprueft.
 - **Firmen (Business):** E-Mail/Passwort. Nur separat freigegebene Firmen dürfen wiederholen. Das Formular erstellt oder freigibt nie eine Firma.
 - **Anonymes Stöbern:** Ohne Anmeldung sind aktuelle Fotos und Inserate sichtbar (keine Interaktion).
 - **Token-Speicher:** `expo-secure-store` (mobil) bzw. `sessionStorage` (Web-Fallback).

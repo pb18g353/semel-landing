@@ -18,6 +18,8 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 
 **Projektstand:** Der technische Kern, Cloud-E2E/Storage-HTTP-E2E und die Android-P5-Geraeteabnahme sind laut Checkpoint vom 08.10. abgeschlossen. Die aktuelle Preview-APK ist getestet; Testkonten und E2E-Fenster wurden bereinigt. Echtgeld bleibt gesperrt. Fuer die folgenden Entscheidungen und Cloud-Arbeiten ist kein neuer APK-Build erforderlich.
 
+**Beta-Update 20.10.2026:** Die additive geschlossene Beta-Freigabe ist im Dev-Projekt deployed; Zeitfenster und Tester-Liste sind noch leer. Cloud-E2E nach Deploy gruen. Eine neue Preview-APK ist bei EAS in Arbeit. [BETA-APK.md](BETA-APK.md) fuehrt SMS-Einrichtung, begrenzten Testbetrieb und Abschaltung auf; echte SMS und externes Tester-Onboarding stehen noch aus.
+
 ### P0 - Launch-Umfang und Compliance festlegen
 
 - [ ] Start-Laender und Altersmodell entscheiden (18+ oder Minderjaehrige mit Schutzmechanismen); Fotos, Market, Moderation sowie Apple-/Google-Regeln einbeziehen.
@@ -41,7 +43,7 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 ### P3 - Eigenes Brand-Content-Feature
 
 - [x] Produktregeln bestaetigt (13.10.2026): vorbereitete Brand-Posts laufen den vollen 60-Sekunden-Turn; Brand-Posts erscheinen nur waehrenddessen, nicht in Gallery/Votes/Top 100 und nicht in einer Brand-Gallery; Nutzer koennen den Ton steuern; private Konten bleiben zunaechst Foto-only; Brand-Videos maximal 30 Sekunden.
-- [ ] Technisches Videoprofil validieren: 30 Sekunden/50 MiB werden geprueft; iOS-Picker exportiert H.264 bis 1080p, Android garantiert hier noch keinen einheitlichen Codec oder eine Transkodierung. Auf echten Geraeten und in Web testen.
+- [ ] Technisches Videoprofil validieren: 30 Sekunden/50 MiB werden geprueft; iOS-Picker exportiert H.264 bis 1080p, Android garantiert hier noch keinen einheitlichen Codec oder eine Transkodierung. Die Abnahmematrix und `ffprobe`-Pruefung in [BRAND-CONTENT-FEATURE.md](BRAND-CONTENT-FEATURE.md#videoprofil-auf-echten-dateien-abnehmen) auf echten Geraeten und im Web ausfuehren; HEVC/AV1 nicht ohne Profilpruefung freigeben.
 - [x] Wiederverwendung bestaetigt: ein unveraendertes, freigegebenes Werbevideo darf mehreren spaeteren Brand-Slots zugeordnet werden; Video-Dateien werden nach der letzten geplanten Ausstrahlung entfernt.
 - [ ] Aufbewahrungsfrist fuer Reporting- und Audit-Metadaten festlegen; die Medienloeschung darf die fuer Queue und Reporting benoetigten minimalen Metadaten nicht ungeplant entfernen.
 - [x] Additive Backend-Migration `20261013000000_one_shot_brand_content.sql` und Loesch-Hotfix `20261013010000_one_shot_brand_retired_media_delete.sql` am 13.10.2026 auf dem Supabase-Dev-Projekt deployed.

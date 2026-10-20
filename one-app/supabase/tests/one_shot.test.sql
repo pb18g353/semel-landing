@@ -53,6 +53,36 @@ insert into auth.users(id, phone, phone_confirmed_at, email, email_confirmed_at,
   ('10000000-0000-0000-0000-000000000005', null, null, null, null, true, '{}'),
   ('10000000-0000-0000-0000-000000000006', '15550000006', null, null, null, false, '{}');
 
+update public.one_shot_settings set launch_at = clock_timestamp() + interval '1 day',
+  e2e_enabled = false, e2e_enabled_until = null where singleton;
+select ok(not has_table_privilege('authenticated', 'public.one_shot_beta_testers', 'select')
+  and not has_table_privilege('authenticated', 'public.one_shot_beta_testers', 'insert'),
+  'clients cannot inspect or edit the beta enrolment');
+select ok(not has_function_privilege('authenticated', 'public.test_trade_one_shot_position_internal(uuid)', 'execute'),
+  'clients cannot call the unguarded simulated trade');
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
+set local role authenticated;
+select throws_ok('select public.join_one_shot()', 'P0001', null, 'prelaunch join is closed by default');
+reset role;
+update public.one_shot_settings set beta_enabled_until = clock_timestamp() + interval '1 hour',
+  test_trade_enabled = true where singleton;
+set local role authenticated;
+select throws_ok('select public.join_one_shot()', 'P0001', null, 'window alone cannot admit a user');
+select is(public.one_shot_test_trade_enabled(), false, 'unlisted buyer cannot see simulated trading');
+reset role;
+insert into public.one_shot_beta_testers(user_id, expires_at) values
+  ('10000000-0000-0000-0000-000000000001', clock_timestamp() + interval '1 hour'),
+  ('10000000-0000-0000-0000-000000000002', clock_timestamp() - interval '1 second');
+set local role authenticated;
+select is(public.one_shot_test_trade_enabled(), true, 'enrolled buyer sees simulated trading');
+reset role;
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000002', true);
+set local role authenticated;
+select throws_ok('select public.join_one_shot()', 'P0001', null, 'expired enrolment cannot join');
+select is(public.one_shot_test_trade_enabled(), false, 'expired enrolment cannot see simulated trading');
+reset role;
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
+
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000005', true);
 set local role authenticated;
 select throws_ok('select public.join_one_shot()', '42501', null, 'anonymous auth sessions cannot join');
@@ -78,6 +108,9 @@ select is(public.one_shot_state()->'account'->>'consumed', 'true', 'automatic ac
 select lives_ok('select public.join_one_shot()', 'join retries do not create extra entries');
 select throws_ok('select public.list_one_shot_position()', 'P0001', null, 'an active turn cannot be listed');
 reset role;
+update public.one_shot_settings set launch_at = clock_timestamp(), beta_enabled_until = null,
+  test_trade_enabled = false where singleton;
+select ok(not one_shot_private.beta_active(), 'expired beta window closes prelaunch handoff');
 select is((select count(*) from public.one_shot_entries), 1::bigint, 'join retry retains exactly one entry');
 select ok(exists(select 1 from public.push_outbox where user_id = '10000000-0000-0000-0000-000000000001' and expires_at > clock_timestamp()), 'notification uses the existing expiring outbox');
 

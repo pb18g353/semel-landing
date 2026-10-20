@@ -34,7 +34,8 @@ let plan = null;
 try {
   await client.connect();
   await client.query('set role postgres');
-  const source = readFileSync(new URL('../supabase/tests/one_shot.test.sql', import.meta.url));
+  const suite = process.argv[2] === '--beta' ? '../supabase/tests/one_shot_beta.test.sql' : '../supabase/tests/one_shot.test.sql';
+  const source = readFileSync(new URL(suite, import.meta.url));
   const parsed = await parse(source.toString('utf8'));
   for (const statement of parsed.stmts) {
     const start = statement.stmt_location ?? 0;

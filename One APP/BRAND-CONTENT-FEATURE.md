@@ -76,6 +76,34 @@ Stand: 13.10.2026 · Konzeptentwurf
 1. **Videoprofil:** Das technische Profil (MP4 H.264-AAC / 1080p bei 30 fps / 50 MiB Upload-Grenze) mit Storage, Transcoding, Moderation und realen Uploadtests validieren. Maximale Clipdauer: 30 Sekunden.
 2. **Retention:** Aufbewahrungsfrist fuer Reporting- und Audit-Metadaten festlegen. Video-Dateien selbst werden nach der letzten geplanten Ausstrahlung entfernt.
 
+### Videoprofil auf echten Dateien abnehmen
+
+Der Client prueft derzeit nur `video/mp4`, Dateigroesse und Dauer. MP4 allein
+garantiert weder H.264 noch AAC; die iOS-Exportvorgabe garantiert kein
+einheitliches Android- oder Web-Ergebnis. Vor einer Freigabe fuer reale
+Brand-Videos folgende Matrix mit **eigenen, nicht sensiblen** Clips ausfuehren:
+
+| Quelle | Positivfall | Negativfall |
+|--------|-------------|-------------|
+| Android (echtes Geraet) | Kamera-MP4 und Galerie-MP4, je <=30 s/50 MiB; Upload, manuelle Freigabe und Wiedergabe auf Android und Web | HEVC-/AV1-MP4, falls vom Picker geliefert; nicht ohne Codec-Nachweis als kompatibel freigeben |
+| iOS (echtes Geraet) | Kamera-/Galerie-Clip nach H.264-Export; Upload und Wiedergabe auf iOS und Android | >30 s oder >50 MiB muss vor Upload abgewiesen werden |
+| Web (Desktop und mobil) | MP4-Upload und Wiedergabe mit stummem Start, Ton- und Pause-Steuerung | Falscher MIME-Typ und unlesbare Datei muessen eine Fehlermeldung zeigen |
+
+Fuer jeden Positivfall die **tatsaechlich hochgeladene Datei** (nicht nur die
+Picker-Metadaten) mit `ffprobe` pruefen:
+
+```sh
+ffprobe -v error -show_entries format=format_name,duration,size -show_entries stream=codec_type,codec_name,width,height,r_frame_rate -of json clip.mp4
+```
+
+Akzeptanz fuer das vorgeschlagene Profil: Videostream `h264`, optionaler
+Audiostream `aac`, hoechstens 1080p/30 fps, 30 s und 50 MiB. Anschliessend
+den echten Moderations-/Broadcast-Ablauf abnehmen: vor Freigabe kein Live-Post,
+waehrend des Turns Wiedergabe auf Android/iOS/Web, danach kein oeffentlicher
+Zugriff. HEVC/AV1 oder abweichende Streams bleiben bis zur Entscheidung ueber
+Transkodierung oder serverseitige Profilpruefung **nicht freigegeben**. Den
+Test nur im Dev-Projekt ausfuehren; E2E-Fenster und Testkonten danach bereinigen.
+
 ## Abgrenzung zum bestehenden Stand
 
 Die additive Migration `20261013000000_one_shot_brand_content.sql` wurde am 13.10.2026 auf dem Supabase-Dev-Projekt deployed. Sie implementiert private Brand-Assets, Business-Upload-Gates, manuelle Moderatorfreigabe mit Audit, Mehrfachzuordnung und getrennte Broadcast-Datensaetze. Vorbereitete Posts starten beim Queue-Aktivieren; Live-Foto-Fallbacks bleiben bis zum Turnende aktiv und werden nicht in `one_shot_photos` geschrieben. Beide Medienwege verwenden zeitlich begrenzte Signierung.

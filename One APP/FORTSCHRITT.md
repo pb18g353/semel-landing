@@ -9,6 +9,14 @@
 - **Neues Onboarding:** E-Mail-/Passwort-Konto erstellen, Telefonnummer am angemeldeten Konto mit `updateUser({ phone })` hinterlegen und den Code mit `verifyOtp({ type: 'phone_change' })` bestaetigen. Nicht nur im Client pruefen: Serverzugriff auf die Queue bis zur bestaetigten Nummer sperren. Die bestehende `one_shot_private.actor()`-Pruefung auf `auth.users.phone_confirmed_at` und die Telefon-Claims/Business-Freigabe bei der Umstellung erhalten und testen.
 - **Morgen fortsetzen:** Private Registrierung, Login, bestehende Phone-Konto-Migration und lokalisierte Account-UI umsetzen; Tests fuer unbestaetigte/bestaetigte Nummer, doppelte Telefonnummer, bestehende UID und Business-Konto ergaenzen. Danach fokussierte Tests, neue Preview-APK und Geraeteabnahme. Keine SMS durch den Agenten ohne ausdrueckliche Freigabe versenden; keine Beta-UIDs, Beta-Zeitfenster oder Echtgeld-Gates ungefragt aendern.
 
+## Checkpoint: Geschlossener APK-Betatest vorbereitet - 20.10.2026
+
+- Additive Migration `20261020000000_one_shot_closed_beta.sql` auf dem Supabase-Dev-Projekt angewendet. `beta_enabled_until` bleibt standardmaessig NULL: Die Queue ist vor dem Launch weiterhin geschlossen, sofern nicht die separate geschuetzte E2E-Phase laeuft.
+- Nur Auth-UIDs aus `one_shot_beta_testers` mit gueltigem Ablaufdatum duerfen waehrend eines ausdruecklich geoeffneten Beta-Fensters vor dem Launch beitreten. Ein simulierter Kauf benoetigt zudem einen freigegebenen Kaeufer und Verkaeufer sowie das bestehende `test_trade_enabled`-Flag; das Echtgeld-Gate bleibt geschlossen.
+- Das vorhandene SMS-OTP im Client ist noch **nicht** Ende-zu-Ende getestet: Twilio-/Supabase-Phone-Auth-Konfiguration, reale SMS-Zustellung und Kostenlimit sind offen. Keine Tester eingeladen, keine Beta-UIDs eingetragen und kein Beta-Zeitfenster geoeffnet.
+- `npm run test:all` gruen (112 Tests bestanden, 1 optional uebersprungen, TypeScript gruen); Migration und pgTAP-Datei syntaktisch geparst. Cloud-E2E nach Migration gruen: 22 Fixtures, Queue 0→0, Foto-Storage 7→7, Brand-Storage 0→0, keine Testkonten uebrig. Separater transaktionaler Cloud-pgTAP-Test `npm run test:beta:cloud`: 15 Assertions gruen (inkl. direkter Trade-RPC-Abweisung), alle Testdaten zurueckgerollt. Lokaler vollstaendiger pgTAP-Lauf bleibt ohne Docker/Postgres offen.
+- [BETA-APK.md](BETA-APK.md) enthaelt den Ablauf fuer SMS-Onboarding, enge Freigabe, Geraeteabnahme, APK-Verteilung und Abschaltung. Android-Preview-Build `b4dfb61d-6761-49c8-bd50-1174dd1bfad9` ist FINISHED: https://expo.dev/artifacts/eas/4aZCrC7g5Kjg97TuXjB76McA_oM7YO-Egj6LWTjWqYo.apk . Noch keine echte SMS- oder Beta-Geraeteabnahme.
+
 ## Checkpoint: Brand Content Dev-Backend deployed - 13.10.2026
 
 - Migration `20261013000000_one_shot_brand_content.sql` erfolgreich auf `evtqswcjkpleoianiztd` angewendet; `one-shot-image` und `one-shot-e2e` anschliessend deployed.
