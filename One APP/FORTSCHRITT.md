@@ -1,5 +1,14 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Auth-Entscheid fuer ONE SHOT - 20.10.2026
+
+- **Beschlossen:** Privatnutzer registrieren sich mit E-Mail und Passwort, bestaetigen ihre Telefonnummer einmalig per SMS und melden sich spaeter mit E-Mail und Passwort an. Bei fortbestehender Session ist ohnehin keine neue Anmeldung noetig. Business-Konten behalten zunaechst E-Mail/Passwort und die Betreiberfreigabe.
+- **Ist-Stand, noch nicht umgestellt:** Die aktuelle Preview-APK meldet Privatnutzer mit `signInWithOtp({ phone })` und `verifyOtp({ type: 'sms' })` an; bei jeder neuen Phone-OTP-Anmeldung wird erneut eine SMS gebraucht. Business nutzt bereits `signInWithPassword`. Die App hat noch keinen privaten E-Mail-/Passwort-Registrierungsflow.
+- **Provider-Stand:** Supabase Phone Auth zeigt Twilio Verify als Provider; der Nutzer meldet eine erfolgreiche erste SMS-Registrierung. Das ist noch kein Mehrnutzer-, Queue- oder vollstaendiger Geraete-Abnahmetest. Fruehere Angaben zum ungetesteten SMS-Versand im Beta-Checkpoint unten beziehen sich auf den damaligen Stand.
+- **Identitaet erhalten:** Ein bestehendes per SMS angelegtes Konto muss nach erneuter Anmeldung E-Mail und Passwort an **derselben Auth-UID** erhalten. Fuer diese Person keinen separaten E-Mail-Signup ausloesen: Queue-Status, Daten und Telefonbindung duerfen nicht auf zwei Konten aufgeteilt werden. E-Mail-Bestaetigung und bereits vergebene E-Mail-Adressen beim Migrationsablauf beruecksichtigen.
+- **Neues Onboarding:** E-Mail-/Passwort-Konto erstellen, Telefonnummer am angemeldeten Konto mit `updateUser({ phone })` hinterlegen und den Code mit `verifyOtp({ type: 'phone_change' })` bestaetigen. Nicht nur im Client pruefen: Serverzugriff auf die Queue bis zur bestaetigten Nummer sperren. Die bestehende `one_shot_private.actor()`-Pruefung auf `auth.users.phone_confirmed_at` und die Telefon-Claims/Business-Freigabe bei der Umstellung erhalten und testen.
+- **Morgen fortsetzen:** Private Registrierung, Login, bestehende Phone-Konto-Migration und lokalisierte Account-UI umsetzen; Tests fuer unbestaetigte/bestaetigte Nummer, doppelte Telefonnummer, bestehende UID und Business-Konto ergaenzen. Danach fokussierte Tests, neue Preview-APK und Geraeteabnahme. Keine SMS durch den Agenten ohne ausdrueckliche Freigabe versenden; keine Beta-UIDs, Beta-Zeitfenster oder Echtgeld-Gates ungefragt aendern.
+
 ## Checkpoint: Brand Content Dev-Backend deployed - 13.10.2026
 
 - Migration `20261013000000_one_shot_brand_content.sql` erfolgreich auf `evtqswcjkpleoianiztd` angewendet; `one-shot-image` und `one-shot-e2e` anschliessend deployed.
