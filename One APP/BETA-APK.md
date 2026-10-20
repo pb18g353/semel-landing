@@ -3,6 +3,77 @@
 Stand: 20.10.2026. Ausschliesslich Dev-Projekt `evtqswcjkpleoianiztd`;
 kein Echtgeld. Das Launchdatum 01.01.2027 00:01 Europe/Zurich bleibt erhalten.
 
+**Neuer Client-Flow (noch nicht in der unten verlinkten APK):** Private Tester
+registrieren sich mit E-Mail, Passwort und Telefonnummer. Nach gegebenenfalls
+noetiger E-Mail-Bestaetigung und Anmeldung bestaetigen sie die Nummer einmalig
+per SMS. Ohne bestaetigte Nummer sind nur Live-Fotos und Gallery sichtbar;
+Queue und Market bleiben gesperrt. Kein SMS-Login fuer Bestandskonten mehr.
+
+## 30-Tage-Test ohne Telefonnummer
+
+Dieser gesonderte Ablauf wird **erst nach dem Deploy** der Migration
+`20261020020000_one_shot_phone_free_beta.sql` im **Dev-Projekt** moeglich.
+Die normale Registrierung mit Telefonnummer bleibt unveraendert; die zehn
+nummernlosen Testkonten muessen mit eindeutiger E-Mail, Passwort und
+bestaetigter E-Mail vom Betreiber in Supabase Auth angelegt werden. Zugangsdaten
+einzeln und sicher an Tester verteilen, nie in Chat, Git oder Skript eintragen.
+Bis zur Migration sind diese Konten auf die Fotoansicht beschraenkt.
+
+Im lokalen Terminal `ONE_APP_CLOUD_TEST_PROJECT=evtqswcjkpleoianiztd`,
+`SUPABASE_SERVICE_ROLE_KEY` und `ONE_APP_BETA_TEST_EMAILS` (genau zehn
+kommagetrennte E-Mail-Adressen) nur als Umgebungsvariablen setzen. URL und
+Anon-Key kommen wie bisher aus der lokalen `.env`. Weder die zehn Passwoerter
+noch der Service-Role-Key gehoeren in diesen Text oder in die App. Der
+Betreiber prueft vor dem Start: Zahlungs-Gate aus, E2E-Modus aus, keine
+fremden aktiven Queue-Eintraege, Moderation und Datenschutz fuer echte Fotos
+geprueft. Die neue Beta-Ausnahme gilt ausschliesslich fuer bestaetigte
+E-Mail-Konten auf der Dev-Allowlist, bis zum ersten Ablaufzeitpunkt von
+Beta-Fenster bzw. individueller Freigabe, maximal fuer den einmal gestarteten
+30-Tage-Zeitraum vor Launch. Ausserhalb davon braucht auch ein Tester eine
+bestaetigte Nummer. Die Tester koennen sich mit E-Mail/Passwort anmelden;
+das Verifikationsfeld wird bei aktiver Freigabe nicht angezeigt.
+
+```powershell
+Set-Location "one-app"
+npm run beta:open
+```
+
+`beta:open` traegt die zehn vorhandenen Auth-UIDs in die Allowlist ein,
+setzt beide Ablaufzeiten auf 30 Tage und aktiviert **nur** den simulierten
+Test-Trade. Es aendert weder den Launchtermin noch das Echtgeld-Gate.
+Nach Ablauf wird die Ausnahme automatisch unwirksam; eine neue Testphase
+erfordert eine separate bewusste Entscheidung. `e2e_enabled` niemals fuer
+diese mehrtaegige Phase aktivieren.
+
+Market: Mit nur zehn Konten gibt es keine zwei handelbaren Warteplaetze,
+weil 1 bis 10 geschuetzt sind und ein weiterer Platz gerade aktiv ist.
+`npm run beta:market` legt deshalb elf eindeutige, maximal 15 Minuten
+freigegebene Fuelleintraege an. **Vorher muss die aktive Queue leer sein**;
+zwei Tester stehen bereit und treten direkt nach dem Befehl bei: der erste
+erreicht Warteplatz 11 und inseriert zu einem simulierten Preis, der zweite
+Warteplatz 12 und bestaetigt den Testkauf. Durch echte 60-Sekunden-Turns
+veraendern sich diese Plaetze schnell; fuer weitere Market-Runden erst
+zuruecksetzen und dann erneut vorbereiten. Keine Karte oder Bank wird benutzt.
+
+```powershell
+npm run beta:market
+npm run beta:reset
+npm run beta:close
+```
+
+`beta:reset` schliesst Fenster und simulierten Handel, loescht ausschliesslich
+Spiel-Daten und Medien der freigegebenen Test-UIDs einschliesslich
+Fuelleintraegen, prueft das Inventar und behaelt die zehn Auth-Konten samt
+Passwoertern. Erst nach vollstaendig erfolgreichem Reset oeffnet es wieder
+bis zum **urspruenglichen** Ablaufzeitpunkt, nie um weitere 30 Tage. Bei
+Fehlern bleibt das Fenster geschlossen; den Befehl nicht unkontrolliert
+wiederholen, sondern Bestand und Storage pruefen. `beta:close` sperrt den
+Zugang und den Test-Trade sofort, ohne Testkonten zu loeschen.
+
+Noch separat abzunehmen: Migration/pgTAP im Dev-Projekt, tatsaechlicher
+Market-Ablauf mit zwei Geraeten, Reset samt Storage und anschliessender
+erneuter Login/Shot. Diese Testphase ersetzt keinen echten SMS-Test.
+
 ## Vor der Einladung
 
 ### Kostenloser OTP-Probelauf ohne SMS
@@ -56,8 +127,10 @@ externen Einladung echte SMS und Missbrauchsschutz separat abnehmen.
    ausschliesslich in Twilio/Supabase eingeben; keine Keys oder OTP-Codes in
    Chat, Git oder APK. OTP-Rate-Limits und CAPTCHA/Missbrauchsschutz vor
    externer Einladung pruefen. SMS sind nicht generell kostenlos.
-3. App-Account-Tab: Tester meldet sich mit eigener E.164-Nummer an, bestaetigt
-   den per SMS erhaltenen OTP-Code und prueft erneuten Login. Bis zur
+3. Mit neuer APK: Tester registriert sich im Account-Tab mit E-Mail, Passwort
+   und eigener E.164-Nummer, bestaetigt gegebenenfalls die E-Mail, meldet sich
+   mit E-Mail/Passwort an und bestaetigt die Nummer einmalig per SMS. Danach
+   prueft er erneuten Login ohne weitere SMS. Bis zur
    Aufnahme in die Tester-Liste darf die Queue vor Launch nicht offen sein.
    Betreiber ermittelt die Auth-UID im Dev-Dashboard unter Authentication > Users.
    Keine Telefonnummern im Repo oder Runbook ablegen.
@@ -69,7 +142,7 @@ externen Einladung echte SMS und Missbrauchsschutz separat abnehmen.
 
 Nur ein Betreiber fuehrt im SQL-Editor des **Dev-Projekts** eine kurze,
 nachvollziehbare Testfreigabe aus. UID(s) sind die zuvor per SMS verifizierten
-Auth-Konten, keine Telefonnummern und keine Service-Role-Keys in der App.
+Auth-Konten mit bestaetigter Telefonnummer, keine Telefonnummern und keine Service-Role-Keys in der App.
 Vorher sicherstellen, dass kein automatisierter E2E-Lauf aktiv ist.
 
 ```sql
@@ -115,7 +188,7 @@ abgenommen sind. Fuer die erste kleine Gruppe kann der Handel aus bleiben.
   Kamera/Upload, Gallery, Vote/View, Offline-Wiederaufnahme und Moderation.
   Nicht aufgenommene oder abgelaufene Konten muessen am Queue-Beitritt scheitern.
 - Brand-Login benoetigt weiterhin eine separate Business-Freigabe,
-  Medien eine manuelle Moderatorfreigabe. Brand-Video-Codec auf echten
+   zusaetzlich eine bestaetigte Nummer; Medien eine manuelle Moderatorfreigabe. Brand-Video-Codec auf echten
   Android-/Web-Dateien gemaess [BRAND-CONTENT-FEATURE.md](BRAND-CONTENT-FEATURE.md#videoprofil-auf-echten-dateien-abnehmen) pruefen.
 - Vor externen Tests die Moderations- und Datenschutzprozesse klaeren.
   iOS ist mit einer Android-APK nicht abgedeckt.

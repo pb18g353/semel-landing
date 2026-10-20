@@ -6,7 +6,7 @@ Stand: 13.10.2026
 
 ## Zielbild fuer die naechste Etappe
 
-Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Kreislauf mit zwei echten mobilen Konten: SMS-Anmeldung, Queue, Foto, Vote, View und ein simulierter Positionskauf ohne Bank oder Echtgeld. Die bestehende Cloud bleibt Entwicklungsumgebung. Echtgeld bleibt technisch gesperrt.
+Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Kreislauf mit zwei echten mobilen Konten: E-Mail-/Passwort-Anmeldung, einmalige SMS-Bestaetigung der Telefonnummer, Queue, Foto, Vote, View und ein simulierter Positionskauf ohne Bank oder Echtgeld. Die bestehende Cloud bleibt Entwicklungsumgebung. Echtgeld bleibt technisch gesperrt.
 
 ## Build- und Teststrategie (08.10.2026)
 
@@ -20,6 +20,10 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 
 **Beta-Update 20.10.2026:** Die additive geschlossene Beta-Freigabe ist im Dev-Projekt deployed; Zeitfenster und Tester-Liste sind noch leer. Cloud-E2E nach Deploy gruen. Eine neue Preview-APK ist bei EAS in Arbeit. [BETA-APK.md](BETA-APK.md) fuehrt SMS-Einrichtung, begrenzten Testbetrieb und Abschaltung auf; echte SMS und externes Tester-Onboarding stehen noch aus.
 
+**Auth-Update 20.10.2026:** Private Registrierung verlangt E-Mail, Passwort und Telefonnummer; nach E-Mail-Login wird die Nummer einmalig per SMS bestaetigt. Auch Business-Konten brauchen eine bestaetigte Nummer plus Betreiberfreigabe. Ohne bestaetigte Nummer nur Fotos ansehen; kein SMS-Bestandskonto-Login. Die additive DB-Migration ist noch nicht deployed. Die vorhandene Beta-APK enthaelt diesen Ablauf noch nicht; Geraeteabnahme und neuer Build bleiben offen. Keine SMS durch den Agenten ohne Freigabe versenden.
+
+**30-Tage-Testgruppe 20.10.2026:** Lokale Implementierung fuer zehn vom Betreiber angelegte E-Mail-/Passwort-Konten ohne Nummer, befristete Dev-Allowlist, simulierten Market mit elf kurzfristigen Fuellpositionen sowie Wiederholungs-Reset ohne Loeschen der Auth-Konten vorbereitet. `BETA-APK.md` beschreibt Befehle und Schranken. Noch offen: Migration im Dev-Projekt ausrollen, Cloud-pgTAP und echte Market-/Reset-Abnahme; kein Testfenster geoeffnet und keine Konten angelegt.
+
 ### P0 - Launch-Umfang und Compliance festlegen
 
 - [ ] Start-Laender und Altersmodell entscheiden (18+ oder Minderjaehrige mit Schutzmechanismen); Fotos, Market, Moderation sowie Apple-/Google-Regeln einbeziehen.
@@ -28,6 +32,8 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 
 ### P1 - Echte SMS-Anmeldung abnehmen
 
+- [x] E-Mail-/Passwort-Registrierung mit Pflichtnummer und einmaliger SMS-Bestaetigung lokal implementieren; ohne Nummer nur Fotoansicht, keine Queue-/Market-Aktionen.
+- [ ] E-Mail-Bestaetigung, Nummernbindung an derselben UID, doppelte Nummer, Business-Freigabe und neue Registrierung auf echten Konten abnehmen; danach Preview-APK bauen und auf Geraeten testen.
 - [ ] Twilio und Supabase Phone Auth fuer die beschlossenen Start-Laender konfigurieren; Zugangsdaten nur direkt in den Dashboards hinterlegen.
 - [ ] SMS-Budget, Sender, Rate Limits und Missbrauchsschutz festlegen.
 - [ ] Auf zwei echten Geraeten OTP-Erfolg, falschen/abgelaufenen Code, erneuten Versand, Provider-/Netzfehler und App-Neustart testen.

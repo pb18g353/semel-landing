@@ -203,17 +203,26 @@ function oneShotAuthErrorMessage(error: unknown): string {
   return oneShotErrorMessage(error);
 }
 
-export async function sendOneShotOtp(phone: string): Promise<void> {
-  const { error } = await withNetworkDeadline(supabase.auth.signInWithOtp({ phone: normalizeOneShotPhone(phone) }));
+export async function registerOneShotPrivate(email: string, password: string, phone: string): Promise<void> {
+  const normalizedPhone = normalizeOneShotPhone(phone);
+  const { data, error } = await withNetworkDeadline(supabase.auth.signUp({ email: email.trim(), password }));
+  if (error) throw error;
+  if (data.session) await attachOneShotPhone(normalizedPhone);
+}
+
+export async function attachOneShotPhone(phone: string): Promise<void> {
+  const { error } = await withNetworkDeadline(supabase.auth.updateUser({ phone: normalizeOneShotPhone(phone) }));
   if (error) throw new Error(oneShotAuthErrorMessage(error));
 }
 
-export async function verifyOneShotOtp(phone: string, token: string): Promise<void> {
+export async function confirmOneShotPhone(phone: string, token: string): Promise<void> {
   if (!/^\d{6,10}$/.test(token.trim())) throw new Error(i18n.t('errors.invalidCode'));
   const { error } = await withNetworkDeadline(supabase.auth.verifyOtp({
-    phone: normalizeOneShotPhone(phone), token: token.trim(), type: 'sms',
+    phone: normalizeOneShotPhone(phone), token: token.trim(), type: 'phone_change',
   }));
   if (error) throw new Error(oneShotAuthErrorMessage(error));
+  const { error: refreshError } = await withNetworkDeadline(supabase.auth.refreshSession());
+  if (refreshError) throw refreshError;
 }
 
 export async function signInOneShotBusiness(email: string, password: string): Promise<void> {

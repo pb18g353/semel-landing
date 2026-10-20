@@ -17,10 +17,10 @@ import {
   appealOneShotPhoto, appealOneShotSuspension, blockOneShotAuthor, buyOneShotAdSlot, buyOneShotPosition, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotAdBuyingEnabled, getOneShotAdMarket, getOneShotBlocks, getOneShotGallery,
   getOneShotHistory, getOneShotMarket, getOneShotMarketPricing, getOneShotPhotoUrl, getOneShotTestTradeEnabled, getTimedOneShotState, getOneShotLatestPhoto, getOneShotPhoto,
   getOneShotCurrentBrandBroadcast,
-  joinOneShot, leaveOneShot, listOneShotPosition, normalizeOneShotPhone, ONE_SHOT_REPORT_REASONS, oneShotErrorMessage,
+  attachOneShotPhone, confirmOneShotPhone, joinOneShot, leaveOneShot, listOneShotPosition, normalizeOneShotPhone, ONE_SHOT_REPORT_REASONS, oneShotErrorMessage,
   OneShotAdListing, OneShotBlock, OneShotBrandBroadcast, OneShotListing, OneShotMarketPricing, OneShotPhoto, OneShotReportReason, OneShotState, OneShotUploadError, publishOneShot, publishOneShotBrandLivePhoto,
-  remainingSeconds, reportOneShotPhoto, sendOneShotOtp, signInOneShotBusiness, signOutOneShot, unblockOneShotUser,
-  uploadAndPublishOneShot, verifyOneShotOtp,
+  registerOneShotPrivate, remainingSeconds, reportOneShotPhoto, signInOneShotBusiness, signOutOneShot, unblockOneShotUser,
+  uploadAndPublishOneShot,
 } from '../lib/oneShot';
 import { oneShotColors as colors } from '../theme';
 
@@ -139,7 +139,9 @@ function PhotoImage({ path, large = false }: { path: string; large?: boolean }) 
   );
 }
 
-export default function OneShotScreen({ userId, userIdentity }: { userId: string | null; userIdentity: string | null }) {
+export default function OneShotScreen({ userId, userIdentity, phoneVerified }: {
+  userId: string | null; userIdentity: string | null; phoneVerified: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const [tab, setTab] = useState<Tab>('Queue');
   const [language, setLanguage] = useState<string>(i18n.language);
@@ -693,36 +695,43 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
                   })} />
                 </View>)}
           </View>}
-          <View style={styles.card}>
-            <Text style={styles.title}>{t('account.smsTitle')}</Text>
-            <Text style={styles.muted}>{t('account.smsInfo')}</Text>
+          {userId && !phoneVerified && !account?.eligible && <View style={styles.card}>
+            <Text style={styles.title}>{t('account.verifyPhoneTitle')}</Text>
+            <Text style={styles.muted}>{t('account.verifyPhoneInfo')}</Text>
             <Field label={t('account.phoneLabel')} accessibilityLabel={t('account.phoneLabel')} placeholder={t('account.phonePlaceholder')}
               value={phone} onChangeText={(value) => { setPhone(value); setSentPhone(null); setCode(''); }}
               keyboardType="phone-pad" autoComplete="tel" editable={!busy} />
             <Button title={sentPhone ? t('account.resendCode') : t('account.sendCode')} disabled={busy} onPress={() => void act(async () => {
               const normalizedPhone = normalizeOneShotPhone(phone);
-              await sendOneShotOtp(normalizedPhone); setSentPhone(normalizedPhone); setNotice(t('account.codeSent'));
+              await attachOneShotPhone(normalizedPhone);
+              setSentPhone(normalizedPhone); setNotice(t('account.codeSent'));
             })} />
             {sentPhone && <>
               <Field label={t('account.codeLabel')} accessibilityLabel={t('account.codeLabel')} placeholder={t('account.codePlaceholder')}
                 value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="sms-otp" editable={!busy} />
               <Button title={t('account.verify')} disabled={busy} onPress={() => void act(async () => {
-                await verifyOneShotOtp(sentPhone, code); setCode(''); setNotice(t('account.verifiedNotice'));
+                await confirmOneShotPhone(sentPhone, code);
+                setCode(''); setSentPhone(null); setNotice(t('account.verifiedNotice'));
               })} />
             </>}
-          </View>
-          <View style={styles.card}>
-            <Text style={styles.title}>{t('account.businessTitle')}</Text>
-            <Text style={styles.muted}>{t('account.businessInfo')}</Text>
+          </View>}
+          {!userId && <View style={styles.card}>
+            <Text style={styles.title}>{t('account.emailTitle')}</Text>
+            <Text style={styles.muted}>{t('account.emailInfo')}</Text>
             <Field label={t('account.emailLabel')} accessibilityLabel={t('account.emailLabel')} placeholder={t('account.emailPlaceholder')}
               value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" editable={!busy} />
             <Field label={t('account.passwordLabel')} accessibilityLabel={t('account.passwordLabel')} placeholder={t('account.passwordPlaceholder')}
               value={password} onChangeText={setPassword} secure showPasswordLabel={t('account.showPassword')}
               hidePasswordLabel={t('account.hidePassword')} autoComplete="current-password" editable={!busy} />
-            <Button title={t('account.businessSignIn')} disabled={busy} onPress={() => void act(async () => {
+            <Button title={t('account.signIn')} disabled={busy || !email.trim() || !password} onPress={() => void act(async () => {
               await signInOneShotBusiness(email, password); setPassword('');
             })} />
-          </View>
+            <Field label={t('account.phoneLabel')} accessibilityLabel={t('account.phoneLabel')} placeholder={t('account.phonePlaceholder')}
+              value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" editable={!busy} />
+            <Button title={t('account.register')} variant="secondary" disabled={busy || !email.trim() || !password || !phone.trim()} onPress={() => void act(async () => {
+              await registerOneShotPrivate(email, password, phone); setPassword(''); setNotice(t('account.registered'));
+            })} />
+          </View>}
         </>}
       </ScrollView>
       <Modal visible={cameraOpen} animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={() => setCameraOpen(false)}>
@@ -746,7 +755,7 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
           </SafeAreaView>
         </View>
       </Modal>
-      <View style={styles.tabs}>{tabs.map((name) => {
+      <View style={styles.tabs}>{tabs.filter((name) => account?.eligible || name === 'Queue' || name === 'Gallery').map((name) => {
         const Icon = tabIcons[name];
         const selected = tab === name;
         return <Pressable key={name} accessibilityRole="tab" accessibilityLabel={t(tabLabelKeys[name])}

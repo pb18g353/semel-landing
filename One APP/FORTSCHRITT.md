@@ -1,5 +1,25 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Geschlossene 30-Tage-Beta fuer zehn Testkonten lokal vorbereitet - 20.10.2026
+
+- Nur Dev-Projekt: E-Mail-bestaetigte Konten auf der ablaufenden Beta-Allowlist koennen ohne Telefonnummer am vollen Kreislauf teilnehmen; ausserhalb der Freigabe bleibt die Nummer Pflicht. Queue-Handoff/Push und freigegebene Business-Konten sind einbezogen. Noch nicht deployed.
+- Betreiber-Skript `scripts/beta-test.mjs` bietet `open` (einmalig 30 Tage, genau zehn bekannte E-Mail-Konten), `market` (elf kurzlebige Fuellpositionen fuer echte Plaetze 11/12), `reset` (Spiel-Daten und Storage weg, Logins/Passwoerter bleiben, altes Ablaufdatum) und `close` (sofortige Sperre). Echtgeld-Gate wird nicht geoeffnet.
+- Lokale DB-Vertragstests und SQL-Parsing erfolgreich; transaktionaler Cloud-pgTAP, echter Market-/Reset-Lauf und neue Preview-APK bleiben zur Abnahme offen. Keine Auth-Testkonten angelegt und keine Cloud-Flags oder SMS geaendert.
+
+## Checkpoint: Registrierung mit Pflichtnummer, kein Bestandskonto-Login - 20.10.2026
+
+- Nutzerentscheidung: Neue private Konten geben E-Mail, Passwort und Telefonnummer bei der Registrierung an. Der SMS-Code bestaetigt die Nummer einmalig am E-Mail-Konto; ohne bestaetigte Nummer sind nur Live-Fotos und Gallery zum Ansehen sichtbar. Der alte SMS-Login und die Migration von Telefonkonten entfallen.
+- Beim Signup mit sofortiger Session wird `updateUser({ phone })` direkt ausgefuehrt; bei erforderlicher E-Mail-Bestaetigung erfolgt die Nummernbindung nach dem E-Mail-Login. Bis zur SMS-Bestaetigung sperrt `one_shot_private.actor()` Queue und weitere geschuetzte Aktionen. Auch Business-Konten brauchen eine bestaetigte Nummer und zusaetzlich die separate Betreiberfreigabe. Die additive DB-Migration ist noch nicht deployed.
+- Die bisherige Preview-APK enthaelt noch den alten Login; nach lokalem Test und Geraeteabnahme neu bauen. Keine SMS durch den Agenten versendet; keine Beta-/Payment-Freigaben geaendert.
+
+## Checkpoint: Privates E-Mail-Onboarding lokal umgesetzt - 20.10.2026
+
+Dieser Zwischenstand zur Migration bestehender SMS-Konten ist durch die obige Entscheidung ueberholt.
+
+- Neue private Konten registrieren sich mit E-Mail/Passwort; die Telefonnummer wird am angemeldeten Konto per `phone_change` einmalig bestaetigt. `actor()` verweigert unbestaetigten Nummern weiter die Queue, Telefon-Claims bleiben serverseitig aktiv.
+- Bestehende SMS-Konten melden sich einmalig mit `shouldCreateUser: false` an und hinterlegen E-Mail/Passwort per `updateUser` auf derselben Auth-UID; keine neue Registrierung fuer die Migration. Business-Login bleibt E-Mail/Passwort mit bestehender Betreiberfreigabe.
+- Account-UI EN/DE und lokale Auth-Regressionstests ergaenzt. Keine echte SMS versendet, keine Beta- oder Echtgeld-Freigabe geaendert. E-Mail-Bestaetigung, Migration und doppelte Nummer auf echten Konten sowie ein neuer Preview-Build bleiben zur Abnahme offen.
+
 ## Checkpoint: Auth-Entscheid fuer ONE SHOT - 20.10.2026
 
 - **Beschlossen:** Privatnutzer registrieren sich mit E-Mail und Passwort, bestaetigen ihre Telefonnummer einmalig per SMS und melden sich spaeter mit E-Mail und Passwort an. Bei fortbestehender Session ist ohnehin keine neue Anmeldung noetig. Business-Konten behalten zunaechst E-Mail/Passwort und die Betreiberfreigabe.

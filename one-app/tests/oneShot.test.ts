@@ -4,7 +4,7 @@ import React from 'react';
 
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(), getSession: vi.fn(), signInWithOtp: vi.fn(), verifyOtp: vi.fn(),
-  signInWithPassword: vi.fn(), signOut: vi.fn(), signInAnonymously: vi.fn(),
+  signInWithPassword: vi.fn(), signUp: vi.fn(), updateUser: vi.fn(), refreshSession: vi.fn(), signOut: vi.fn(), signInAnonymously: vi.fn(),
   from: vi.fn(), upload: vi.fn(), createSignedUrl: vi.fn(), remove: vi.fn(),
   manipulateAsync: vi.fn(), registerForPushNotifications: vi.fn(), invoke: vi.fn(),
   getReduceMotion: vi.fn(), addReduceMotionListener: vi.fn(),
@@ -51,6 +51,7 @@ vi.mock('../src/lib/supabase', () => ({
     auth: {
       getSession: mocks.getSession, signInWithOtp: mocks.signInWithOtp,
       verifyOtp: mocks.verifyOtp, signInWithPassword: mocks.signInWithPassword,
+      signUp: mocks.signUp, updateUser: mocks.updateUser, refreshSession: mocks.refreshSession,
       signOut: mocks.signOut, signInAnonymously: mocks.signInAnonymously,
     },
     storage: { from: mocks.from },
@@ -91,9 +92,9 @@ import {
   acceptOneShot, appealOneShotPhoto, appealOneShotSuspension, blockOneShotAuthor, buyOneShotAdSlot, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotAdBuyingEnabled, getOneShotAdMarket, getOneShotBlocks, getOneShotGallery,
   getOneShotHistory, getOneShotMarket, getOneShotMarketPricing, getOneShotPhotoUrl, getOneShotState, getOneShotLatestPhoto, getTimedOneShotState, getOneShotPhoto,
   joinOneShot, leaveOneShot, listOneShotPosition, OneShotEntry, OneShotPhoto, publishOneShot,
-  remainingSeconds, reportOneShotPhoto, restoreOneShotSession, sendOneShotOtp, signInOneShotBusiness,
+  attachOneShotPhone, confirmOneShotPhone, registerOneShotPrivate, remainingSeconds, reportOneShotPhoto, restoreOneShotSession, signInOneShotBusiness,
   validateOneShotBrandVideo,
-  signOutOneShot, unblockOneShotUser, uploadAndPublishOneShot, verifyOneShotOtp,
+  signOutOneShot, unblockOneShotUser, uploadAndPublishOneShot,
 } from '../src/lib/oneShot';
 
 const activeEntry: OneShotEntry = {
@@ -109,6 +110,9 @@ describe('global one-shot mobile service', () => {
     mocks.signInWithOtp.mockResolvedValue({ error: null });
     mocks.verifyOtp.mockResolvedValue({ error: null });
     mocks.signInWithPassword.mockResolvedValue({ error: null });
+    mocks.signUp.mockResolvedValue({ error: null });
+    mocks.updateUser.mockResolvedValue({ error: null });
+    mocks.refreshSession.mockResolvedValue({ error: null });
     mocks.signOut.mockResolvedValue({ error: null });
     mocks.from.mockReturnValue({
       upload: mocks.upload, createSignedUrl: mocks.createSignedUrl, remove: mocks.remove,
@@ -174,43 +178,63 @@ describe('global one-shot mobile service', () => {
     }
   });
 
-  it('sends and verifies an E.164 SMS OTP without granting a local role', async () => {
-    await sendOneShotOtp(' +491701234567 ');
-    expect(mocks.signInWithOtp).toHaveBeenCalledWith({ phone: '+491701234567' });
-    await verifyOneShotOtp('+491701234567', ' 123456 ');
-    expect(mocks.verifyOtp).toHaveBeenCalledWith({
-      phone: '+491701234567', token: '123456', type: 'sms',
-    });
+  it('registers privately by email and verifies the attached phone before queue access', async () => {
+    mocks.signUp.mockResolvedValueOnce({ data: { session: { user: { id: 'private-user' } } }, error: null });
+    await registerOneShotPrivate(' person@example.com ', 'secret12', ' +491701234567 ');
+    expect(mocks.signUp).toHaveBeenCalledWith({ email: 'person@example.com', password: 'secret12' });
+    expect(mocks.updateUser).toHaveBeenCalledWith({ phone: '+491701234567' });
+    await confirmOneShotPhone('+491701234567', ' 123456 ');
+    expect(mocks.verifyOtp).toHaveBeenCalledWith({ phone: '+491701234567', token: '123456', type: 'phone_change' });
+    expect(mocks.refreshSession).toHaveBeenCalledOnce();
     expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.signInWithOtp).not.toHaveBeenCalled();
+  });
+
+  it('requires a valid phone before signup and waits for email confirmation when no session exists', async () => {
+    await expect(registerOneShotPrivate('person@example.com', 'secret12', '01701234567')).rejects.toThrow(en.errors.invalidPhone);
+    expect(mocks.signUp).not.toHaveBeenCalled();
+    mocks.signUp.mockResolvedValueOnce({ data: { session: null }, error: null });
+    await registerOneShotPrivate('person@example.com', 'secret12', '+491701234567');
+    expect(mocks.signUp).toHaveBeenCalledOnce();
+    expect(mocks.updateUser).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid phone changes and leaves duplicate phone errors visible', async () => {
+    await expect(attachOneShotPhone('01701234567')).rejects.toThrow(en.errors.invalidPhone);
+    await expect(confirmOneShotPhone('+491701234567', 'oops')).rejects.toThrow(en.errors.invalidCode);
+    expect(mocks.updateUser).not.toHaveBeenCalled();
+    expect(mocks.verifyOtp).not.toHaveBeenCalled();
+    mocks.updateUser.mockResolvedValueOnce({ error: new Error('Phone already registered') });
+    await expect(attachOneShotPhone('+491701234567')).rejects.toThrow('Phone already registered');
   });
 
   it.each(['01701234567', '+0123456789', '+49 1701234567', '+1', '+1234567890123456'])(
     'rejects invalid E.164 phone %s', async (phone) => {
-      await expect(sendOneShotOtp(phone)).rejects.toThrow('E.164');
-      expect(mocks.signInWithOtp).not.toHaveBeenCalled();
+      await expect(registerOneShotPrivate('person@example.com', 'secret12', phone)).rejects.toThrow('E.164');
+      expect(mocks.signUp).not.toHaveBeenCalled();
     },
   );
 
   it('rejects invalid SMS codes and forwards provider verification failures', async () => {
-    await expect(verifyOneShotOtp('+491701234567', 'oops')).rejects.toThrow('verification code');
+    await expect(confirmOneShotPhone('+491701234567', 'oops')).rejects.toThrow('verification code');
     expect(mocks.verifyOtp).not.toHaveBeenCalled();
     mocks.verifyOtp.mockResolvedValue({ error: new Error('Expired OTP') });
-    await expect(verifyOneShotOtp('+491701234567', '123456')).rejects.toThrow(en.errors.smsCodeExpired);
+    await expect(confirmOneShotPhone('+491701234567', '123456')).rejects.toThrow(en.errors.smsCodeExpired);
   });
 
   it('translates SMS provider rate limits and network failures', async () => {
-    mocks.signInWithOtp.mockResolvedValue({
+    mocks.updateUser.mockResolvedValue({
       error: Object.assign(new Error('Too many requests'), { code: 'over_sms_send_rate_limit', status: 429 }),
     });
-    await expect(sendOneShotOtp('+491701234567')).rejects.toThrow(en.errors.smsRateLimited);
-    mocks.signInWithOtp.mockResolvedValue({ error: new Error('Failed to fetch') });
-    await expect(sendOneShotOtp('+491701234567')).rejects.toThrow(en.errors.smsUnavailable);
-    mocks.signInWithOtp.mockResolvedValue({
+    await expect(attachOneShotPhone('+491701234567')).rejects.toThrow(en.errors.smsRateLimited);
+    mocks.updateUser.mockResolvedValue({ error: new Error('Failed to fetch') });
+    await expect(attachOneShotPhone('+491701234567')).rejects.toThrow(en.errors.smsUnavailable);
+    mocks.updateUser.mockResolvedValue({
       error: Object.assign(new Error('SMS provider failed'), { code: 'sms_send_failed', status: 500 }),
     });
-    await expect(sendOneShotOtp('+491701234567')).rejects.toThrow(en.errors.smsUnavailable);
+    await expect(attachOneShotPhone('+491701234567')).rejects.toThrow(en.errors.smsUnavailable);
     mocks.verifyOtp.mockResolvedValue({ error: Object.assign(new Error('Invalid token'), { code: 'invalid_otp' }) });
-    await expect(verifyOneShotOtp('+491701234567', '123456')).rejects.toThrow(en.errors.smsCodeInvalid);
+    await expect(confirmOneShotPhone('+491701234567', '123456')).rejects.toThrow(en.errors.smsCodeInvalid);
   });
 
   it('uses localized accessibility descriptions for queue countdowns', () => {
@@ -334,7 +358,7 @@ describe('global one-shot mobile service', () => {
     vi.mocked(React.useEffect).mockImplementation((effect) => {
       if (mounting) effects.push(effect);
     });
-    const render = () => { cursor = 0; return OneShotScreen({ userId: 'viewer', userIdentity: 'viewer@example.com' }); };
+    const render = () => { cursor = 0; return OneShotScreen({ userId: 'viewer', userIdentity: 'viewer@example.com', phoneVerified: true }); };
     type Node = { type?: unknown; props?: { title?: string; disabled?: boolean; accessibilityLabel?: string; secureTextEntry?: boolean; animationType?: string; onPress?: () => void; onOpen?: () => void; photo?: OneShotPhoto | null; children?: unknown } };
     const nodes = (tree: unknown): Node[] => {
       if (Array.isArray(tree)) return tree.flatMap(nodes);
