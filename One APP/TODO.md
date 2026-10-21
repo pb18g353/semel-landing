@@ -2,11 +2,11 @@
 
 <!-- markdownlint-disable MD013 -->
 
-Stand: 13.10.2026
+Stand: 21.10.2026
 
 ## Zielbild fuer die naechste Etappe
 
-Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Kreislauf mit zwei echten mobilen Konten: SMS-Anmeldung, Queue, Foto, Vote, View und ein simulierter Positionskauf ohne Bank oder Echtgeld. Die bestehende Cloud bleibt Entwicklungsumgebung. Echtgeld bleibt technisch gesperrt.
+Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Kreislauf mit zwei echten mobilen Konten: E-Mail-/Passwort-Anmeldung, einmalige SMS-Nummernbestaetigung, Queue, Foto, Vote, View und ein simulierter Positionskauf ohne Bank oder Echtgeld. Die bestehende Cloud bleibt Entwicklungsumgebung. Echtgeld bleibt technisch gesperrt.
 
 ## Build- und Teststrategie (08.10.2026)
 
@@ -14,11 +14,13 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 - **Gebundelter Geraetest:** Erst nach dem Code-Freeze einen neuen EAS-Preview-Build installieren und die offenen nativen P5-Szenarien in einem Testfenster abarbeiten: Queue/Push/Timeout, Kamera/Upload, Gallery/Votes, Offline sowie Hintergrund/Vordergrund und beide Geraetegroessen. Testkonten danach bereinigen.
 - **Weitere Builds vermeiden:** Nach dem Preview-Build nur dann eine separate nummerierte/finale APK erzeugen, wenn sich seit dem getesteten Stand noch Code geaendert hat oder ein Release-Artefakt benoetigt wird. Kein Preview-Build fuer reine Dokumentations-, Entscheidungs- oder API-/Cloud-Arbeiten.
 
-## Aktuelle naechste Schritte (Stand 13.10.2026)
+## Aktuelle naechste Schritte (Stand 21.10.2026)
+
+**Auth-Update 21.10.2026:** E-Mail/Passwort-Registrierung und -Login fuer private Konten sowie einmalige SMS-Bestaetigung der Nummer sind lokal implementiert. Ohne serverseitige Berechtigung sind nur Gallery und Top 100 sichtbar; das Profil bleibt erreichbar. Phone-only-Login gibt es im Launch-Client nicht. Bestehende Phone-only-Testkonten nur vor Launch aus einer noch aktiven Session auf derselben UID umstellen oder bereinigen. Vor einer Beta-Abnahme E-Mail-Auto-Confirm im Dev-Projekt pruefen/deaktivieren und den gesamten Auth-Ablauf samt UID-/Nummern-Bindung auf dem Geraet testen; dafuer wird eine neue Preview-APK benoetigt. Noch keine neue APK erstellt, keine SMS versandt und keine Beta-Freigabe geoeffnet.
 
 **Projektstand:** Der technische Kern, Cloud-E2E/Storage-HTTP-E2E und die Android-P5-Geraeteabnahme sind laut Checkpoint vom 08.10. abgeschlossen. Die aktuelle Preview-APK ist getestet; Testkonten und E2E-Fenster wurden bereinigt. Echtgeld bleibt gesperrt. Fuer die folgenden Entscheidungen und Cloud-Arbeiten ist kein neuer APK-Build erforderlich.
 
-**Beta-Update 20.10.2026:** Die additive geschlossene Beta-Freigabe ist im Dev-Projekt deployed; Zeitfenster und Tester-Liste sind noch leer. Cloud-E2E nach Deploy gruen. Eine neue Preview-APK ist bei EAS in Arbeit. [BETA-APK.md](BETA-APK.md) fuehrt SMS-Einrichtung, begrenzten Testbetrieb und Abschaltung auf; echte SMS und externes Tester-Onboarding stehen noch aus.
+**Beta-Update 20.10.2026:** Die additive geschlossene Beta-Freigabe ist im Dev-Projekt deployed; Zeitfenster und Tester-Liste sind noch leer. Cloud-E2E nach Deploy gruen. Die Preview-APK vom 20.10. ist fertig, enthaelt aber noch den alten SMS-Login. [BETA-APK.md](BETA-APK.md) fuehrt SMS-Einrichtung, begrenzten Testbetrieb und Abschaltung auf; externe Tester stehen noch aus.
 
 ### P0 - Launch-Umfang und Compliance festlegen
 
@@ -26,12 +28,14 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 - [ ] Moderationspflichten und Datenschutz konkretisieren: Nutzungsbedingungen, Datenschutzerklaerung, Retention/Loeschung, Kontakt fuer Meldungen, Behoerden-Meldeweg und DPA mit Sightengine.
 - [ ] Entscheidungen und offene Rechtsfragen mit qualifizierter Beratung pruefen; keine Alters- oder Rechtsannahme als bereits bestaetigte Vorgabe behandeln.
 
-### P1 - Echte SMS-Anmeldung abnehmen
+### P1 - Einmalige SMS-Nummernbestaetigung abnehmen
 
+- [ ] E-Mail-Auto-Confirm im Supabase-Dev-Projekt pruefen und E-Mail-Link-Bestaetigung vor Beta auf zwei Geraeten abnehmen; private Konten mit E-Mail/Passwort anlegen und erneut anmelden.
 - [ ] Twilio und Supabase Phone Auth fuer die beschlossenen Start-Laender konfigurieren; Zugangsdaten nur direkt in den Dashboards hinterlegen.
 - [ ] SMS-Budget, Sender, Rate Limits und Missbrauchsschutz festlegen.
 - [ ] Auf zwei echten Geraeten OTP-Erfolg, falschen/abgelaufenen Code, erneuten Versand, Provider-/Netzfehler und App-Neustart testen.
 - [ ] Kontowiederherstellung bei verlorener oder recycelter Nummer definieren und verifizieren, dass eine Telefonnummer keinen zweiten lebenslangen Shot erzeugt.
+- [ ] Gast und nicht berechtigte Konten sehen nur Gallery und Top 100; Profil ist erreichbar, Live, Mein Shot und Market bleiben verborgen. Nach Nummernbestaetigung und serverseitiger Berechtigung erscheinen die privaten Tabs, bei freigegebenen Firmen ohne SMS.
 
 ### P2 - Market- und Geschaeftsregeln entscheiden
 
@@ -104,12 +108,13 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 - [x] Angemeldete E-Mail bzw. Telefonnummer im Account-Bereich anzeigen.
 - [x] Versehentliche Copy-Schreibweise korrigiert und Business-Rejoin als erneuten Warteschlangenbeitritt praezisiert.
 
-## Prioritaet 2 - SMS-Login echt abnehmen
+## Prioritaet 2 - E-Mail-Login und einmalige SMS-Bestaetigung abnehmen
 
-- [ ] Twilio als SMS-Anbieter anbinden und Phone Auth in Supabase aktivieren. Zugangsdaten ausschliesslich direkt im Anbieter-/Supabase-Dashboard eingeben, nie in Chat, Git oder App-Bundle.
+- [ ] Supabase-E-Mail-Bestaetigung pruefen/aktivieren (Auto-Confirm historisch an); Registrierung, Link und erneuten E-Mail-/Passwort-Login auf echten Geraeten abnehmen.
+- [ ] Twilio als Anbieter fuer die einmalige SMS-Nummernbestaetigung (`phone_change`) in Supabase abnehmen. Zugangsdaten ausschliesslich direkt im Anbieter-/Supabase-Dashboard eingeben, nie in Chat, Git oder App-Bundle. Kein Phone-only-Login im Launch-Client.
 - [ ] SMS-Budget, Laenderfreigaben, Sender, Rate Limits und Missbrauchsschutz festlegen. Fuer den ersten Test mindestens Schweiz und die tatsaechlich verwendete Testnummer freigeben.
-- [ ] Auf zwei echten Geraeten testen: E.164-Eingabe, OTP-Versand, korrekter Code, falscher Code, abgelaufener Code, erneuter Versand und App-Neustart nach erfolgreicher Anmeldung.
-- [ ] Verifizieren, dass dieselbe Telefonnummer wieder denselben Auth-Account erhaelt und keinen zweiten lebenslangen Shot erzeugen kann.
+- [ ] Auf zwei echten Geraeten testen: E-Mail-Registrierung/Login, E.164-Eingabe am selben Konto, OTP-Versand, korrekter/falscher/abgelaufener Code, erneuter Versand und E-Mail-Login nach App-Neustart ohne neue SMS.
+- [ ] Verifizieren, dass eine bereits gebundene Nummer kein zweites Auth-Konto fuer einen weiteren lebenslangen Shot freigibt; vorhandene Phone-only-Testkonten vor Launch migrieren oder bereinigen.
 - [x] Clientseitig lokalisierte Meldungen fuer Provider-5xx, Netzfehler, Rate Limit, abgelaufenen und ungueltigen Code implementiert und getestet (08.10.2026).
 - [ ] Diese Fehlerfaelle mit aktivem SMS-Provider Ende-zu-Ende abnehmen.
 - [ ] Recovery- und Supportprozess fuer verlorene Nummern, recycelte Nummern und Account-Loeschung definieren.

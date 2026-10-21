@@ -1,15 +1,29 @@
 # Geschlossener Android-Betatest
 
-Stand: 20.10.2026. Ausschliesslich Dev-Projekt `evtqswcjkpleoianiztd`;
+Stand: 21.10.2026. Ausschliesslich Dev-Projekt `evtqswcjkpleoianiztd`;
 kein Echtgeld. Das Launchdatum 01.01.2027 00:01 Europe/Zurich bleibt erhalten.
+
+**Neuer Auth-Flow lokal, noch nicht in der APK:** Private Tester registrieren
+sich mit E-Mail/Passwort, bestaetigen die Mailadresse und hinterlegen danach
+am selben Konto ihre Nummer per SMS (`phone_change`). Spaetere Logins brauchen
+keine neue SMS. Die neue App bietet **keinen Phone-only-Login**: Alte
+Phone-only-Testkonten vor dem Wechsel aus einer noch aktiven Session auf
+**derselben UID** umstellen oder kontrolliert bereinigen; keinen neuen Account
+mit derselben Nummer registrieren. Vor einer neuen APK die E-Mail-Bestaetigung im Supabase-
+Dev-Projekt aktivieren/pruefen: historisch war Auto-Confirm eingeschaltet.
+Die unten referenzierte APK vom 20.10. nutzt noch den alten SMS-Login und darf
+nicht fuer die neue Beta verteilt oder als Test des neuen Flows gewertet werden.
+Ohne bestaetigte Telefonnummer zeigt der neue Startbildschirm nur Gallery und
+Top 100; Live, Mein Shot und Market sind erst nach serverseitiger Freigabe
+sichtbar. Das Profil fuer Registrierung und Login bleibt erreichbar.
 
 ## Vor der Einladung
 
-### Kostenloser OTP-Probelauf ohne SMS
+### Historischer OTP-Probelauf der alten APK (nicht fuer neue Beta)
 
 Supabase unterstuetzt Testnummern mit fest zugeordnetem OTP (`auth.sms.test_otp`).
-Das prueft den Phone-Login der bestehenden APK, aber **weder SMS-Zustellung
-noch den Besitz einer Telefonnummer**. Im gehosteten Dev-Dashboard blockiert
+Das haette nur den Phone-Login der alten APK geprueft, aber **weder SMS-Zustellung
+noch den Besitz einer Telefonnummer**. Im gehosteten Dev-Dashboard blockierte
 das Phone-Provider-Formular derzeit jedoch die Aktivierung ohne gueltige
 SMS-Anbieter-Zugangsdaten (Twilio Account SID, Auth Token und Messaging Service
 SID sind Pflichtfelder). Der Versuch vom 20.10. wurde abgebrochen, nichts
@@ -56,8 +70,11 @@ externen Einladung echte SMS und Missbrauchsschutz separat abnehmen.
    ausschliesslich in Twilio/Supabase eingeben; keine Keys oder OTP-Codes in
    Chat, Git oder APK. OTP-Rate-Limits und CAPTCHA/Missbrauchsschutz vor
    externer Einladung pruefen. SMS sind nicht generell kostenlos.
-3. App-Account-Tab: Tester meldet sich mit eigener E.164-Nummer an, bestaetigt
-   den per SMS erhaltenen OTP-Code und prueft erneuten Login. Bis zur
+3. In der **neuen** APK: Tester erstellt einen E-Mail-/Passwort-Account,
+   bestaetigt seine Mailadresse, meldet sich an und hinterlegt seine eigene
+   E.164-Nummer am selben Konto. Code per SMS bestaetigen, danach erneut per
+   E-Mail/Passwort anmelden. Bestehende Phone-only-Testkonten vor der neuen APK
+   aus einer aktiven alten Session migrieren oder bereinigen und die UID pruefen. Bis zur
    Aufnahme in die Tester-Liste darf die Queue vor Launch nicht offen sein.
    Betreiber ermittelt die Auth-UID im Dev-Dashboard unter Authentication > Users.
    Keine Telefonnummern im Repo oder Runbook ablegen.
@@ -120,8 +137,8 @@ abgenommen sind. Fuer die erste kleine Gruppe kann der Handel aus bleiben.
 - Vor externen Tests die Moderations- und Datenschutzprozesse klaeren.
   iOS ist mit einer Android-APK nicht abgedeckt.
 
-Die eigenstaendige Android-Preview-APK wurde am 20.10. gebaut:
-[APK installieren](https://expo.dev/artifacts/eas/4aZCrC7g5Kjg97TuXjB76McA_oM7YO-Egj6LWTjWqYo.apk)
+Das **alte, nicht fuer die neue Beta freigegebene** Android-Preview-Artefakt vom 20.10.:
+[APK-Archiv](https://expo.dev/artifacts/eas/4aZCrC7g5Kjg97TuXjB76McA_oM7YO-Egj6LWTjWqYo.apk)
 (EAS-Build `b4dfb61d-6761-49c8-bd50-1174dd1bfad9`). Die erste SMS-
 Registrierung wurde vom Nutzer als erfolgreich gemeldet; weitere Geraete-
 und Mehrnutzerabnahme steht noch aus. Bei spaeteren

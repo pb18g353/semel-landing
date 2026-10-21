@@ -32,6 +32,8 @@ function AppReady() {
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [userIdentity, setUserIdentity] = useState<string | null>(null);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [phoneVerified, setPhoneVerified] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const initialize = useCallback(async () => {
     setLoading(true);
@@ -41,6 +43,8 @@ function AppReady() {
       const session = await restoreOneShotSession();
       setUserId(session?.user.id ?? null);
       setUserIdentity(session?.user.email ?? session?.user.phone ?? null);
+      setUserEmail(session?.user.email ?? null);
+      setPhoneVerified(!!session?.user.phone_confirmed_at);
     } catch (failure) {
       setError(oneShotErrorMessage(failure));
     } finally {
@@ -52,6 +56,8 @@ function AppReady() {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUserId(session?.user.id ?? null);
       setUserIdentity(session?.user.email ?? session?.user.phone ?? null);
+      setUserEmail(session?.user.email ?? null);
+      setPhoneVerified(!!session?.user.phone_confirmed_at);
     });
     void initialize();
     return () => listener.subscription.unsubscribe();
@@ -75,7 +81,8 @@ function AppReady() {
             </>
           )}
         </View>
-      ) : <OneShotScreen key={userId ?? 'public'} userId={userId} userIdentity={userIdentity} />}
+      ) : <OneShotScreen key={userId ?? 'public'} userId={userId} userIdentity={userIdentity}
+        userEmail={userEmail} phoneVerified={phoneVerified} onPhoneVerified={() => setPhoneVerified(true)} />}
     </SafeAreaProvider>
   );
 }

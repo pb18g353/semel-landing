@@ -1,12 +1,12 @@
 # ONE SHOT · WORLDWIDE — Services & Abhängigkeiten
 
-Stand: 21.09.2026 · Projekt: `one-app` (Expo / React Native + Supabase)
+Stand: 21.10.2026 · Projekt: `one-app` (Expo / React Native + Supabase)
 
 Diese Doku listet **alle externen Services, Abhängigkeiten und Umgebungsvariablen**, die die App betreibt. Sie dient als Referenz für Betrieb, Wartung und Übergabe.
 
 > **Wichtige Grundsätze**
-> - **Zahlungen sind deaktiviert.** Der Markt ist rein auf Interesse ausgelegt; ein simulierter Test-Trade existiert nur für Entwicklung. Es gibt keinen Preis, keine Abrechnung, keine Übertragung.
-> - **Launch-Gate:** Die globale Queue startet erst am **01.01.2027 um 00:01 Uhr (Europe/Zurich)**. Davor ist das Beitreten serverseitig gesperrt.
+> - **Echtgeld ist deaktiviert.** Inserate koennen einen CHF-Preis ab CHF 10 tragen; 10 % Gebuehr werden nur simuliert. Ein Positionswechsel ist ausschliesslich im geschuetzten Testmodus moeglich.
+> - **Launch-Gate:** Die globale Queue startet am **01.01.2027 um 00:01 Uhr (Europe/Zurich)**. Vorher duerfen nur explizit und zeitlich begrenzt freigegebene Beta-Konten oder geschuetzte E2E-Fixtures beitreten; beide Fenster sind standardmaessig geschlossen.
 
 ---
 
@@ -17,14 +17,15 @@ Diese Doku listet **alle externen Services, Abhängigkeiten und Umgebungsvariabl
 - **Zugriff:** Anon-Key (public) + Service-Rolle (nur serverseitig, nie im Client)
 
 ### 1.1 Auth (Benutzer)
-- **Privat (Endnutzer):** SMS-Login (E.164) im Client implementiert; **Twilio/Supabase Phone Auth noch nicht fuer echte SMS konfiguriert oder abgenommen**. Einmalig im Leben, serverseitig geprueft.
-- **Firmen (Business):** E-Mail/Passwort. Nur separat freigegebene Firmen dürfen wiederholen. Das Formular erstellt oder freigibt nie eine Firma.
-- **Anonymes Stöbern:** Ohne Anmeldung sind aktuelle Fotos und Inserate sichtbar (keine Interaktion).
+- **Privat (Endnutzer):** Neues Konto und spaeterer Login ausschliesslich per E-Mail/Passwort. Nach Anmeldung wird die E.164-Nummer einmalig per SMS (`phone_change`) am **gleichen Auth-Konto** bestaetigt. Kein Phone-only-Login im neuen Client. Serverseitig erzwingt `one_shot_private.actor()` die bestaetigte Nummer und bindet sie an die UID. E-Mail-Auto-Confirm im Dev-Projekt und der echte Geraeteablauf muessen noch abgenommen werden.
+- **Firmen (Business):** E-Mail/Passwort. Nur separat freigegebene Firmen dürfen wiederholen. Das Formular erstellt oder genehmigt nie eine Firma; freigegebene Firmen benoetigen keine private SMS-Bestaetigung.
+- **Oeffentliches Stoebern:** Ohne serverseitige Berechtigung sind nur Gallery (chronologisch) und Top 100 (Votes) sichtbar. Das Profil fuer Registrierung/Login bleibt erreichbar; Live, Mein Shot und Market bleiben verborgen.
+- **Altbestand:** Bereits bestehende Phone-only-Testkonten nur vor Launch aus einer aktiven Session UID-erhaltend auf E-Mail/Passwort migrieren oder kontrolliert bereinigen. Die APK vom 20.10. nutzt noch SMS-Login und ist kein Nachweis fuer den neuen Flow.
 - **Token-Speicher:** `expo-secure-store` (mobil) bzw. `sessionStorage` (Web-Fallback).
 
 ### 1.2 Postgres (Datenbank)
-- **Migrations:** 36 Dateien unter `one-app/supabase/migrations/`.
-- **Aktuellste Migration:** `20261013010000_one_shot_brand_retired_media_delete.sql` (beide Brand-Migrationen am 13.10.2026 auf dem Dev-Projekt deployed; Cloud-E2E bestanden).
+- **Migrationen:** unter `one-app/supabase/migrations/`.
+- **Aktuellste Migration:** `20261020000000_one_shot_closed_beta.sql` (am 20.10.2026 auf Dev deployed; Fenster und Tester-Liste bleiben standardmaessig geschlossen).
 - **Kern-Objekte:** `one_shot_entries` (Queue), `one_shot_photos`, `one_shot_brand_assets`/`one_shot_brand_broadcasts`, `one_shot_listings` (Market), `one_shot_private.phone_claims`, Top-10-Schutz, Launch-Gate, Test-Trade-Guardrails.
 - **Zeitbasis:** Alle Fristen (60 s, 24 h Sichtbarkeit, Launch) laufen über **gesperrte Serverzeit** (`clock_timestamp()`), nie über die Client-Uhr.
 - **Zugriffsschutz:** Legacy-Storage-Writes blockiert, private Tabellen von öffentlichen Daten getrennt, `one_shot_private`-Funktionen für Anon/Authenticated revoked.
@@ -122,7 +123,7 @@ Diese Doku listet **alle externen Services, Abhängigkeiten und Umgebungsvariabl
 
 | Service | Status | Hinweis |
 | --- | --- | --- |
-| **RevenueCat** | Legacy | Zahlungen deaktiviert; API-Key noch in `eas.json` (`EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY`). Kein Preis, keine Abrechnung. |
+| **RevenueCat** | Legacy | Echtgeld deaktiviert; API-Key noch in `eas.json` (`EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY`). Marktpreise und Gebuehren werden nur simuliert. |
 | **PostHog** | Legacy | Analytics, nicht mehr aktiv genutzt. |
 | **Sponsor-Stack** (pilot-admin, self-service, Kampagnen) | Legacy | Altes regionales Konzept; durch das globale One-Shot-Produkt ersetzt. |
 | **Google Maps** | Optional | `react-native-maps` vorhanden, nicht zwingend für den Launch. |
@@ -145,9 +146,9 @@ Diese Doku listet **alle externen Services, Abhängigkeiten und Umgebungsvariabl
 
 ## 7. Test- & Qualitätssicherung
 
-- **`npm run test:all`** = Unit-Tests (60) + DB-Verträge (8, 1 skipped) + Typecheck (`tsc --noEmit`).
+- **`npm run test:all`** = aktuell 105 App-Tests + 11 DB-Vertraege (1 optional skipped) + Typecheck.
 - **DB-Verträge:** `tests/databaseContracts.test.ts` prüft Migrations + Quelltext-Verträge (Launch-Gate, Top-10-Schutz, Storage-Blockade, RPC-Vollständigkeit).
-- **Cloud-Tests (opt-in):** `npm run test:db:cloud` und `npm run e2e:cloud` gegen die deployte Umgebung (read-only).
+- **Cloud-Tests (opt-in):** `npm run test:db:cloud` und `npm run e2e:cloud` gegen das Dev-Projekt; der E2E-Test erzeugt und bereinigt geschuetzte Fixtures, deshalb nicht parallel zu einem Beta-Fenster starten.
 - **i18n-Tests:** `tests/setup.ts` initialisiert echtes i18next (en/de); Komponenten nutzen einen `react-i18next`-Mock.
 
 ---
@@ -159,8 +160,8 @@ Expo / React Native (DM Sans, i18next en/de)
         │
         ▼
 Supabase (Schweiz)
-  ├─ Auth        → SMS/Twilio (privat, inaktiv) · E-Mail/Passwort (Firmen)
-  ├─ Postgres    → 34 Migrations, Serverzeit, Top-10-Schutz, Launch-Gate
+        ├─ Auth        → E-Mail/Passwort (privat + Firma) · SMS nur zur Nummernbestaetigung
+        ├─ Postgres    → Serverzeit, Top-10-Schutz, Launch-/Beta-Gate
   ├─ Storage     → one-shot-photos (privat, JPEG ≤10 MiB, signierte URLs)
   ├─ Edge Fns    → one-shot-image, one-shot-scan, database-contracts, one-shot-e2e (+ Legacy)
   ├─ Cron        → one-app-process-queue-timeouts (10 s)

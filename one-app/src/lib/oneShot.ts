@@ -203,17 +203,35 @@ function oneShotAuthErrorMessage(error: unknown): string {
   return oneShotErrorMessage(error);
 }
 
-export async function sendOneShotOtp(phone: string): Promise<void> {
-  const { error } = await withNetworkDeadline(supabase.auth.signInWithOtp({ phone: normalizeOneShotPhone(phone) }));
+export async function registerOneShotPrivate(email: string, password: string): Promise<boolean> {
+  const { data, error } = await withNetworkDeadline(supabase.auth.signUp({ email: email.trim(), password }));
+  if (error) throw error;
+  if (!data.user || data.user.identities?.length === 0) throw new Error(i18n.t('errors.accountExists'));
+  return !!data.session;
+}
+
+export async function sendOneShotPhoneConfirmation(phone: string): Promise<void> {
+  const { data: { user }, error: sessionError } = await withNetworkDeadline(supabase.auth.getUser());
+  if (sessionError) throw sessionError;
+  if (!user) throw new Error(i18n.t('errors.signInRequired'));
+  const { error } = await withNetworkDeadline(supabase.auth.updateUser({ phone: normalizeOneShotPhone(phone) }));
   if (error) throw new Error(oneShotAuthErrorMessage(error));
 }
 
-export async function verifyOneShotOtp(phone: string, token: string): Promise<void> {
+export async function verifyOneShotPhoneConfirmation(phone: string, token: string): Promise<void> {
   if (!/^\d{6,10}$/.test(token.trim())) throw new Error(i18n.t('errors.invalidCode'));
   const { error } = await withNetworkDeadline(supabase.auth.verifyOtp({
-    phone: normalizeOneShotPhone(phone), token: token.trim(), type: 'sms',
+    phone: normalizeOneShotPhone(phone), token: token.trim(), type: 'phone_change',
   }));
   if (error) throw new Error(oneShotAuthErrorMessage(error));
+}
+
+export async function upgradeOneShotPhoneAccount(email: string, password: string): Promise<void> {
+  const { data: { user }, error: sessionError } = await withNetworkDeadline(supabase.auth.getUser());
+  if (sessionError) throw sessionError;
+  if (!user?.phone_confirmed_at || !user.phone || user.email) throw new Error(i18n.t('errors.phoneAccountRequired'));
+  const { error } = await withNetworkDeadline(supabase.auth.updateUser({ email: email.trim(), password }));
+  if (error) throw error;
 }
 
 export async function signInOneShotBusiness(email: string, password: string): Promise<void> {

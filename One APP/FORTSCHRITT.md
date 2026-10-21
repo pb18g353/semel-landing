@@ -1,7 +1,18 @@
 # ONE App - Projektfortschritt
 
-## Checkpoint: Auth-Entscheid fuer ONE SHOT - 20.10.2026
+## Checkpoint: Privater E-Mail-Login lokal umgesetzt - 21.10.2026
 
+- **Launch-Flow korrigiert:** Nicht berechtigte Nutzer sehen beim Start ausschliesslich Gallery und Top 100; Live, Mein Shot und Market erscheinen erst nach serverseitiger Freigabe (bestaetigte Telefonnummer bei Privatkonten, Betreiberfreigabe bei Firmen). Das Profil bleibt fuer Login und Registrierung erreichbar. Gallery zeigt den chronologischen Feed, Top 100 das Vote-Ranking.
+- Der oeffentliche SMS-Konto-Login wurde aus UI und Service entfernt. Neue Privatkonten werden ausschliesslich per E-Mail/Passwort angelegt und einmalig am bestehenden Konto per SMS verifiziert; spaetere Logins benoetigen keine SMS. Bereits eingeloggte alte Phone-only-Testkonten koennen vor Launch noch auf derselben UID E-Mail/Passwort ergaenzen, aber nach Abmeldung nicht mehr per Telefonnummer einloggen. Vor Launch alte Konten gezielt migrieren oder kontrolliert bereinigen.
+- Private Registrierung und Login mit E-Mail/Passwort im Account-Tab; Business-Login bleibt per E-Mail/Passwort und erhaelt dadurch keine automatische Freigabe.
+- Neue private Konten bestaetigen ihre Nummer am angemeldeten Konto per `updateUser({ phone })` und `verifyOtp({ type: 'phone_change' })`. Teilnahme setzt weiterhin serverseitig eine bestaetigte Telefonnummer voraus; Telefon-Claims und Beta-Gates bleiben unveraendert.
+- Fuer noch bestehende Phone-only-Testkonten gilt: Keine Neuregistrierung mit separater UID; die Umstellung ist nur aus einer noch aktiven alten Session moeglich. Bereits belegte Nummern/Adressen werden vom Auth-Provider bzw. den bestehenden Phone-Claims abgewiesen.
+- Lokaler Teststand: `npm run test:all` gruen (105 App-Tests, 11 DB-Vertraege, 1 optionaler Test uebersprungen, TypeScript). Keine Auth-Provider-Einstellungen, Testerfreigaben oder Echtgeld-Flags geaendert; keine SMS versandt und kein neuer APK-Build gestartet.
+- **Vor Geraeteabnahme:** E-Mail-Bestaetigung in Supabase pruefen (historisch war Auto-Confirm aktiv; ohne deaktiviertes Auto-Confirm ist die Mailadresse nicht durch Klick bestaetigt). Neues Konto, doppelte Telefonnummer, Phone-only-Upgrade mit identischer UID, Login nach E-Mail-Bestaetigung und Business-Konto auf echten Geraeten testen. Erst danach neue Preview-APK bauen.
+
+## Historischer Checkpoint: Auth-Entscheid fuer ONE SHOT - 20.10.2026
+
+- Dieser Abschnitt beschreibt den damaligen APK-Stand und die Planung vom 20.10.; fuer den aktuellen lokalen Client gilt der Checkpoint vom 21.10. oben. Insbesondere existiert der Phone-only-Login nur noch in der alten APK.
 - **Beschlossen:** Privatnutzer registrieren sich mit E-Mail und Passwort, bestaetigen ihre Telefonnummer einmalig per SMS und melden sich spaeter mit E-Mail und Passwort an. Bei fortbestehender Session ist ohnehin keine neue Anmeldung noetig. Business-Konten behalten zunaechst E-Mail/Passwort und die Betreiberfreigabe.
 - **Ist-Stand, noch nicht umgestellt:** Die aktuelle Preview-APK meldet Privatnutzer mit `signInWithOtp({ phone })` und `verifyOtp({ type: 'sms' })` an; bei jeder neuen Phone-OTP-Anmeldung wird erneut eine SMS gebraucht. Business nutzt bereits `signInWithPassword`. Die App hat noch keinen privaten E-Mail-/Passwort-Registrierungsflow.
 - **Provider-Stand:** Supabase Phone Auth zeigt Twilio Verify als Provider; der Nutzer meldet eine erfolgreiche erste SMS-Registrierung. Das ist noch kein Mehrnutzer-, Queue- oder vollstaendiger Geraete-Abnahmetest. Fruehere Angaben zum ungetesteten SMS-Versand im Beta-Checkpoint unten beziehen sich auf den damaligen Stand.
@@ -71,9 +82,9 @@
 - Gezielter Regressionstest prueft beide Sprachbundles und die Verwendung in `LiveMoment`.
 - Vollstaendiger Accessibility-Audit (Screenreader am Geraet, Kontrast, Touchziele, Textskalierung und reduzierte Bewegung) bleibt offen.
 
-## Checkpoint: Folgeanforderungen SMS, Zahlungen, Preise und Jugendschutz - 07.10.2026
+## Historischer Checkpoint: Folgeanforderungen SMS, Zahlungen, Preise und Jugendschutz - 07.10.2026
 
-Fuer die naechste Produkt-/Launchplanung festgehalten; noch nicht implementiert und keine der offenen Produkt- oder Rechtsfragen ist damit entschieden:
+Damals fuer die Produkt-/Launchplanung festgehalten; fuer den aktuellen Auth-Ablauf gilt der Checkpoint vom 21.10. oben. Die offenen Produkt- und Rechtsfragen sind damit nicht entschieden:
 
 - **SMS / Twilio:** Echte SMS-Anmeldung ueber Twilio fertig anbinden und abnehmen. Die Services-Doku fuehrt Twilio als Provider, Phone Auth/SMS-Zustellung ist aber noch nicht aktiviert bzw. nicht Ende-zu-Ende verifiziert. Zugangsdaten nur in Supabase/Twilio konfigurieren; OTP, Fehler-, Rate-Limit- und Recovery-Faelle testen (P2).
 - **Zahlungen / Stripe Connect:** Als Echtgeld-Zahlungs- und Auszahlungsloesung fuer den Market pruefen und planen. Nutzer-Onboarding/KYC, Zahlungsfluss, Plattformgebuehr, Auszahlung, Webhooks, Idempotenz, Refunds/Disputes, Laender und Store-Regeln klaeren. Echtgeld bleibt bis dahin gesperrt; der vorhandene Test-Trade ist nur eine Simulation (P4).

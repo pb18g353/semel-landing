@@ -19,13 +19,16 @@ import {
   getOneShotCurrentBrandBroadcast,
   joinOneShot, leaveOneShot, listOneShotPosition, normalizeOneShotPhone, ONE_SHOT_REPORT_REASONS, oneShotErrorMessage,
   OneShotAdListing, OneShotBlock, OneShotBrandBroadcast, OneShotListing, OneShotMarketPricing, OneShotPhoto, OneShotReportReason, OneShotState, OneShotUploadError, publishOneShot, publishOneShotBrandLivePhoto,
-  remainingSeconds, reportOneShotPhoto, sendOneShotOtp, signInOneShotBusiness, signOutOneShot, unblockOneShotUser,
-  uploadAndPublishOneShot, verifyOneShotOtp,
+  remainingSeconds, reportOneShotPhoto, registerOneShotPrivate, sendOneShotPhoneConfirmation,
+  signInOneShotBusiness, signOutOneShot, unblockOneShotUser, upgradeOneShotPhoneAccount,
+  uploadAndPublishOneShot, verifyOneShotPhoneConfirmation,
 } from '../lib/oneShot';
 import { oneShotColors as colors } from '../theme';
 
 type Tab = 'Queue' | 'Gallery' | 'Top 100' | 'My photos' | 'Market' | 'Account';
-const tabs: Tab[] = ['Queue', 'Gallery', 'My photos', 'Market'];
+const privateTabs: Tab[] = ['Queue', 'Gallery', 'Top 100', 'My photos', 'Market'];
+const publicTabs: Tab[] = ['Gallery', 'Top 100'];
+export const visibleOneShotTabs = (eligible: boolean): Tab[] => eligible ? privateTabs : publicTabs;
 const tabIcons = { Queue: Globe2, Gallery: Grid2X2, 'Top 100': Trophy, 'My photos': Grid2X2, Market: ArrowUpDown, Account: UserRound };
 const tabLabelKeys: Record<Tab, string> = { Queue: 'tabs.live', Gallery: 'tabs.gallery', 'Top 100': 'tabs.top100', 'My photos': 'tabs.myShot', Market: 'tabs.market', Account: 'tabs.profile' };
 
@@ -139,12 +142,14 @@ function PhotoImage({ path, large = false }: { path: string; large?: boolean }) 
   );
 }
 
-export default function OneShotScreen({ userId, userIdentity }: { userId: string | null; userIdentity: string | null }) {
+export default function OneShotScreen({ userId, userIdentity, userEmail = null, phoneVerified = false, onPhoneVerified }: {
+  userId: string | null; userIdentity: string | null; userEmail?: string | null; phoneVerified?: boolean;
+  onPhoneVerified?: () => void;
+}) {
   const { t, i18n } = useTranslation();
-  const [tab, setTab] = useState<Tab>('Queue');
+  const [tab, setTab] = useState<Tab>('Gallery');
   const [language, setLanguage] = useState<string>(i18n.language);
   const [reduceMotion, setReduceMotion] = useState(false);
-  const [galleryView, setGalleryView] = useState<'latest' | 'top'>('latest');
   const [state, setState] = useState<OneShotState | null>(null);
   const [photos, setPhotos] = useState<OneShotPhoto[]>([]);
   const [latestPhoto, setLatestPhoto] = useState<OneShotPhoto | null>(null);
@@ -180,6 +185,7 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
   const [code, setCode] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const request = useRef(0);
   const inFlight = useRef<number | null>(null);
   const stateInFlight = useRef<number | null>(null);
@@ -262,7 +268,7 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
     }
     if (inFlight.current !== current) {
       inFlight.current = current;
-      const contentResult = tab === 'Gallery' ? getOneShotGallery(galleryView === 'top' ? 'votes' : 'latest')
+      const contentResult = tab === 'Gallery' ? getOneShotGallery('latest')
         : tab === 'Top 100' ? getOneShotGallery('votes')
         : tab === 'My photos' && userId ? getOneShotHistory()
           : tab === 'Market' ? getOneShotMarket() : Promise.resolve(null);
@@ -316,7 +322,7 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
     await Promise.allSettled(work);
     if (current !== request.current) return;
     setLoading(false);
-  }, [tab, galleryView, userId]);
+  }, [tab, userId]);
   const latestRefresh = useRef(refresh);
   latestRefresh.current = refresh;
 
@@ -367,6 +373,10 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
 
   const entry = state?.entry;
   const account = state?.account;
+  const tabs = visibleOneShotTabs(!!account?.eligible);
+  useEffect(() => {
+    if (tab !== 'Account' && !tabs.includes(tab)) setTab('Gallery');
+  }, [tab, tabs]);
   const until = entry?.deadline ?? null;
   const seconds = remainingSeconds(until, now, offset);
   const launchSeconds = remainingSeconds(state?.launch_at ?? null, now, offset);
@@ -518,21 +528,9 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
         {notice && <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text>}
         {busy && <ActivityIndicator accessibilityLabel={t('app.working')} color={colors.accent} />}
 
-        {tab === 'Gallery' && <View style={styles.galleryHeader}>
-          <View style={styles.segmented}>
-            <Pressable accessibilityRole="tab" accessibilityState={{ selected: galleryView === 'latest' }}
-              onPress={() => setGalleryView('latest')} style={[styles.segment, galleryView === 'latest' && styles.segmentSelected]}>
-              <Text style={[styles.segmentText, galleryView === 'latest' && styles.segmentTextSelected]}>{t('gallery.latest')}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="tab" accessibilityState={{ selected: galleryView === 'top' }}
-              onPress={() => setGalleryView('top')} style={[styles.segment, galleryView === 'top' && styles.segmentSelected]}>
-              <Text style={[styles.segmentText, galleryView === 'top' && styles.segmentTextSelected]}>{t('gallery.top')}</Text>
-            </Pressable>
-          </View>
-          <Text style={styles.muted}>{galleryView === 'latest' ? t('gallery.latestInfo') : t('gallery.topInfo')}</Text>
-        </View>}
+        {tab === 'Gallery' && <Text style={styles.muted}>{t('gallery.latestInfo')}</Text>}
 
-        {tab === 'Queue' && <>
+        {account?.eligible && tab === 'Queue' && <>
           <LiveMoment state={state} brandBroadcast={brandBroadcast}
             brandMedia={brandBroadcast ? <BrandMomentMedia key={brandBroadcast.id} broadcast={brandBroadcast} /> : null}
             photo={!brandBroadcast && latestPhoto && !isExpired(latestPhoto) ? latestPhoto : null}
@@ -566,7 +564,7 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
         </>}
 
         {tab === 'Gallery' && <>
-          <Text style={styles.title}>{galleryView === 'latest' ? t('gallery.latestTitle') : t('gallery.topTitle')}</Text>
+          <Text style={styles.title}>{t('gallery.latestTitle')}</Text>
           {photoList()}
         </>}
         {tab === 'Top 100' && <>
@@ -574,13 +572,13 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
           <Text style={styles.muted}>{t('top100.info')}</Text>
           {photoList()}
         </>}
-        {tab === 'My photos' && <>
+        {account?.eligible && tab === 'My photos' && <>
           <Text style={styles.title}>{t('myPhotos.title')}</Text>
           <Text style={styles.muted}>{t('myPhotos.info1')}</Text>
           <Text style={styles.muted}>{t('myPhotos.info2')}</Text>
           {!userId ? <Button title={t('myPhotos.signIn')} onPress={() => setTab('Account')} /> : photoList()}
         </>}
-        {tab === 'Market' && account?.kind === 'business' && <>
+        {account?.eligible && tab === 'Market' && account.kind === 'business' && <>
           <Text style={styles.title}>{t('adMarket.title')}</Text>
           <Text style={styles.muted}>{t('adMarket.info')}</Text>
           {adBuyingEnabled
@@ -594,7 +592,7 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
             <Button title={t('adMarket.buy')} disabled={busy || !account?.eligible || entry?.status !== 'waiting' || listing.price == null} onPress={() => setPendingAdBuy(listing)} />
           </View>)}
         </>}
-        {tab === 'Market' && account?.kind !== 'business' && <>
+        {account?.eligible && tab === 'Market' && account.kind !== 'business' && <>
           <Text style={styles.title}>{testTradeEnabled ? t('market.titleTest') : t('market.titleInterest')}</Text>
           {testTradeEnabled
             ? <View style={styles.testTradeNotice}><Text style={styles.testTradeNoticeText}>{t('market.testActive')}</Text></View>
@@ -693,36 +691,63 @@ export default function OneShotScreen({ userId, userIdentity }: { userId: string
                   })} />
                 </View>)}
           </View>}
-          <View style={styles.card}>
-            <Text style={styles.title}>{t('account.smsTitle')}</Text>
-            <Text style={styles.muted}>{t('account.smsInfo')}</Text>
-            <Field label={t('account.phoneLabel')} accessibilityLabel={t('account.phoneLabel')} placeholder={t('account.phonePlaceholder')}
-              value={phone} onChangeText={(value) => { setPhone(value); setSentPhone(null); setCode(''); }}
-              keyboardType="phone-pad" autoComplete="tel" editable={!busy} />
-            <Button title={sentPhone ? t('account.resendCode') : t('account.sendCode')} disabled={busy} onPress={() => void act(async () => {
-              const normalizedPhone = normalizeOneShotPhone(phone);
-              await sendOneShotOtp(normalizedPhone); setSentPhone(normalizedPhone); setNotice(t('account.codeSent'));
-            })} />
-            {sentPhone && <>
-              <Field label={t('account.codeLabel')} accessibilityLabel={t('account.codeLabel')} placeholder={t('account.codePlaceholder')}
-                value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="sms-otp" editable={!busy} />
-              <Button title={t('account.verify')} disabled={busy} onPress={() => void act(async () => {
-                await verifyOneShotOtp(sentPhone, code); setCode(''); setNotice(t('account.verifiedNotice'));
-              })} />
-            </>}
-          </View>
-          <View style={styles.card}>
-            <Text style={styles.title}>{t('account.businessTitle')}</Text>
-            <Text style={styles.muted}>{t('account.businessInfo')}</Text>
+          {userId && account?.kind !== 'business' && !userEmail && phoneVerified && <View style={styles.card}>
+            <Text style={styles.title}>{t('account.upgradeTitle')}</Text>
+            <Text style={styles.muted}>{t('account.upgradeInfo')}</Text>
             <Field label={t('account.emailLabel')} accessibilityLabel={t('account.emailLabel')} placeholder={t('account.emailPlaceholder')}
               value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" editable={!busy} />
             <Field label={t('account.passwordLabel')} accessibilityLabel={t('account.passwordLabel')} placeholder={t('account.passwordPlaceholder')}
               value={password} onChangeText={setPassword} secure showPasswordLabel={t('account.showPassword')}
               hidePasswordLabel={t('account.hidePassword')} autoComplete="current-password" editable={!busy} />
-            <Button title={t('account.businessSignIn')} disabled={busy} onPress={() => void act(async () => {
-              await signInOneShotBusiness(email, password); setPassword('');
+            <Button title={t('account.upgrade')} disabled={busy || !email.trim() || !password} onPress={() => void act(async () => {
+              await upgradeOneShotPhoneAccount(email, password); setPassword(''); setNotice(t('account.upgradeDone'));
             })} />
-          </View>
+          </View>}
+          {userId && account?.kind !== 'business' && userEmail && !phoneVerified && <View style={styles.card}>
+            <Text style={styles.title}>{t('account.confirmPhoneTitle')}</Text>
+            <Text style={styles.muted}>{t('account.confirmPhoneInfo')}</Text>
+            <Field label={t('account.phoneLabel')} accessibilityLabel={t('account.phoneLabel')} placeholder={t('account.phonePlaceholder')}
+              value={phone} onChangeText={(value) => { setPhone(value); setSentPhone(null); setCode(''); }}
+              keyboardType="phone-pad" autoComplete="tel" editable={!busy} />
+            <Button title={sentPhone ? t('account.resendCode') : t('account.sendCode')} disabled={busy} onPress={() => void act(async () => {
+              const normalizedPhone = normalizeOneShotPhone(phone);
+              await sendOneShotPhoneConfirmation(normalizedPhone); setSentPhone(normalizedPhone); setNotice(t('account.codeSent'));
+            })} />
+            {sentPhone && <>
+              <Field label={t('account.codeLabel')} accessibilityLabel={t('account.codeLabel')} placeholder={t('account.codePlaceholder')}
+                value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="sms-otp" editable={!busy} />
+              <Button title={t('account.verifyPhone')} disabled={busy} onPress={() => void act(async () => {
+                await verifyOneShotPhoneConfirmation(sentPhone, code); setCode(''); setSentPhone(null);
+                onPhoneVerified?.();
+                setNotice(t('account.verifiedNotice'));
+              })} />
+            </>}
+          </View>}
+          {!userId && <View style={styles.card}>
+            <Text style={styles.title}>{t('account.privateTitle')}</Text>
+            <View style={styles.row}>
+              {(['login', 'register'] as const).map((mode) => <Pressable key={mode} accessibilityRole="button"
+                accessibilityState={{ selected: authMode === mode }} disabled={busy}
+                onPress={() => setAuthMode(mode)}
+                style={[styles.languageOption, authMode === mode && styles.languageOptionSelected]}>
+                <Text style={[styles.languageOptionText, authMode === mode && styles.languageOptionTextSelected]}>{t(`account.mode.${mode}`)}</Text>
+              </Pressable>)}
+            </View>
+            <Text style={styles.muted}>{t(authMode === 'register' ? 'account.registerInfo' : 'account.loginInfo')}</Text>
+            <Field label={t('account.emailLabel')} accessibilityLabel={t('account.emailLabel')} placeholder={t('account.emailPlaceholder')}
+              value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" editable={!busy} />
+            <Field label={t('account.passwordLabel')} accessibilityLabel={t('account.passwordLabel')} placeholder={t('account.passwordPlaceholder')}
+              value={password} onChangeText={setPassword} secure showPasswordLabel={t('account.showPassword')}
+              hidePasswordLabel={t('account.hidePassword')} autoComplete="current-password" editable={!busy} />
+            <Button title={t(authMode === 'register' ? 'account.register' : 'account.signIn')}
+              disabled={busy || !email.trim() || !password} onPress={() => void act(async () => {
+                if (authMode === 'register') {
+                  const signedIn = await registerOneShotPrivate(email, password);
+                  setNotice(t(signedIn ? 'account.confirmPhoneInfo' : 'account.confirmEmail'));
+                } else await signInOneShotBusiness(email, password);
+                setPassword('');
+              })} />
+          </View>}
         </>}
       </ScrollView>
       <Modal visible={cameraOpen} animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={() => setCameraOpen(false)}>
@@ -884,12 +909,6 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', gap: 14, alignItems: 'center', flexShrink: 0 },
   worldLabel: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   profileButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
-  galleryHeader: { gap: 10 },
-  segmented: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 8, padding: 3 },
-  segment: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
-  segmentSelected: { backgroundColor: colors.background },
-  segmentText: { color: colors.textMuted, fontSize: 14, fontFamily: 'DMSans_600SemiBold' },
-  segmentTextSelected: { color: colors.text },
   caption: { color: colors.textMuted, fontSize: 10, fontFamily: 'DMSans_600SemiBold', letterSpacing: 0 },
   subtitle: { color: colors.textMuted, paddingHorizontal: 20, paddingBottom: 12 },
   tabs: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.background, paddingHorizontal: 8 },
