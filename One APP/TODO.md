@@ -16,7 +16,7 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 
 ## Aktuelle naechste Schritte (Stand 21.10.2026)
 
-**Auth-Update 21.10.2026:** E-Mail/Passwort-Registrierung und -Login fuer private Konten sowie einmalige SMS-Bestaetigung der Nummer sind implementiert. Ohne serverseitige Berechtigung sind nur Gallery und Top 100 sichtbar; das Profil bleibt erreichbar. Phone-only-Login gibt es im neuen Preview-Build nicht. Bestehende Phone-only-Testkonten nur vor Launch aus einer noch aktiven Session auf derselben UID umstellen oder bereinigen. Dev-Auth hat weiterhin `mailer_autoconfirm=true`: Vor einer Beta-Abnahme E-Mail-Bestaetigung aktivieren und den Ablauf auf Geraeten testen. Neuer Android-Preview-Kandidat `31d57f49` gebaut, noch nicht abgenommen oder verteilt; keine SMS versandt und keine Beta-Freigabe geoeffnet.
+**Auth-Update 21.10.2026:** E-Mail/Passwort-Registrierung und -Login fuer private Konten sowie einmalige SMS-Bestaetigung der Nummer sind implementiert. Ohne serverseitige Berechtigung sind nur Gallery und Top 100 sichtbar; das Profil bleibt erreichbar. Phone-only-Login gibt es im neuen Preview-Build nicht. Bestehende Phone-only-Testkonten nur vor Launch aus einer noch aktiven Session auf derselben UID umstellen oder bereinigen. Fuer die zehn kontrollierten Dev-Beta-Konten bleibt `mailer_autoconfirm=true`; E-Mail-Link-Bestaetigung vor dem oeffentlichen Launch getrennt abnehmen. Neuer Android-Preview-Kandidat `31d57f49` gebaut, noch nicht abgenommen oder verteilt; keine SMS versandt und keine Beta-Freigabe geoeffnet.
 
 **Projektstand:** Der technische Kern, Cloud-E2E/Storage-HTTP-E2E und die Android-P5-Geraeteabnahme sind laut Checkpoint vom 08.10. abgeschlossen. Die aktuelle Preview-APK ist getestet; Testkonten und E2E-Fenster wurden bereinigt. Echtgeld bleibt gesperrt. Fuer die folgenden Entscheidungen und Cloud-Arbeiten ist kein neuer APK-Build erforderlich.
 
@@ -26,7 +26,7 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 
 **Historischer Plan 30-Tage-Testgruppe 20.10.2026:** Lokale Implementierung fuer zehn E-Mail-/Passwort-Konten ohne Nummer, befristete Dev-Allowlist, simulierten Market mit elf kurzfristigen Fuellpositionen sowie Wiederholungs-Reset ohne Loeschen der Auth-Konten vorbereitet. Der aktuelle Deployment- und Teststand steht im Dev-Beta-Abgleich vom 21.10. unten; kein Testfenster geoeffnet und keine Konten angelegt.
 
-**Dev-Beta-Abgleich 21.10.2026:** Die beiden ausstehenden Auth-/Phone-free-Migrationen sind im Dev-Projekt angewendet, 24 Beta-pgTAP-Assertions mit Rollback bestanden. Allgemeiner Cloud-pgTAP-Lauf blockiert am vorhandenen Queue-/Foto-Bestand; diesen nicht loeschen. Keiner der zehn eingetragenen SimpleLogin-Aliase existiert bisher als Supabase-Auth-Konto. Zuerst Auto-Confirm abschalten und die zehn Konten mit bestaetigter E-Mail ohne Nummer im Dev-Projekt anlegen; Preview-APK und Reset danach mit echten Geraeten abnehmen. Testfenster und Echtgeld bleiben geschlossen.
+**Dev-Beta-Abgleich 21.10.2026:** Die beiden ausstehenden Auth-/Phone-free-Migrationen sind im Dev-Projekt angewendet, 24 Beta-pgTAP-Assertions mit Rollback bestanden. Allgemeiner Cloud-pgTAP-Lauf blockiert am vorhandenen Queue-/Foto-Bestand; diesen nicht loeschen. Keiner der zehn eingetragenen SimpleLogin-Aliase existiert bisher als Supabase-Auth-Konto. Die zehn Konten mit bestehenden Passwoertern im Dev-Projekt anlegen (Auto-Confirm fuer diese befristete Testgruppe anlassen), ohne Nummer halten und E-Mail-Login auf Geraeten abnehmen. Testfenster und Echtgeld bleiben geschlossen.
 
 ### P0 - Launch-Umfang und Compliance festlegen
 
@@ -36,7 +36,7 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 
 ### P1 - Einmalige SMS-Nummernbestaetigung abnehmen
 
-- [ ] E-Mail-Auto-Confirm im Supabase-Dev-Projekt pruefen und E-Mail-Link-Bestaetigung vor Beta auf zwei Geraeten abnehmen; private Konten mit E-Mail/Passwort anlegen und erneut anmelden.
+- [ ] Fuer die zehn kontrollierten Dev-Beta-Konten E-Mail/Passwort-Login auf zwei Geraeten abnehmen; E-Mail-Link-Bestaetigung gesondert vor oeffentlichem Launch testen, da Dev-Auto-Confirm keinen Mailbox-Besitz beweist.
 - [ ] Twilio und Supabase Phone Auth fuer die beschlossenen Start-Laender konfigurieren; Zugangsdaten nur direkt in den Dashboards hinterlegen.
 - [ ] SMS-Budget, Sender, Rate Limits und Missbrauchsschutz festlegen.
 - [ ] Auf zwei echten Geraeten OTP-Erfolg, falschen/abgelaufenen Code, erneuten Versand, Provider-/Netzfehler und App-Neustart testen.

@@ -81,10 +81,9 @@ try {
   });
   if (!response.ok) throw new Error(`Read Auth settings: HTTP ${response.status}`);
   const auth = await response.json();
-  const emailConfirmationRequired = auth.external?.email === true && auth.mailer_autoconfirm === false;
-  console.log(`Email confirmation required: ${emailConfirmationRequired}`);
+    console.log(`Email sign-in enabled: ${auth.external?.email === true}; auto-confirm (Dev beta only): ${auth.mailer_autoconfirm === true}`);
   if (found.size !== 10 || users.rows.some((user) => !user.email_confirmed_at || user.phone || user.phone_confirmed_at)
-      || migrations.rows.length !== 2 || !gatesClosed || !emailConfirmationRequired) process.exitCode = 1;
+      || migrations.rows.length !== 2 || !gatesClosed || auth.external?.email !== true) process.exitCode = 1;
 } catch (error) {
   console.error(`Read-only beta check failed: ${error instanceof Error ? error.message : String(error)}`);
   process.exitCode = 1;

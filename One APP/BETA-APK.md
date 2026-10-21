@@ -4,13 +4,13 @@ Stand: 21.10.2026. Ausschliesslich Dev-Projekt `evtqswcjkpleoianiztd`;
 kein Echtgeld. Das Launchdatum 01.01.2027 00:01 Europe/Zurich bleibt erhalten.
 
 **Neuer Auth-Flow im Preview-Build, noch nicht am Geraet abgenommen:** Private Nutzer registrieren
-sich mit E-Mail/Passwort, bestaetigen die Mailadresse und hinterlegen danach
+sich mit E-Mail/Passwort, bestaetigen vor dem oeffentlichen Launch die Mailadresse und hinterlegen danach
 am selben Konto ihre Nummer per SMS (`phone_change`). Spaetere Logins brauchen
 keine neue SMS. Die neue App bietet **keinen Phone-only-Login**: Alte
 Phone-only-Testkonten vor dem Wechsel aus einer noch aktiven Session auf
 **derselben UID** umstellen oder kontrolliert bereinigen; keinen neuen Account
-mit derselben Nummer registrieren. Vor der Geraeteabnahme die E-Mail-Bestaetigung
-im Supabase-Dev-Projekt aktivieren/pruefen: Auto-Confirm ist weiterhin eingeschaltet.
+mit derselben Nummer registrieren. Fuer die kontrollierte Dev-Beta bleibt
+Auto-Confirm eingeschaltet; die E-Mail-Link-Abnahme folgt getrennt vor dem Launch.
 Die unten referenzierte APK vom 20.10. nutzt noch den alten SMS-Login und darf
 nicht fuer die neue Beta verteilt oder als Test des neuen Flows gewertet werden.
 Ohne serverseitige Berechtigung zeigt der neue Startbildschirm nur Gallery und
@@ -172,7 +172,9 @@ abnehmen; die zehn telefonfreien Beta-Konten pruefen gerade nicht diesen Weg.
 Ohne diese Gates keine Einladung und kein offenes Beta-Fenster.
 
 Die zehn Testkonten muessen **bereits in Supabase Auth existieren**, eindeutige
-und bestaetigte E-Mail-Adressen haben und **keine Telefonnummer** besitzen.
+und von Supabase als bestaetigt markierte E-Mail-Adressen haben und **keine
+Telefonnummer** besitzen. Auto-Confirm markiert die Adresse als bestaetigt,
+beweist aber nicht den Besitz des Postfachs.
 **Dev-Abgleich am 21.10.2026:** Keines der zehn eingetragenen Aliase war unter
 `auth.users` vorhanden (32 Auth-Nutzer insgesamt, zwei andere SimpleLogin-
 Adressen). Aliase und Passwoerter ausserhalb von Supabase legen dort keine
@@ -181,15 +183,13 @@ im Dev-Projekt angewendet; `npm run test:beta:cloud` bestand 24 transaktionale
 Assertions mit Rollback. Der allgemeine Cloud-pgTAP-Lauf bricht am bestehenden
 Queue-/Foto-Bestand ab; diesen nicht fuer den Test loeschen. Das Beta-Fenster
 ist weiterhin geschlossen. Die oeffentlichen Dev-Auth-Einstellungen melden
-`mailer_autoconfirm=true`: Vor der Einladung Auto-Confirm im Supabase-Dashboard
-deaktivieren und E-Mail-Link-Bestaetigung auf echten Konten testen. Die zehn
-Konten im richtigen Dev-Projekt anlegen und ihre E-Mail-Adressen tatsaechlich
-verifizieren, nicht nur ein Auto-Confirm-Flag als Nachweis werten. Nach dem
-Abschalten von Auto-Confirm im **Dev-Projekt** kann jeder Tester sich mit dem
-eigenen Alias und Passwort in der neuen Preview-App registrieren, den
-E-Mail-Link bestaetigen und sich erneut anmelden. Die zehn Beta-Konten dabei
-ohne Nummer belassen und noch nicht fuer die Queue freischalten; fuer reale
-Privatkonten ausserhalb der befristeten Dev-Beta gilt weiterhin die SMS-Pflicht.
+`mailer_autoconfirm=true`: Fuer genau diese geschlossene Testgruppe bleibt
+Auto-Confirm an. Betreiber oder Tester legen die zehn Konten mit den bereits
+gewaehlten Passwoertern im **Dev-Projekt** an (z. B. Registrierung ueber die
+neue Preview-App), melden sich danach testweise mit E-Mail/Passwort an und
+belassen die Konten ohne Nummer. Keine Freigabe fuer die Queue vor Tag X.
+Vor dem oeffentlichen Launch E-Mail-Link-Bestaetigung separat aktivieren
+und abnehmen; fuer reale Privatkonten gilt weiterhin die SMS-Pflicht.
 Lesender Gegencheck mit bestehendem Supabase-CLI-Login:
 
 ```powershell
@@ -200,9 +200,10 @@ node scripts/check-beta-accounts.mjs
 
 Der Check gibt nur Status je Tester aus, keine Passwoerter oder anderen
 E-Mail-Adressen. Er meldet einen Fehler, solange Konten oder Migrationen
-fehlen, die E-Mail-Bestaetigung ausgeschaltet ist oder Beta-/E2E-/Handels-/
-Echtgeld-Gates nicht geschlossen sind; das Zertifikat muss lokal vorhanden
-sein, TLS bleibt aktiv.
+fehlen, E-Mail-Login deaktiviert ist oder Beta-/E2E-/Handels-/Echtgeld-Gates
+nicht geschlossen sind. Auto-Confirm wird angezeigt, ist fuer die befristete
+Dev-Beta aber kein Fehler; das Zertifikat muss lokal vorhanden sein, TLS
+bleibt aktiv.
 Passwoerter ausschliesslich in einem verschluesselten Passwortmanager mit
 getrennten Eintraegen pro Konto verwahren und nur den jeweiligen Testern
 zugaenglich machen. Weder Passwoerter noch Service-Role-Key in Git, Chat,

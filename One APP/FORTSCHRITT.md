@@ -1,5 +1,10 @@
 # ONE App - Projektfortschritt
 
+## Entscheid: Vereinfachter E-Mail-Login fuer die geschlossene Dev-Beta - 21.10.2026
+
+- Fuer die zehn kontrollierten Testkonten bleibt Supabase-E-Mail-Auto-Confirm im Dev-Projekt aktiv. Betreiber/Tester legen zuerst die Konten mit den vorhandenen Passwoertern in Supabase Auth an; danach ist Login per E-Mail/Passwort ohne E-Mail-Link oder SMS moeglich, aber Queue/Market bleiben bis zur befristeten Allowlist geschlossen. Auto-Confirm beweist keinen Besitz der Mailadresse; E-Mail-Link- und SMS-Abnahme bleiben vor dem oeffentlichen Launch offen.
+- Der lesende Beta-Check verlangt weiterhin zehn unterschiedliche Auth-Konten mit `email_confirmed_at` und ohne Nummer, zwei deployte Migrationen und geschlossene Beta-/E2E-/Handels-/Echtgeld-Gates. Auto-Confirm ist fuer diese Dev-Beta nur ein angezeigter Status, kein Startblocker. Keine neuen Auth-Konten oder Beta-Freigaben durch diesen Entscheid angelegt.
+
 ## Checkpoint: Dev-Beta-Datenbank und neuer Preview-Build - 21.10.2026
 
 - Zwei Auth-/Phone-free-Beta-Migrationen nach gezieltem Dry-Run ausschliesslich im Supabase-Dev-Projekt angewendet. `npm run test:beta:cloud` bestand 24 transaktionale Assertions; alle Fixtures wurden zurueckgerollt. Die allgemeine Cloud-pgTAP-Suite verweigert bei bestehender Queue-/Foto-Historie den Lauf; nichts geloescht.
