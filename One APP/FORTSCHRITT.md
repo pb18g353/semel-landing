@@ -1,5 +1,10 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Zehn Dev-Beta-Konten vorhanden, Altbestand inventarisiert - 21.10.2026
+
+- Lesender Supabase-Check: 10/10 vorgesehene Test-Aliase in `auth.users`, jeweils E-Mail-Claim vorhanden und keine Telefonnummer. Migrationen 2/2, Allowlist leer, Beta-/E2E-/simulierter Handel-/Echtgeld-Gates geschlossen. Auto-Confirm bleibt nur fuer die kontrollierte Dev-Beta an; Login mit den vergebenen Passwoertern am Geraet noch nicht abgenommen.
+- Dev-Inventar: 42 Auth-Konten, davon 27 anonyme Altkonten und zehn neue Tester. Fuenf Konten tragen alte Fotos, eines eine dauerhafte Phone-Claim-Bindung; Moderator-, E2E- und Sponsor-Operator-Rollen sind vorhanden. Nur lesende Uebersicht via `node scripts/check-beta-accounts.mjs --inventory`. Kein Konto geloescht: Auth-Deletion allein beseitigt weder dauerhaftes One-Shot-Recht noch alte Storage-/Verlaufsdaten. Erst konkret identifizierte Altkonten und Abhaengigkeiten pruefen, dann gesondert zur Loeschung freigeben.
+
 ## Entscheid: Vereinfachter E-Mail-Login fuer die geschlossene Dev-Beta - 21.10.2026
 
 - Fuer die zehn kontrollierten Testkonten bleibt Supabase-E-Mail-Auto-Confirm im Dev-Projekt aktiv. Betreiber/Tester legen zuerst die Konten mit den vorhandenen Passwoertern in Supabase Auth an; danach ist Login per E-Mail/Passwort ohne E-Mail-Link oder SMS moeglich, aber Queue/Market bleiben bis zur befristeten Allowlist geschlossen. Auto-Confirm beweist keinen Besitz der Mailadresse; E-Mail-Link- und SMS-Abnahme bleiben vor dem oeffentlichen Launch offen.

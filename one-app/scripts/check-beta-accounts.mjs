@@ -53,6 +53,26 @@ try {
     from auth.users
   `);
   console.log(`Dev Auth users: ${inventory.rows[0].total}; SimpleLogin addresses: ${inventory.rows[0].simplelogin}`);
+  if (process.argv.includes('--inventory')) {
+    const accounts = await client.query(`
+      select u.id, u.email, u.created_at, u.last_sign_in_at,
+        coalesce(u.is_anonymous, false) as anonymous, u.phone_confirmed_at is not null as phone_verified,
+        exists(select 1 from public.one_shot_accounts a where a.user_id = u.id) as one_shot_account,
+        (select count(*)::int from one_shot_private.phone_claims c where c.user_id = u.id) as phone_claims,
+        (select count(*)::int from public.one_shot_entries e where e.user_id = u.id) as entries,
+        (select count(*)::int from public.one_shot_photos p where p.user_id = u.id) as photos,
+        (select count(*)::int from public.photos p where p.user_id = u.id) as legacy_photos,
+        exists(select 1 from public.one_shot_business_approvals b where b.user_id = u.id) as business,
+        exists(select 1 from public.one_shot_beta_testers b where b.user_id = u.id) as beta,
+        exists(select 1 from public.one_shot_moderators m where m.user_id = u.id) as moderator,
+        exists(select 1 from public.one_shot_e2e_operators o where o.user_id = u.id) as e2e_operator,
+        exists(select 1 from public.sponsor_operators o where o.user_id = u.id) as sponsor_operator
+      from auth.users u order by u.created_at, u.id
+    `);
+    for (const account of accounts.rows) {
+      console.log(JSON.stringify(account));
+    }
+  }
   for (const [index, email] of emails.entries()) {
     const user = found.get(email);
     const state = !user ? 'missing' : !user.email_confirmed_at ? 'email unconfirmed'
@@ -81,7 +101,7 @@ try {
   });
   if (!response.ok) throw new Error(`Read Auth settings: HTTP ${response.status}`);
   const auth = await response.json();
-    console.log(`Email sign-in enabled: ${auth.external?.email === true}; auto-confirm (Dev beta only): ${auth.mailer_autoconfirm === true}`);
+  console.log(`Email sign-in enabled: ${auth.external?.email === true}; auto-confirm (Dev beta only): ${auth.mailer_autoconfirm === true}`);
   if (found.size !== 10 || users.rows.some((user) => !user.email_confirmed_at || user.phone || user.phone_confirmed_at)
       || migrations.rows.length !== 2 || !gatesClosed || auth.external?.email !== true) process.exitCode = 1;
 } catch (error) {

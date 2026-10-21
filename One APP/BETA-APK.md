@@ -175,19 +175,20 @@ Die zehn Testkonten muessen **bereits in Supabase Auth existieren**, eindeutige
 und von Supabase als bestaetigt markierte E-Mail-Adressen haben und **keine
 Telefonnummer** besitzen. Auto-Confirm markiert die Adresse als bestaetigt,
 beweist aber nicht den Besitz des Postfachs.
-**Dev-Abgleich am 21.10.2026:** Keines der zehn eingetragenen Aliase war unter
-`auth.users` vorhanden (32 Auth-Nutzer insgesamt, zwei andere SimpleLogin-
-Adressen). Aliase und Passwoerter ausserhalb von Supabase legen dort keine
-Auth-Konten an. Die beiden spaeteren Beta-/Auth-Migrationen sind inzwischen
+**Dev-Abgleich am 21.10.2026:** Beim ersten Check fehlten die zehn Aliase in
+`auth.users`; beim erneuten Check sind **10/10 vorhanden**, von Supabase als
+E-Mail-bestaetigt markiert und ohne Telefonnummer. Aliase und Passwoerter
+ausserhalb von Supabase legen dort keine Auth-Konten an. Die beiden Beta-/Auth-Migrationen sind
 im Dev-Projekt angewendet; `npm run test:beta:cloud` bestand 24 transaktionale
 Assertions mit Rollback. Der allgemeine Cloud-pgTAP-Lauf bricht am bestehenden
 Queue-/Foto-Bestand ab; diesen nicht fuer den Test loeschen. Das Beta-Fenster
 ist weiterhin geschlossen. Die oeffentlichen Dev-Auth-Einstellungen melden
 `mailer_autoconfirm=true`: Fuer genau diese geschlossene Testgruppe bleibt
 Auto-Confirm an. Betreiber oder Tester legen die zehn Konten mit den bereits
-gewaehlten Passwoertern im **Dev-Projekt** an (z. B. Registrierung ueber die
-neue Preview-App), melden sich danach testweise mit E-Mail/Passwort an und
-belassen die Konten ohne Nummer. Keine Freigabe fuer die Queue vor Tag X.
+gewaehlten Passwoertern im **Dev-Projekt** an (inzwischen erledigt), melden
+sich danach testweise mit E-Mail/Passwort in der neuen Preview-App an und
+belassen die Konten ohne Nummer. **Login am Geraet noch nicht abgenommen.**
+Keine Freigabe fuer die Queue vor Tag X.
 Vor dem oeffentlichen Launch E-Mail-Link-Bestaetigung separat aktivieren
 und abnehmen; fuer reale Privatkonten gilt weiterhin die SMS-Pflicht.
 Lesender Gegencheck mit bestehendem Supabase-CLI-Login:
@@ -204,6 +205,11 @@ fehlen, E-Mail-Login deaktiviert ist oder Beta-/E2E-/Handels-/Echtgeld-Gates
 nicht geschlossen sind. Auto-Confirm wird angezeigt, ist fuer die befristete
 Dev-Beta aber kein Fehler; das Zertifikat muss lokal vorhanden sein, TLS
 bleibt aktiv.
+Fuer einen **nur lesenden** Auth-Ueberblick `node scripts/check-beta-accounts.mjs --inventory`
+verwenden; der Modus zeigt pro Konto verknuepfte Daten und Betreiberrollen,
+loescht aber nichts. Auth-Konten mit Fotos, Telefonbindung oder Rollen nicht
+pauschal entfernen. Am 21.10. wurden 42 Auth-Konten gezaehlt, darunter die
+zehn neuen Tester und 27 anonyme Altkonten; keine Loeschung durchgefuehrt.
 Passwoerter ausschliesslich in einem verschluesselten Passwortmanager mit
 getrennten Eintraegen pro Konto verwahren und nur den jeweiligen Testern
 zugaenglich machen. Weder Passwoerter noch Service-Role-Key in Git, Chat,
