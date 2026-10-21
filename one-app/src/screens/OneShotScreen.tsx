@@ -6,7 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Camera, CameraView } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
-import { Circle, Eye, EyeOff, Globe2, Grid2X2, Trophy, UserRound, ArrowUpDown, X } from 'lucide-react-native';
+import { Aperture, Circle, Eye, EyeOff, Globe2, Grid2X2, Trophy, UserRound, ArrowUpDown, X } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import LiveMoment from '../components/LiveMoment';
 import BrandContentPanel from '../components/BrandContentPanel';
@@ -92,7 +92,7 @@ function Field({ label, value, onChangeText, placeholder, secure = false, showPa
   );
 }
 
-function PhotoImage({ path, large = false }: { path: string; large?: boolean }) {
+function PhotoImage({ path, large = false, onPress }: { path: string; large?: boolean; onPress?: () => void }) {
   const { t } = useTranslation();
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -132,7 +132,11 @@ function PhotoImage({ path, large = false }: { path: string; large?: boolean }) 
   }, [path, retry, t]);
   return (
     <View>
-      {url ? <Image source={{ uri: url }} accessibilityLabel={t('photo.label')}
+      {url ? onPress ? <Pressable accessibilityRole="button" accessibilityLabel={t('photoCard.open')} onPress={onPress}>
+        <Image source={{ uri: url }} accessibilityLabel={t('photo.label')}
+          style={[styles.photo, large && styles.largePhoto]} resizeMode="contain"
+          onError={() => { setUrl(null); setError(t('photo.unavailable')); }} />
+      </Pressable> : <Image source={{ uri: url }} accessibilityLabel={t('photo.label')}
         style={[styles.photo, large && styles.largePhoto]} resizeMode="contain"
         onError={() => { setUrl(null); setError(t('photo.unavailable')); }} />
         : error ? <Text accessibilityRole="alert" style={styles.muted}>{error}</Text>
@@ -489,17 +493,32 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
 
   function photoList() {
     const visible = tab === 'My photos' ? photos : photos.filter((photo) => !isExpired(photo));
+    const feed = tab === 'Gallery' || tab === 'Top 100';
     return <>
       {visible.length === 0 && !loading && <Text style={styles.muted}>{t('photoCard.empty')}</Text>}
       {visible.map((photo, index) => (
-        <View style={styles.card} key={photo.id}>
+        <View style={feed ? styles.feedItem : styles.card} key={photo.id}>
           <Text style={styles.label}>{tab === 'Top 100' ? t('photoCard.rank', { rank: index + 1 }) : ''}{photo.is_own ? t('photoCard.own') : t('photoCard.oneShot')}</Text>
           {photo.is_own && photo.moderation_status && photo.moderation_status !== 'visible'
             && <Text style={styles.warning}>{t(`moderation.${photo.moderation_status}`)}</Text>}
-          {photo.moderation_status === 'removed' ? null : <PhotoImage path={photo.storage_path} />}
-          <Text style={styles.text}>{t('photoCard.votesViews', { votes: photo.votes, views: photo.views })}</Text>
+          {photo.moderation_status === 'removed' ? null : feed ? <View style={styles.feedMedia}>
+            <PhotoImage path={photo.storage_path} onPress={() => openPhoto(photo)} />
+            <Pressable accessibilityRole="button" accessibilityLabel={t(photo.is_own ? 'photoCard.ownShot'
+              : photo.has_voted ? 'photoCard.shotGiven'
+                : account?.eligible ? 'photoCard.shotAction' : 'photoCard.shotSignIn', { count: photo.votes })}
+              accessibilityState={{ disabled: busy || photo.is_own || photo.has_voted, selected: photo.has_voted }}
+              disabled={busy || photo.is_own || photo.has_voted}
+              onPress={() => account?.eligible
+                ? void act(async () => { await engageOneShotPhoto(photo.id, 'vote'); })
+                : setTab('Account')}
+              style={[styles.feedShot, photo.has_voted && styles.feedShotGiven]}>
+              <Aperture size={19} color="#FFFFFF" />
+              <Text style={styles.feedShotText}>{t('photoCard.shot')}  {photo.votes}</Text>
+            </Pressable>
+          </View> : <PhotoImage path={photo.storage_path} />}
+          {!feed && <Text style={styles.text}>{t('photoCard.votesViews', { votes: photo.votes, views: photo.views })}</Text>}
           <Text style={styles.muted}>{isExpired(photo) ? t('photoCard.ended') : t('photoCard.visibleUntil', { date: formatDateTime(photo.visible_until, language) })}</Text>
-          <Button title={t('photoCard.open')} disabled={busy} onPress={() => openPhoto(photo)} />
+          {!feed && <Button title={t('photoCard.open')} disabled={busy} onPress={() => openPhoto(photo)} />}
         </View>
       ))}
     </>;
@@ -918,6 +937,11 @@ const styles = StyleSheet.create({
   selectedText: { color: colors.accent, fontWeight: '700' },
   content: { padding: 20, gap: 16, paddingBottom: 28, width: '100%', maxWidth: 620, alignSelf: 'center' },
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: 16, gap: 12 },
+  feedItem: { gap: 10, paddingBottom: 18, borderBottomWidth: 1, borderBottomColor: colors.border },
+  feedMedia: { position: 'relative', aspectRatio: 1, justifyContent: 'center', backgroundColor: colors.surface },
+  feedShot: { position: 'absolute', right: 12, bottom: 12, minHeight: 44, paddingHorizontal: 14, borderRadius: 8, flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: 'rgba(24,26,32,0.86)' },
+  feedShotGiven: { backgroundColor: colors.accent },
+  feedShotText: { color: '#FFFFFF', fontSize: 14, fontFamily: 'DMSans_700Bold' },
   title: { color: colors.text, fontSize: 22, fontWeight: '800' },
   label: { color: colors.accent, fontSize: 16, fontWeight: '800' },
   text: { color: colors.text, fontSize: 14, lineHeight: 21 },

@@ -79,7 +79,7 @@ vi.mock('expo-camera', () => ({ Camera: { requestCameraPermissionsAsync: vi.fn()
 vi.mock('expo-status-bar', () => ({ StatusBar: 'StatusBar' }));
 vi.mock('expo-video', () => ({ VideoView: 'VideoView', useVideoPlayer: () => ({ loop: false, muted: true, play: () => {}, pause: () => {} }) }));
 vi.mock('lucide-react-native', () => Object.fromEntries([
-  'Globe2', 'Grid2X2', 'Trophy', 'UserRound', 'ArrowUpDown', 'Eye', 'EyeOff', 'Circle', 'X', 'ArrowRight', 'ArrowUpRight',
+  'Aperture', 'Globe2', 'Grid2X2', 'Trophy', 'UserRound', 'ArrowUpDown', 'Eye', 'EyeOff', 'Circle', 'X', 'ArrowRight', 'ArrowUpRight',
   'Camera', 'ChevronDown', 'Clock3', 'Eye', 'Heart', 'ImagePlus', 'LogOut', 'Users', 'Check', 'RefreshCw', 'Trash2', 'Video',
   'Pause', 'Play', 'Volume2', 'VolumeX',
 ].map((name) => [name, name])));
@@ -397,6 +397,7 @@ describe('global one-shot mobile service', () => {
       visible_until: new Date(Date.now() + 86_400_000).toISOString(),
       votes: 0, views: 0, is_own: false, has_voted: false,
     };
+    const galleryPhoto = { ...a, id: 'gallery-photo' };
     const b = { ...a, id: 'photo-b', storage_path: 'b.jpg' };
     let latest = a;
     let latestOffline = false;
@@ -410,11 +411,16 @@ describe('global one-shot mobile service', () => {
       if (name === 'one_shot_latest_photo') return latestOffline
         ? { data: null, error: new Error('Offline latest') }
         : { data: { ...latest }, error: null };
+      if (name === 'one_shot_gallery') return { data: [{ ...galleryPhoto }], error: null };
       if (name === 'one_shot_photo') {
         expect(params?.p_photo_id).toBe('photo-a');
         return { data: available ? { ...a } : null, error: offline ? new Error('Offline details') : null };
       }
       if (name === 'engage_one_shot_photo') {
+        if (params?.p_photo_id === 'gallery-photo') {
+          galleryPhoto.votes = 1; galleryPhoto.has_voted = true;
+          return { data: null, error: null };
+        }
         expect(params?.p_photo_id).toBe('photo-a');
         if (params?.p_action === 'vote') { a.votes = 7; a.has_voted = true; }
         else a.views = 12;
@@ -432,6 +438,14 @@ describe('global one-shot mobile service', () => {
       await vi.advanceTimersByTimeAsync(0);
       expect(nodes(render()).filter((node) => node.type === 'Modal').map((node) => node.props?.animationType))
         .toEqual(['none', 'none', 'none', 'none']);
+      const galleryShot = nodes(render()).find((node) => node.props?.accessibilityLabel === 'Give a shot. Total so far: 0');
+      expect(galleryShot?.props?.disabled).toBe(false);
+      mocks.rpc.mockClear();
+      galleryShot!.props!.onPress!();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(mocks.rpc).toHaveBeenCalledWith('engage_one_shot_photo', { p_photo_id: 'gallery-photo', p_action: 'vote' });
+      expect(mocks.rpc).not.toHaveBeenCalledWith('engage_one_shot_photo', { p_photo_id: 'gallery-photo', p_action: 'view' });
+      expect(nodes(render()).find((node) => node.props?.accessibilityLabel === 'Shot already given. Total so far: 1')?.props?.disabled).toBe(true);
       nodes(render()).find((node) => node.props?.accessibilityLabel === 'Open profile')?.props?.onPress?.();
       expect(text(render())).toContain('Signed in as viewer@example.com');
       const screen = readFileSync(new URL('../src/screens/OneShotScreen.tsx', import.meta.url), 'utf8');
@@ -445,7 +459,7 @@ describe('global one-shot mobile service', () => {
       expect(live).toBeDefined();
       live!.props!.onOpen!();
       await vi.advanceTimersByTimeAsync(0);
-      expect(text(render())).toContain('0 votes · 12 views');
+      expect(text(render())).toContain('0 shots · 12 views');
       latest = b;
       await vi.advanceTimersByTimeAsync(5_000);
       expect(nodes(render()).find((node) => node.props?.onOpen)?.props?.photo).toMatchObject({ id: 'photo-b' });
@@ -456,14 +470,14 @@ describe('global one-shot mobile service', () => {
       latestOffline = false;
       await vi.advanceTimersByTimeAsync(5_000);
       expect(text(render())).not.toContain('Offline latest');
-      button('Vote once').onPress!();
+      button('Give a shot').onPress!();
       await vi.advanceTimersByTimeAsync(0);
-      expect(button('Already voted').disabled).toBe(true);
-      expect(text(render())).toContain('7 votes · 12 views');
+      expect(button('Shot already given').disabled).toBe(true);
+      expect(text(render())).toContain('7 shots · 12 views');
       offline = true;
       await vi.advanceTimersByTimeAsync(5_000);
       expect(text(render())).toContain('Offline details');
-      expect(button('Already voted').disabled).toBe(true);
+      expect(button('Shot already given').disabled).toBe(true);
       offline = false;
       button('Retry photo details').onPress!();
       await vi.advanceTimersByTimeAsync(0);

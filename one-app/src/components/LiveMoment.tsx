@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { ArrowRight, ArrowUpRight, Camera, ChevronDown, Clock3, Eye, Globe2, Heart, ImagePlus, LogOut, Users } from 'lucide-react-native';
+import { Aperture, ArrowRight, ArrowUpRight, Camera, ChevronDown, Clock3, Eye, Globe2, ImagePlus, LogOut, Users } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import type { OneShotBrandBroadcast, OneShotPhoto, OneShotState } from '../lib/oneShot';
 import { canJoinOneShot } from '../lib/oneShot';
@@ -146,7 +146,7 @@ export default function LiveMoment(props: Props) {
         <View style={styles.inline}>
           <Pressable accessibilityRole="button" accessibilityLabel={photo.is_own ? t('live.yourPhoto') : photo.has_voted ? t('live.alreadyLiked') : t('live.likePhoto')}
             accessibilityState={{ disabled: busy || !canVote }} disabled={busy || !canVote} onPress={props.onVote} style={styles.iconAction}>
-            <Heart size={25} color={photo.has_voted ? '#E04466' : colors.text} fill={photo.has_voted ? '#E04466' : 'none'} />
+            <Aperture size={25} color={photo.has_voted ? colors.accent : colors.text} />
             <Text style={styles.count}>{photo.votes.toLocaleString()}</Text>
           </Pressable>
           <View style={styles.iconAction}><Eye size={23} color={colors.textMuted} /><Text style={styles.count}>{photo.views.toLocaleString()}</Text></View>

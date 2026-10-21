@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ONE SHOT – Das schlanke Benutzerhandbuch</title>
+  <style>
+    :root { color-scheme: light; --ink: #20242a; --muted: #535b65; --line: #d9dde2; --pale: #f3f5f7; }
+    * { box-sizing: border-box; }
+    html { background: #e9ebee; }
+    body { width: min(100%, 210mm); margin: 20px auto; padding: 17mm 18mm; background: #fff; color: var(--ink); font: 10.5pt/1.48 "Trebuchet MS", sans-serif; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 5mm; font-size: 24pt; line-height: 1.16; }
+    h2 { margin: 9mm 0 3mm; padding-bottom: 2mm; border-bottom: 1px solid var(--line); font-size: 14pt; line-height: 1.25; break-after: avoid; }
+    h3 { margin: 0 0 1.5mm; font-size: 11pt; line-height: 1.3; break-after: avoid; }
+    p { margin-bottom: 2.5mm; }
+    ul, ol { margin: 2mm 0 4mm; padding-left: 6mm; }
+    li { padding-left: 1mm; margin: 0 0 1.5mm; }
+    li::marker { color: var(--muted); }
+    .intro { max-width: 155mm; font-size: 11.5pt; }
+    .benefits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin: 4mm 0 0; padding: 0; list-style: none; }
+    .benefits li { margin: 0; padding: 3.5mm; background: var(--pale); font-weight: 700; break-inside: avoid; }
+    .note { margin: 4mm 0; padding: 3mm 4mm; background: var(--pale); border-left: 2px solid var(--muted); break-inside: avoid; }
+    .steps { list-style: none; counter-reset: stage; padding: 0; }
+    .steps > li { counter-increment: stage; position: relative; margin: 0 0 3mm; padding: 0 0 3mm 9mm; border-bottom: 1px solid var(--line); break-inside: avoid; }
+    .steps > li::before { content: counter(stage, decimal-leading-zero); position: absolute; left: 0; top: 0; color: var(--muted); font-weight: 700; }
+    .steps > li:last-child { border-bottom: 0; }
+    .steps p:last-child, .steps ol:last-child { margin-bottom: 0; }
+    .steps ol { margin-top: 1.5mm; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9.5pt; }
+    th { text-align: left; color: var(--muted); font-weight: 700; background: var(--pale); }
+    td, th { padding: 2mm 2.5mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+    td:first-child, th:first-child { width: 24%; font-weight: 700; }
+    tr { break-inside: avoid; }
+    thead { display: table-header-group; }
+    .outlook li { break-inside: avoid; }
+    .small { color: var(--muted); font-size: 9pt; }
+    @page { size: A4; margin: 16mm 17mm; }
+    @media print {
+      html, body { width: auto; margin: 0; padding: 0; background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      h1, h2, h3, .note, .benefits li, .steps > li, tr, .outlook li { break-inside: avoid; }
+    }
+    @media (max-width: 600px) {
+      body { margin: 0; padding: 20px; }
+      .benefits { grid-template-columns: 1fr; }
+      table { font-size: 9pt; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>ONE SHOT – Das schlanke Benutzerhandbuch</h1>
+
+    <section>
+      <h2>1. Was ist ONE SHOT? (Auf den Punkt gebracht)</h2>
+      <p class="intro">ONE SHOT ist eine Foto-App für Menschen, die ihren Beitrag nicht im endlosen Feed verlieren möchten: Immer nur eine Person ist gleichzeitig dran.</p>
+      <ul class="benefits">
+        <li>Ein eigener Fotomoment für 60 Sekunden.</li>
+        <li>Eine klare Reihenfolge statt Gedränge im Feed.</li>
+        <li>24 Stunden öffentlich sichtbar; dein Foto bleibt in «Mein Shot».</li>
+      </ul>
+      <p class="note"><strong>Aktueller Stand:</strong> Die geschlossene Geräte-Beta ist noch nicht freigegeben. Du kannst die öffentlichen Bereiche ansehen; aktive Teilnahme braucht ein berechtigtes Konto und ein geöffnetes Testfenster.</p>
+    </section>
+
+    <section>
+      <h2>2. Schritt-für-Schritt-Anleitung (Wie die App funktioniert)</h2>
+      <ol class="steps">
+        <li>
+          <h3>Erste Schritte &amp; Anmeldung</h3>
+          <p>Öffne die App und stöbere zunächst ohne Anmeldung. Für einen eigenen Shot tippe oben auf das Profil-Symbol, erstelle ein Konto mit E-Mail und Passwort und bestätige gegebenenfalls deine E-Mail. Für die reguläre private Teilnahme bestätigst du danach einmal deine Telefonnummer per SMS. Im geschlossenen Test gelten nur ausdrücklich freigegebene Ausnahmen.</p>
+        </li>
+        <li>
+          <h3>Hauptbereich / Dashboard</h3>
+          <p>Als Gast startest du in der «Galerie»; «Top 100» zeigt beliebte Fotos. Das Personen-Symbol oben öffnet dein Profil. Mit freigegebenem Konto erscheinen zusätzlich «Live» (Warteschlange und aktuelles Foto), «Mein Shot» (dein Foto) und «Market» (Positionen). Auf Galeriefotos siehst du den Shot-Button und die Anzahl Shots direkt auf dem Bild. Das Auge steht für Aufrufe und die Uhr für die verbleibende Sichtbarkeit.</p>
+        </li>
+        <li>
+          <h3>Kernfunktion 1: Deinen Shot machen</h3>
+          <ol>
+            <li>Öffne «Live» und tippe auf «Warteschlange beitreten», sobald die Teilnahme offen ist.</li>
+            <li>Behalte deinen Platz im Blick. Deine 60 Sekunden starten automatisch; eine Benachrichtigung kann dich vorwarnen.</li>
+            <li>Wenn du dran bist, wähle «Foto machen» oder «Hochladen». Veröffentliche innerhalb von 60 Sekunden. Pro Privatkonto gibt es nur einen veröffentlichten Shot.</li>
+          </ol>
+        </li>
+        <li>
+          <h3>Kernfunktion 2: Fotos entdecken und bewerten</h3>
+          <ol>
+            <li>Öffne «Galerie» für neue Fotos oder «Top 100» für die meistgewählten.</li>
+            <li>Tippe auf das Bild, um die Fotodetails zu sehen, oder direkt auf den Shot-Button im Bild.</li>
+            <li>Mit berechtigtem Konto kannst du einem fremden, noch sichtbaren Foto einen Shot geben. Die Anzahl Shots steht direkt auf dem Bild. Dein eigenes Foto findest du in «Mein Shot».</li>
+          </ol>
+        </li>
+        <li>
+          <h3>Kernfunktion 3: Positionen im Market</h3>
+          <ol>
+            <li>Öffne «Market», während du in der Warteschlange stehst.</li>
+            <li>Sieh dir angebotene Plätze an. Die ersten zehn Plätze dürfen nicht verkauft werden.</li>
+            <li>Ein Tausch wäre nur in einem ausdrücklich geöffneten Test möglich und würde zwei wartende Plätze tauschen. Der Testhandel ist derzeit geschlossen; es fliesst kein Geld.</li>
+          </ol>
+        </li>
+        <li>
+          <h3>Einstellungen &amp; Profil</h3>
+          <p>Im Profil siehst du deinen Kontostatus, wählst Deutsch oder Englisch, verwaltest blockierte Personen und meldest dich ab. Wenn eine Bestätigung noch fehlt, findest du hier auch die Schritte für deine Telefonnummer.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>3. Alle Funktionen im Überblick (Kurz &amp; Bündig)</h2>
+      <table>
+        <thead><tr><th>Funktion</th><th>Was es macht</th><th>Warum es nützlich ist</th></tr></thead>
+        <tbody>
+          <tr><td>Galerie</td><td>Zeigt öffentliche Fotos, neue zuerst.</td><td>Du entdeckst aktuelle Momente ohne Anmeldung.</td></tr>
+          <tr><td>Top 100</td><td>Ordnet sichtbare Fotos nach Stimmen.</td><td>Du findest besonders beliebte Fotos.</td></tr>
+          <tr><td>Live</td><td>Zeigt das aktuelle Foto, deinen Platz und deinen Timer.</td><td>Du weisst, wann du dran bist.</td></tr>
+          <tr><td>Benachrichtigung</td><td>Kann dich vor deinen 60 Sekunden erinnern.</td><td>Du verpasst deinen Platz seltener; der Timer wartet aber nicht.</td></tr>
+          <tr><td>Kamera / Upload</td><td>Veröffentlicht dein Foto während deiner 60 Sekunden.</td><td>Du nutzt deine Zeit für deinen Moment.</td></tr>
+          <tr><td>Mein Shot</td><td>Bewahrt dein eigenes Foto nach den öffentlichen 24 Stunden auf.</td><td>Du kannst deinen Moment später wieder ansehen.</td></tr>
+          <tr><td>Shots</td><td>Erlaubt einen Shot pro fremdem, sichtbarem Foto direkt im Feed.</td><td>Du bestimmst mit, welche Fotos oben stehen.</td></tr>
+          <tr><td>Market</td><td>Zeigt wartende Plätze und ermöglicht bei Freigabe einen Testtausch.</td><td>Du siehst, ob ein früherer Platz angeboten wird.</td></tr>
+          <tr><td>Profil</td><td>Zeigt Konto, Sprache, Blockliste und Abmeldung.</td><td>Du behältst deine Teilnahme und Einstellungen im Blick.</td></tr>
+          <tr><td>Melden / Blockieren</td><td>Blendet Personen für dich aus und meldet problematische Fotos.</td><td>Du kannst unerwünschte Inhalte begrenzen.</td></tr>
+          <tr><td>Für Firmen</td><td>Ermöglicht freigegebenen Firmen vorbereitete Fotos oder Videos während ihrer 60 Sekunden.</td><td>Markenbeiträge erscheinen nur während ihres Moments.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>4. Ausblick: Was kommt als Nächstes? (Zukünftige Features)</h2>
+      <ul class="outlook">
+        <li>Den vollständigen Ablauf mit einer kleinen Testgruppe auf echten Geräten prüfen.</li>
+        <li>Anmeldung, SMS-Bestätigung und Kontowiederherstellung für den öffentlichen Start absichern.</li>
+        <li>Barrierefreiheit, Meldungen und den Schutz persönlicher Daten weiter prüfen.</li>
+        <li>Über einen breiteren Start und mögliche echte Zahlungen erst nach den Tests entscheiden.</li>
+      </ul>
+      <p class="small">Stand: 21. Oktober 2026. Geplante Schritte sind noch keine freigegebenen Funktionen.</p>
+    </section>
+  </main>
+</body>
+</html>
