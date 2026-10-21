@@ -307,6 +307,9 @@ update public.one_shot_entries set deadline = clock_timestamp() - interval '1 se
 select public.process_queue_timeouts();
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', true);
 set local role authenticated;
+select is(public.one_shot_state()->'account'->>'eligible', 'true', 'approved business needs no SMS');
+reset role;
+set local role authenticated;
 select is(public.one_shot_state()->'account'->>'kind', 'business', 'only server-approved confirmed email gets company role');
 select throws_ok('select public.list_one_shot_position()', '42501', null, 'approved business accounts cannot list or sell');
 select lives_ok('select public.join_one_shot()', 'approved business joins normally');

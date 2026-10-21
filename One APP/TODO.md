@@ -22,6 +22,10 @@ Der naechste belastbare Meilenstein ist ein vollstaendig testbarer One-Shot-Krei
 
 **Beta-Update 20.10.2026:** Die additive geschlossene Beta-Freigabe ist im Dev-Projekt deployed; Zeitfenster und Tester-Liste sind noch leer. Cloud-E2E nach Deploy gruen. Die Preview-APK vom 20.10. ist fertig, enthaelt aber noch den alten SMS-Login. [BETA-APK.md](BETA-APK.md) fuehrt SMS-Einrichtung, begrenzten Testbetrieb und Abschaltung auf; externe Tester stehen noch aus.
 
+**Historischer Auth-Entwurf 20.10.2026 (durch 21.10. ersetzt):** Die damalige Planung sah eine SMS-Pflicht auch fuer Business vor. Aktuell brauchen Firmen nur bestaetigte E-Mail und Betreiberfreigabe, Privatkonten zusaetzlich eine einmalige SMS-Nummernbestaetigung. Die spaeteren additiven Auth-/Phone-free-Beta-Migrationen sind noch nicht deployed; die vorhandene APK enthaelt den neuen Ablauf nicht. Keine SMS durch den Agenten ohne Freigabe versenden.
+
+**30-Tage-Testgruppe 20.10.2026:** Lokale Implementierung fuer zehn vom Betreiber angelegte E-Mail-/Passwort-Konten ohne Nummer, befristete Dev-Allowlist, simulierten Market mit elf kurzfristigen Fuellpositionen sowie Wiederholungs-Reset ohne Loeschen der Auth-Konten vorbereitet. `BETA-APK.md` beschreibt Befehle und Schranken. Noch offen: Migration im Dev-Projekt ausrollen, Cloud-pgTAP und echte Market-/Reset-Abnahme; kein Testfenster geoeffnet und keine Konten angelegt.
+
 ### P0 - Launch-Umfang und Compliance festlegen
 
 - [ ] Start-Laender und Altersmodell entscheiden (18+ oder Minderjaehrige mit Schutzmechanismen); Fotos, Market, Moderation sowie Apple-/Google-Regeln einbeziehen.

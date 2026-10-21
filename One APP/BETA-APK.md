@@ -13,9 +13,12 @@ mit derselben Nummer registrieren. Vor einer neuen APK die E-Mail-Bestaetigung i
 Dev-Projekt aktivieren/pruefen: historisch war Auto-Confirm eingeschaltet.
 Die unten referenzierte APK vom 20.10. nutzt noch den alten SMS-Login und darf
 nicht fuer die neue Beta verteilt oder als Test des neuen Flows gewertet werden.
-Ohne bestaetigte Telefonnummer zeigt der neue Startbildschirm nur Gallery und
-Top 100; Live, Mein Shot und Market sind erst nach serverseitiger Freigabe
-sichtbar. Das Profil fuer Registrierung und Login bleibt erreichbar.
+Ohne serverseitige Berechtigung zeigt der neue Startbildschirm nur Gallery und
+Top 100; Live, Mein Shot und Market sind erst nach Freigabe sichtbar. Privat
+braucht dafuer die bestaetigte Nummer, Firmen eine bestaetigte E-Mail und
+Betreiberfreigabe. Ausdruecklich freigegebene, befristete Dev-Beta-Konten
+koennen vor Launch ohne Nummer teilnehmen; das ist keine Launch-Ausnahme.
+Das Profil fuer Registrierung und Login bleibt erreichbar.
 
 ## Vor der Einladung
 
@@ -85,8 +88,9 @@ externen Einladung echte SMS und Missbrauchsschutz separat abnehmen.
 ## Beta-Fenster oeffnen
 
 Nur ein Betreiber fuehrt im SQL-Editor des **Dev-Projekts** eine kurze,
-nachvollziehbare Testfreigabe aus. UID(s) sind die zuvor per SMS verifizierten
-Auth-Konten, keine Telefonnummern und keine Service-Role-Keys in der App.
+nachvollziehbare Testfreigabe aus. UID(s) sind bestaetigte Auth-Konten
+(bei Privatkonten mit SMS-Nummernbestaetigung, ausser in der expliziten
+befristeten Phone-free-Dev-Beta), keine Telefonnummern und keine Service-Role-Keys in der App.
 Vorher sicherstellen, dass kein automatisierter E2E-Lauf aktiv ist.
 
 ```sql
@@ -131,8 +135,8 @@ abgenommen sind. Fuer die erste kleine Gruppe kann der Handel aus bleiben.
 - Mit eingetragenen Konten: Queue, Handoff/Push, 60-Sekunden-Turn,
   Kamera/Upload, Gallery, Vote/View, Offline-Wiederaufnahme und Moderation.
   Nicht aufgenommene oder abgelaufene Konten muessen am Queue-Beitritt scheitern.
-- Brand-Login benoetigt weiterhin eine separate Business-Freigabe,
-  Medien eine manuelle Moderatorfreigabe. Brand-Video-Codec auf echten
+- Brand-Login benoetigt weiterhin eine bestaetigte E-Mail und separate Business-Freigabe,
+  aber keine SMS; Medien eine manuelle Moderatorfreigabe. Brand-Video-Codec auf echten
   Android-/Web-Dateien gemaess [BRAND-CONTENT-FEATURE.md](BRAND-CONTENT-FEATURE.md#videoprofil-auf-echten-dateien-abnehmen) pruefen.
 - Vor externen Tests die Moderations- und Datenschutzprozesse klaeren.
   iOS ist mit einer Android-APK nicht abgedeckt.

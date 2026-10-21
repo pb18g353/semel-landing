@@ -4,7 +4,7 @@ import React from 'react';
 
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(), getSession: vi.fn(), signInWithOtp: vi.fn(), verifyOtp: vi.fn(),
-  signInWithPassword: vi.fn(), signUp: vi.fn(), updateUser: vi.fn(), getUser: vi.fn(),
+  signInWithPassword: vi.fn(), signUp: vi.fn(), updateUser: vi.fn(), getUser: vi.fn(), refreshSession: vi.fn(),
   signOut: vi.fn(), signInAnonymously: vi.fn(),
   from: vi.fn(), upload: vi.fn(), createSignedUrl: vi.fn(), remove: vi.fn(),
   manipulateAsync: vi.fn(), registerForPushNotifications: vi.fn(), invoke: vi.fn(),
@@ -52,7 +52,7 @@ vi.mock('../src/lib/supabase', () => ({
     auth: {
       getSession: mocks.getSession, signInWithOtp: mocks.signInWithOtp,
       verifyOtp: mocks.verifyOtp, signInWithPassword: mocks.signInWithPassword,
-      signUp: mocks.signUp, updateUser: mocks.updateUser, getUser: mocks.getUser,
+      signUp: mocks.signUp, updateUser: mocks.updateUser, getUser: mocks.getUser, refreshSession: mocks.refreshSession,
       signOut: mocks.signOut, signInAnonymously: mocks.signInAnonymously,
     },
     storage: { from: mocks.from },
@@ -115,6 +115,7 @@ describe('global one-shot mobile service', () => {
     mocks.signUp.mockResolvedValue({ data: { user: { id: 'private', identities: [{}] }, session: null }, error: null });
     mocks.getUser.mockResolvedValue({ data: { user: { id: 'private' } }, error: null });
     mocks.updateUser.mockResolvedValue({ error: null });
+    mocks.refreshSession.mockResolvedValue({ error: null });
     mocks.signOut.mockResolvedValue({ error: null });
     mocks.from.mockReturnValue({
       upload: mocks.upload, createSignedUrl: mocks.createSignedUrl, remove: mocks.remove,
@@ -251,6 +252,7 @@ describe('global one-shot mobile service', () => {
     expect(mocks.signInWithOtp).not.toHaveBeenCalled();
     await verifyOneShotPhoneConfirmation('+491701234567', '123456');
     expect(mocks.verifyOtp).toHaveBeenCalledWith({ phone: '+491701234567', token: '123456', type: 'phone_change' });
+    expect(mocks.refreshSession).toHaveBeenCalledOnce();
     mocks.getUser.mockResolvedValueOnce({ data: { user: null }, error: null });
     await expect(sendOneShotPhoneConfirmation('+491701234567')).rejects.toThrow(en.errors.signInRequired);
     expect(mocks.updateUser).toHaveBeenCalledTimes(1);
@@ -374,7 +376,7 @@ describe('global one-shot mobile service', () => {
     vi.mocked(React.useEffect).mockImplementation((effect) => {
       if (mounting) effects.push(effect);
     });
-    const render = () => { cursor = 0; return OneShotScreen({ userId: 'viewer', userIdentity: 'viewer@example.com' }); };
+    const render = () => { cursor = 0; return OneShotScreen({ userId: 'viewer', userIdentity: 'viewer@example.com', phoneVerified: true }); };
     type Node = { type?: unknown; props?: { title?: string; disabled?: boolean; accessibilityLabel?: string; secureTextEntry?: boolean; animationType?: string; onPress?: () => void; onOpen?: () => void; photo?: OneShotPhoto | null; children?: unknown } };
     const nodes = (tree: unknown): Node[] => {
       if (Array.isArray(tree)) return tree.flatMap(nodes);

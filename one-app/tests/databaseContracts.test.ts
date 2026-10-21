@@ -19,8 +19,46 @@ describe('global database/mobile contracts', () => {
     + readFileSync('supabase/migrations/20260928000000_one_shot_moderation.sql', 'utf8')
     + readFileSync('supabase/migrations/20261013000000_one_shot_brand_content.sql', 'utf8')
     + readFileSync('supabase/migrations/20261013010000_one_shot_brand_retired_media_delete.sql', 'utf8')
-    + readFileSync('supabase/migrations/20261020000000_one_shot_closed_beta.sql', 'utf8');
+    + readFileSync('supabase/migrations/20261020000000_one_shot_closed_beta.sql', 'utf8')
+    + readFileSync('supabase/migrations/20261020010000_one_shot_business_phone_verification.sql', 'utf8')
+    + readFileSync('supabase/migrations/20261020020000_one_shot_phone_free_beta.sql', 'utf8');
   const service = readFileSync('src/lib/oneShot.ts', 'utf8');
+
+  it('limits phone-free access to expiring, email-confirmed prelaunch beta accounts', () => {
+    const beta = readFileSync('supabase/migrations/20261020020000_one_shot_phone_free_beta.sql', 'utf8');
+    expect(beta).toContain('one_shot_private.beta_allowed(p_user_id)');
+    expect(beta).toContain('clock_timestamp() < (select launch_at from public.one_shot_settings where singleton)');
+    expect(beta).toContain('u.email_confirmed_at is not null');
+    expect(beta).toContain('and not one_shot_private.beta_phone_exempt(u.id)');
+    expect(beta).toContain("if u.phone_confirmed_at is not null and coalesce(u.phone, '') <> '' then");
+    expect(beta).toContain('one_shot_private.is_suspended(u.id)');
+    expect(beta).toContain('create or replace function one_shot_private.is_business(p_user uuid)');
+    expect(beta).toContain('create or replace function one_shot_private.warn_next()');
+    expect(beta).toContain('create or replace function one_shot_private.advance()');
+    expect(beta).toContain('one_shot_private.beta_phone_exempt(account_user.id)');
+    expect(beta).toContain('revoke all on function public.beta_reset_testers(uuid[]) from public, anon, authenticated');
+    expect(beta).toContain('one_shot_private.beta_active() or one_shot_private.e2e_active()');
+    expect(beta).toContain('delete from public.one_shot_entries where user_id = any(p_user_ids)');
+    expect(beta).toContain('tester.user_id <> all(p_user_ids)');
+    expect(beta).not.toContain('delete from auth.users');
+    expect(beta).toContain('create function public.beta_seed_market(p_fixture_ids uuid[])');
+    expect(beta).toContain("array_length(p_fixture_ids, 1), 0) <> 11");
+    expect(beta).toContain("where status in ('waiting', 'offered', 'active')");
+    expect(beta).toContain('revoke all on function public.beta_seed_market(uuid[]) from public, anon, authenticated');
+  });
+
+  it('requires a confirmed phone for private accounts but operator approval for businesses', () => {
+    const approval = readFileSync('supabase/migrations/20261020010000_one_shot_business_phone_verification.sql', 'utf8');
+    expect(approval).not.toContain('u.phone_confirmed_at');
+    expect(approval).toContain('u.email_confirmed_at is not null');
+    const beta = readFileSync('supabase/migrations/20261020020000_one_shot_phone_free_beta.sql', 'utf8');
+    expect(beta).toContain('and not one_shot_private.is_business(u.id)');
+    const moderation = readFileSync('supabase/migrations/20260928000000_one_shot_moderation.sql', 'utf8');
+    const actor = moderation.split('create or replace function one_shot_private.actor()')[1].split('$$;')[0];
+    expect(actor).toContain('not one_shot_private.is_business(u.id)');
+    expect(actor).toContain("u.phone_confirmed_at is null or coalesce(u.phone, '') = ''");
+    expect(migration).toContain('one_shot_private.photo_publicly_visible(p, auth.uid())');
+  });
 
   it('limits prelaunch beta joins and simulated trades to expiring enrolled accounts', () => {
     const beta = readFileSync('supabase/migrations/20261020000000_one_shot_closed_beta.sql', 'utf8');

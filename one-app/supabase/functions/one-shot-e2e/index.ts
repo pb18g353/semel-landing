@@ -599,12 +599,15 @@ async function createFixtureUsers(
     });
   }
 
-  // Business account: email-confirmed + operator-approved. No phone.
+  // Business account: email- and phone-confirmed, then operator-approved.
   const bizEmail = `e2e-biz-${suffix}@e2e.invalid`;
+  const bizPhone = `+4179${runSeed}00098`;
   const { data: biz, error: bizError } = await serviceClient.auth.admin.createUser({
     email: bizEmail,
     password,
+    phone: bizPhone,
     email_confirm: true,
+    phone_confirm: true,
   });
   if (bizError || !biz.user) throw new Error(`createUser(biz): ${bizError?.message ?? 'no user'}`);
   const { error: approvalError } = await serviceClient
@@ -619,7 +622,7 @@ async function createFixtureUsers(
   fixtures.push({
     userId: biz.user.id,
     email: bizEmail,
-    phone: null,
+    phone: bizPhone,
     kind: 'business',
     accessToken: bizSignIn.session.access_token,
     client: makeUserClient(url, anonKey, bizSignIn.session.access_token),
@@ -628,10 +631,13 @@ async function createFixtureUsers(
   });
 
   const secondBizEmail = `e2e-biz-live-${suffix}@e2e.invalid`;
+  const secondBizPhone = `+4179${runSeed}00099`;
   const { data: secondBiz, error: secondBizError } = await serviceClient.auth.admin.createUser({
     email: secondBizEmail,
     password,
+    phone: secondBizPhone,
     email_confirm: true,
+    phone_confirm: true,
   });
   if (secondBizError || !secondBiz.user) throw new Error(`createUser(second biz): ${secondBizError?.message ?? 'no user'}`);
   const { error: secondApprovalError } = await serviceClient
@@ -648,7 +654,7 @@ async function createFixtureUsers(
   fixtures.push({
     userId: secondBiz.user.id,
     email: secondBizEmail,
-    phone: null,
+    phone: secondBizPhone,
     kind: 'business',
     accessToken: secondBizSignIn.session.access_token,
     client: makeUserClient(url, anonKey, secondBizSignIn.session.access_token),

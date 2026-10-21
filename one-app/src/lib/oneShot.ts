@@ -224,6 +224,8 @@ export async function verifyOneShotPhoneConfirmation(phone: string, token: strin
     phone: normalizeOneShotPhone(phone), token: token.trim(), type: 'phone_change',
   }));
   if (error) throw new Error(oneShotAuthErrorMessage(error));
+  const { error: refreshError } = await withNetworkDeadline(supabase.auth.refreshSession());
+  if (refreshError) throw refreshError;
 }
 
 export async function upgradeOneShotPhoneAccount(email: string, password: string): Promise<void> {
