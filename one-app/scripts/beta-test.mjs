@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 if (existsSync(`${root}.env`)) process.loadEnvFile(`${root}.env`);
+if (existsSync(`${root}.env.beta.local`)) process.loadEnvFile(`${root}.env.beta.local`);
 
 const projectRef = 'evtqswcjkpleoianiztd';
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -133,6 +134,10 @@ async function reset() {
   const expiresAt = config.beta_enabled_until;
   await close();
   const ids = rows.map((row) => row.user_id);
+  const unrelatedTurns = await checked(admin.from('one_shot_entries').select('user_id')
+    .in('status', ['waiting', 'offered', 'active'])
+    .not('user_id', 'in', `(${ids.join(',')})`).limit(1), 'Check unrelated active turns');
+  if (unrelatedTurns.length) throw new Error('Unrelated active turns must finish before deleting test media; beta remains closed.');
   for (const userId of ids) {
     await removeObjects('one-shot-photos', await listObjects('one-shot-photos', userId));
     await removeObjects('one-shot-brand-media', await listObjects('one-shot-brand-media', `brand/${userId}`));

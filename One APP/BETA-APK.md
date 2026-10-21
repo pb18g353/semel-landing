@@ -158,6 +158,94 @@ Android-Installationspaket, keine Google-Play-Freigabe. Sie braucht Internet
 und nutzt das bestehende Supabase-Dev-Projekt; ein App-Update ist nach
 Client-Aenderungen ein neuer Build, reine Backend-Freigaben brauchen keinen.
 
+## 30-Tage-Testgruppe mit zehn bestehenden Konten
+
+Die APK vom 20.10. ist **nicht final** fuer diesen Lauf. Zuerst die noch nicht
+deployed Auth-/Phone-free-Beta-Migrationen im Dev-Projekt ausrollen und dort
+pgTAP/Cloud-Tests abnehmen. Danach eine neue Preview-APK aus dem aktuellen
+Client bauen und E-Mail-Login, Gast-Tabs, Queue-Gates sowie Reset auf echten
+Geraeten pruefen. Test-OTP/echte SMS fuer den spaeteren Privat-Launch separat
+abnehmen; die zehn telefonfreien Beta-Konten pruefen gerade nicht diesen Weg.
+Ohne diese Gates keine Einladung und kein offenes Beta-Fenster.
+
+Die zehn Testkonten muessen **bereits in Supabase Auth existieren**, eindeutige
+und bestaetigte E-Mail-Adressen haben und **keine Telefonnummer** besitzen.
+**Dev-Abgleich am 21.10.2026:** Keines der zehn eingetragenen Aliase war unter
+`auth.users` vorhanden (32 Auth-Nutzer insgesamt, zwei andere SimpleLogin-
+Adressen). Aliase und Passwoerter ausserhalb von Supabase legen dort keine
+Auth-Konten an. Beide spaeteren Beta-/Auth-Migrationen fehlen noch remote;
+das Beta-Fenster ist geschlossen. Vor einer Freigabe Konten im richtigen
+Dev-Projekt anlegen und E-Mail-Bestaetigung tatsaechlich verifizieren.
+Lesender Gegencheck mit bestehendem Supabase-CLI-Login:
+
+```powershell
+$env:ONE_APP_CLOUD_TEST_PROJECT = 'evtqswcjkpleoianiztd'
+$env:NODE_EXTRA_CA_CERTS = Join-Path $env:TEMP 'one-app-supabase-ca.crt'
+node scripts/check-beta-accounts.mjs
+```
+
+Der Check gibt nur Status je Tester aus, keine Passwoerter oder anderen
+E-Mail-Adressen. Er meldet einen Fehler, solange Konten oder Migrationen
+fehlen; das Zertifikat muss lokal vorhanden sein, TLS bleibt aktiv.
+Passwoerter ausschliesslich in einem verschluesselten Passwortmanager mit
+getrennten Eintraegen pro Konto verwahren und nur den jeweiligen Testern
+zugaenglich machen. Weder Passwoerter noch Service-Role-Key in Git, Chat,
+Screenshots, APK oder eine geteilte Tabelle schreiben. Eine lokale
+Betreiberliste kann E-Mail, Auth-UID, Testgeraet und Zustaendigkeit enthalten,
+aber keine Passwoerter; sie bleibt ausserhalb des Repos.
+
+Die zehn Testadressen liegen lokal in der gitignorierten Datei
+`one-app/.env.beta.local`. Das Beta-Skript laedt sie automatisch; keine
+Passwoerter oder Schluessel dort eintragen. Am Tag X im Ordner `one-app`
+erst nach erfolgreicher Abnahme die Dev-Freigabe **lokal im Betreiber-Terminal**
+setzen:
+
+```powershell
+$env:ONE_APP_CLOUD_TEST_PROJECT = 'evtqswcjkpleoianiztd'
+```
+
+Die lokale Liste muss **genau zehn** tatsaechlich bestehende Adressen
+enthalten. `EXPO_PUBLIC_SUPABASE_URL` und
+`SUPABASE_SERVICE_ROLE_KEY` muessen ebenfalls im lokalen Prozess verfuegbar
+sein; den Service-Role-Key ausschliesslich vor Ort aus einem sicheren Speicher
+setzen, nie in Chat oder Dateien des Repos uebernehmen. Das Skript prueft das
+Dev-Projekt, die zehn bestaetigten/telefonfreien Auth-Konten, geschlossene
+Echtzahlungen, geschlossenes E2E-Fenster und eine leere Beta-Allowlist.
+**Erst nach ausdruecklicher Startfreigabe** ausfuehren:
+
+```powershell
+npm run beta:open
+```
+
+Das schreibt zehn UIDs in `one_shot_beta_testers`, oeffnet das Beta-Fenster
+fuer 30 Tage und aktiviert ausschliesslich den simulierten Handel.
+`beta:market` erzeugt bei leerer aktiver Queue elf kurzlebige Fuellpositionen
+fuer einen Market-Test; die echten Tester koennen dann Position 11/12 belegen.
+Keine dieser Befehle auf einem Produktionsprojekt verwenden.
+
+### Runde zuruecksetzen
+
+Vor jedem Reset Tester informieren: Fotos, Uploads, Queue-Positionen, Votes,
+Trades und Testhistorie dieser zehn Konten (sowie temporaerer Market-Fixtures)
+werden geloescht. Der Befehl schliesst zuerst das Beta-Fenster, prueft auf
+fremde laufende Turns, loescht Testmedien und setzt die Testdaten zurueck.
+**Auth-Konten, UIDs und Passwoerter bleiben erhalten.** Bei erfolgreichem
+Reset oeffnet er das Fenster nur dann wieder, wenn die urspruengliche
+30-Tage-Frist noch laeuft; er verlaengert sie nicht.
+
+```powershell
+npm run beta:reset
+```
+
+Bei einem Fehler bleibt die Beta geschlossen; nicht blind wiederholen,
+sondern Ursache und verbliebenes Inventar pruefen. Den Reset nur mit genau
+dieser telefonfreien Testgruppe ausfuehren: Konten mit bestaetigter Nummer
+oder fremde laufende Turns sind absichtlich ausgeschlossen. Fuer einen
+Market-Test nach dem Reset bei leerer Queue `npm run beta:market` ausfuehren.
+`npm run beta:close` beendet die Teilnahme und den Testhandel vorzeitig,
+ohne Daten zu loeschen; danach oeffnet `beta:open` nicht einfach dieselbe
+Allowlist erneut. Bei Bedarf zuerst den Zustand gezielt pruefen.
+
 ## Test beenden
 
 Im Dev-SQL-Editor sofort sperren (nicht auf den automatischen Ablauf warten):
@@ -171,6 +259,6 @@ where singleton;
 Danach Fenster und Inventar pruefen und Tester-Accounts samt Fotos nach der
 vereinbarten Aufbewahrungsfrist kontrolliert bereinigen. Ein bereits genutzter
 privater Lifetime-Shot bleibt an der Telefonnummer gebunden: weder
-`consumed_at` noch `phone_claims` manuell zuruecksetzen. Fuer erneute
-Durchlaeufe neue, dafuer vorgesehene Testkonten oder freigegebene
-Business-Testkonten verwenden.
+`consumed_at` noch `phone_claims` manuell zuruecksetzen. Nur die oben
+beschriebene telefonfreie Dev-Beta-Gruppe darf per `beta:reset` fuer eine
+weitere Runde innerhalb desselben Zeitfensters zurueckgesetzt werden.
