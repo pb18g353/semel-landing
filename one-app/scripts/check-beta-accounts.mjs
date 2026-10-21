@@ -65,12 +65,26 @@ try {
   `);
   console.log(`Pending beta/auth migrations deployed: ${migrations.rows.length}/2`);
   const settings = await client.query(`
-    select beta_enabled_until, e2e_enabled, test_trade_enabled
+    select beta_enabled_until, e2e_enabled, e2e_enabled_until, test_trade_enabled
     from public.one_shot_settings where singleton
   `);
-  console.log(`Beta window closed: ${settings.rows.length === 1 && !settings.rows[0].beta_enabled_until}`);
+  const gate = await client.query('select enabled from public.one_shot_payment_gate where singleton');
+  const allowlist = await client.query('select count(*)::int as total from public.one_shot_beta_testers');
+  const state = settings.rows[0];
+  const gatesClosed = settings.rows.length === 1 && gate.rows.length === 1
+    && !state.beta_enabled_until && !state.test_trade_enabled && !state.e2e_enabled
+    && (!state.e2e_enabled_until || Date.parse(state.e2e_enabled_until) <= Date.now())
+    && !gate.rows[0].enabled && allowlist.rows[0].total === 0;
+  console.log(`Beta, E2E, simulated trade and real payment closed; allowlist empty: ${gatesClosed}`);
+  const response = await fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/auth/v1/settings`, {
+    headers: { apikey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '' },
+  });
+  if (!response.ok) throw new Error(`Read Auth settings: HTTP ${response.status}`);
+  const auth = await response.json();
+  const emailConfirmationRequired = auth.external?.email === true && auth.mailer_autoconfirm === false;
+  console.log(`Email confirmation required: ${emailConfirmationRequired}`);
   if (found.size !== 10 || users.rows.some((user) => !user.email_confirmed_at || user.phone || user.phone_confirmed_at)
-      || migrations.rows.length !== 2) process.exitCode = 1;
+      || migrations.rows.length !== 2 || !gatesClosed || !emailConfirmationRequired) process.exitCode = 1;
 } catch (error) {
   console.error(`Read-only beta check failed: ${error instanceof Error ? error.message : String(error)}`);
   process.exitCode = 1;

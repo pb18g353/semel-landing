@@ -1,6 +1,13 @@
 # ONE App - Projektfortschritt
 
-## Checkpoint: Privater E-Mail-Login lokal umgesetzt - 21.10.2026
+## Checkpoint: Dev-Beta-Datenbank und neuer Preview-Build - 21.10.2026
+
+- Zwei Auth-/Phone-free-Beta-Migrationen nach gezieltem Dry-Run ausschliesslich im Supabase-Dev-Projekt angewendet. `npm run test:beta:cloud` bestand 24 transaktionale Assertions; alle Fixtures wurden zurueckgerollt. Die allgemeine Cloud-pgTAP-Suite verweigert bei bestehender Queue-/Foto-Historie den Lauf; nichts geloescht.
+- Zehn lokale SimpleLogin-Testadressen liegen gitignoriert in `one-app/.env.beta.local`, aber noch keine davon existiert als Auth-Konto im Dev-Projekt. Lesender Check `node scripts/check-beta-accounts.mjs` meldet 0/10 vorhandene Konten und 2/2 angewendete Migrationen. Beta-Fenster weiterhin geschlossen; weder Tester-UIDs noch Zahlungen freigegeben.
+- Die oeffentlichen Dev-Auth-Einstellungen melden E-Mail und Phone aktiv, aber `mailer_autoconfirm=true`. Vor externer Abnahme E-Mail-Bestaetigung im Dashboard aktivieren und die zehn telefonfreien Testkonten per E-Mail-Link bestaetigen; private SMS-Bestaetigung separat testen.
+- EAS Android-Preview-Build `31d57f49-00fe-4ec7-9fc4-6224716f3125` FINISHED; [Installationsseite](https://expo.dev/accounts/enaff/projects/one-app/builds/31d57f49-00fe-4ec7-9fc4-6224716f3125). Enthaelt den neuen E-Mail-Client, aber ist noch nicht auf Geraeten getestet oder fuer die Testgruppe freigegeben.
+
+## Historischer Checkpoint: Privater E-Mail-Login lokal umgesetzt - 21.10.2026
 
 - **Launch-Flow korrigiert:** Nicht berechtigte Nutzer sehen beim Start ausschliesslich Gallery und Top 100; Live, Mein Shot und Market erscheinen erst nach serverseitiger Freigabe (bestaetigte Telefonnummer bei Privatkonten, Betreiberfreigabe bei Firmen). Das Profil bleibt fuer Login und Registrierung erreichbar. Gallery zeigt den chronologischen Feed, Top 100 das Vote-Ranking.
 - Der oeffentliche SMS-Konto-Login wurde aus UI und Service entfernt. Neue Privatkonten werden ausschliesslich per E-Mail/Passwort angelegt und einmalig am bestehenden Konto per SMS verifiziert; spaetere Logins benoetigen keine SMS. Bereits eingeloggte alte Phone-only-Testkonten koennen vor Launch noch auf derselben UID E-Mail/Passwort ergaenzen, aber nach Abmeldung nicht mehr per Telefonnummer einloggen. Vor Launch alte Konten gezielt migrieren oder kontrolliert bereinigen.

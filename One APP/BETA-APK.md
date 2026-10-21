@@ -3,14 +3,14 @@
 Stand: 21.10.2026. Ausschliesslich Dev-Projekt `evtqswcjkpleoianiztd`;
 kein Echtgeld. Das Launchdatum 01.01.2027 00:01 Europe/Zurich bleibt erhalten.
 
-**Neuer Auth-Flow lokal, noch nicht in der APK:** Private Tester registrieren
+**Neuer Auth-Flow im Preview-Build, noch nicht am Geraet abgenommen:** Private Nutzer registrieren
 sich mit E-Mail/Passwort, bestaetigen die Mailadresse und hinterlegen danach
 am selben Konto ihre Nummer per SMS (`phone_change`). Spaetere Logins brauchen
 keine neue SMS. Die neue App bietet **keinen Phone-only-Login**: Alte
 Phone-only-Testkonten vor dem Wechsel aus einer noch aktiven Session auf
 **derselben UID** umstellen oder kontrolliert bereinigen; keinen neuen Account
-mit derselben Nummer registrieren. Vor einer neuen APK die E-Mail-Bestaetigung im Supabase-
-Dev-Projekt aktivieren/pruefen: historisch war Auto-Confirm eingeschaltet.
+mit derselben Nummer registrieren. Vor der Geraeteabnahme die E-Mail-Bestaetigung
+im Supabase-Dev-Projekt aktivieren/pruefen: Auto-Confirm ist weiterhin eingeschaltet.
 Die unten referenzierte APK vom 20.10. nutzt noch den alten SMS-Login und darf
 nicht fuer die neue Beta verteilt oder als Test des neuen Flows gewertet werden.
 Ohne serverseitige Berechtigung zeigt der neue Startbildschirm nur Gallery und
@@ -145,7 +145,10 @@ Das **alte, nicht fuer die neue Beta freigegebene** Android-Preview-Artefakt vom
 [APK-Archiv](https://expo.dev/artifacts/eas/4aZCrC7g5Kjg97TuXjB76McA_oM7YO-Egj6LWTjWqYo.apk)
 (EAS-Build `b4dfb61d-6761-49c8-bd50-1174dd1bfad9`). Die erste SMS-
 Registrierung wurde vom Nutzer als erfolgreich gemeldet; weitere Geraete-
-und Mehrnutzerabnahme steht noch aus. Bei spaeteren
+und Mehrnutzerabnahme steht noch aus. **Neuer Preview-Kandidat vom 21.10.:**
+[Android-Build](https://expo.dev/accounts/enaff/projects/one-app/builds/31d57f49-00fe-4ec7-9fc4-6224716f3125)
+(`31d57f49-00fe-4ec7-9fc4-6224716f3125`, FINISHED, noch nicht auf Geraeten
+abgenommen und nicht fuer die Testgruppe freigegeben). Bei spaeteren
 Client-Aenderungen erneut bauen:
 
 ```powershell
@@ -160,11 +163,11 @@ Client-Aenderungen ein neuer Build, reine Backend-Freigaben brauchen keinen.
 
 ## 30-Tage-Testgruppe mit zehn bestehenden Konten
 
-Die APK vom 20.10. ist **nicht final** fuer diesen Lauf. Zuerst die noch nicht
-deployed Auth-/Phone-free-Beta-Migrationen im Dev-Projekt ausrollen und dort
-pgTAP/Cloud-Tests abnehmen. Danach eine neue Preview-APK aus dem aktuellen
-Client bauen und E-Mail-Login, Gast-Tabs, Queue-Gates sowie Reset auf echten
-Geraeten pruefen. Test-OTP/echte SMS fuer den spaeteren Privat-Launch separat
+Die APK vom 20.10. ist **nicht final** fuer diesen Lauf. Die Auth-/Phone-free-
+Beta-Migrationen sind im Dev-Projekt angewendet und die Beta-pgTAP-Suite ist
+gruen. Der neue Preview-Kandidat muss noch mit E-Mail-Login, Gast-Tabs,
+Queue-Gates sowie Reset auf echten Geraeten abgenommen werden. Test-OTP/echte
+SMS fuer den spaeteren Privat-Launch separat
 abnehmen; die zehn telefonfreien Beta-Konten pruefen gerade nicht diesen Weg.
 Ohne diese Gates keine Einladung und kein offenes Beta-Fenster.
 
@@ -173,9 +176,20 @@ und bestaetigte E-Mail-Adressen haben und **keine Telefonnummer** besitzen.
 **Dev-Abgleich am 21.10.2026:** Keines der zehn eingetragenen Aliase war unter
 `auth.users` vorhanden (32 Auth-Nutzer insgesamt, zwei andere SimpleLogin-
 Adressen). Aliase und Passwoerter ausserhalb von Supabase legen dort keine
-Auth-Konten an. Beide spaeteren Beta-/Auth-Migrationen fehlen noch remote;
-das Beta-Fenster ist geschlossen. Vor einer Freigabe Konten im richtigen
-Dev-Projekt anlegen und E-Mail-Bestaetigung tatsaechlich verifizieren.
+Auth-Konten an. Die beiden spaeteren Beta-/Auth-Migrationen sind inzwischen
+im Dev-Projekt angewendet; `npm run test:beta:cloud` bestand 24 transaktionale
+Assertions mit Rollback. Der allgemeine Cloud-pgTAP-Lauf bricht am bestehenden
+Queue-/Foto-Bestand ab; diesen nicht fuer den Test loeschen. Das Beta-Fenster
+ist weiterhin geschlossen. Die oeffentlichen Dev-Auth-Einstellungen melden
+`mailer_autoconfirm=true`: Vor der Einladung Auto-Confirm im Supabase-Dashboard
+deaktivieren und E-Mail-Link-Bestaetigung auf echten Konten testen. Die zehn
+Konten im richtigen Dev-Projekt anlegen und ihre E-Mail-Adressen tatsaechlich
+verifizieren, nicht nur ein Auto-Confirm-Flag als Nachweis werten. Nach dem
+Abschalten von Auto-Confirm im **Dev-Projekt** kann jeder Tester sich mit dem
+eigenen Alias und Passwort in der neuen Preview-App registrieren, den
+E-Mail-Link bestaetigen und sich erneut anmelden. Die zehn Beta-Konten dabei
+ohne Nummer belassen und noch nicht fuer die Queue freischalten; fuer reale
+Privatkonten ausserhalb der befristeten Dev-Beta gilt weiterhin die SMS-Pflicht.
 Lesender Gegencheck mit bestehendem Supabase-CLI-Login:
 
 ```powershell
@@ -186,7 +200,9 @@ node scripts/check-beta-accounts.mjs
 
 Der Check gibt nur Status je Tester aus, keine Passwoerter oder anderen
 E-Mail-Adressen. Er meldet einen Fehler, solange Konten oder Migrationen
-fehlen; das Zertifikat muss lokal vorhanden sein, TLS bleibt aktiv.
+fehlen, die E-Mail-Bestaetigung ausgeschaltet ist oder Beta-/E2E-/Handels-/
+Echtgeld-Gates nicht geschlossen sind; das Zertifikat muss lokal vorhanden
+sein, TLS bleibt aktiv.
 Passwoerter ausschliesslich in einem verschluesselten Passwortmanager mit
 getrennten Eintraegen pro Konto verwahren und nur den jeweiligen Testern
 zugaenglich machen. Weder Passwoerter noch Service-Role-Key in Git, Chat,

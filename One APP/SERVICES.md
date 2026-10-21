@@ -146,7 +146,7 @@ Diese Doku listet **alle externen Services, Abhängigkeiten und Umgebungsvariabl
 
 ## 7. Test- & Qualitätssicherung
 
-- **`npm run test:all`** = aktuell 105 App-Tests + 13 DB-Vertraege (1 optional skipped) + Typecheck. Die neu integrierte Phone-free-Beta-Migration ist noch nicht deployed; Cloud-/pgTAP-Abnahme steht aus.
+- **`npm run test:all`** = aktuell 105 App-Tests + 13 DB-Vertraege (1 optional skipped) + Typecheck. Die Auth-/Phone-free-Beta-Migrationen sind im Dev-Projekt ausgerollt; Beta-Cloud-pgTAP bestand 24 Assertions mit Rollback. Allgemeiner Cloud-pgTAP-Lauf durch bestehenden Queue-/Foto-Bestand blockiert; keine Daten fuer den Test loeschen.
 - **DB-Verträge:** `tests/databaseContracts.test.ts` prüft Migrations + Quelltext-Verträge (Launch-Gate, Top-10-Schutz, Storage-Blockade, RPC-Vollständigkeit).
 - **Cloud-Tests (opt-in):** `npm run test:db:cloud` und `npm run e2e:cloud` gegen das Dev-Projekt; der E2E-Test erzeugt und bereinigt geschuetzte Fixtures, deshalb nicht parallel zu einem Beta-Fenster starten.
 - **i18n-Tests:** `tests/setup.ts` initialisiert echtes i18next (en/de); Komponenten nutzen einen `react-i18next`-Mock.
