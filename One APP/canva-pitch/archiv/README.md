@@ -2,6 +2,26 @@
 
 ## Dateien
 
+### ONE SHOT Founder Pitch (21.10.2026, drei Formate)
+
+- `ONE-APP-ONE-SHOT-ELEVATOR.md`: Drei Saetze fuer spontane Gespraeche.
+- `ONE-APP-ONE-SHOT-ELEVATOR.pdf`: gestaltete A4-Fassung zum Weitergeben; `ONE-APP-ONE-SHOT-ELEVATOR.html` ist die bearbeitbare Druckvorlage.
+- `ONE-APP-ONE-SHOT-ONE-PAGER.md`: direkt nutzbarer E-Mail-Text mit Betreff; ebenso fuer Notion geeignet.
+- `ONE-APP-ONE-SHOT-ONE-PAGER.pdf`: gestaltetes A4-Handout fuer Termine und E-Mail-Anhaenge; `ONE-APP-ONE-SHOT-ONE-PAGER.html` ist die bearbeitbare Druckvorlage.
+- `ONE-APP-ONE-SHOT-INVESTOR-PITCH.pptx`: eigenes, editierbares 10-Folien-Deck fuer Termine mit Sprechernotizen. `one-app/scripts/generate-investor-pitch.py` baut es mit `python-pptx` neu.
+
+Die drei Fassungen beschreiben dieselbe Produktthese. Zehn Dev-Konten sind vorbereitet, aber noch keine nachgewiesene Traction; die Beta und echte Zahlungen bleiben geschlossen. Das technische Executive-Deck und das White Paper unten sind eigenstaendige Praesentationen.
+
+### ONE SHOT Executive Brief (21.10.2026, Python-PowerPoint)
+
+- `ONE-APP-ONE-SHOT-EXECUTIVE.pptx`: 10 editierbare 16:9-Folien mit Sprechernotizen, im ruhigen Corporate-White-Paper-Stil. Das Deck fordert die Geräte-Beta zur Abnahme an; es behauptet weder Produkt-Markt-Fit noch offene Echtgeldzahlungen.
+- `ONE-APP-ONE-SHOT-EXECUTIVE.md`: Folieninhalt im angefragten Zwei-Stufen-Format; das ausführbare Skript `one-app/scripts/generate-executive-deck.py` baut die PPTX mit `python-pptx==1.0.2` neu.
+
+### ONE SHOT White Paper (21.10.2026, PowerPoint)
+
+- `ONE-APP-ONE-SHOT-WHITEPAPER.pptx`: 13 editierbare 16:9-Folien im hellen White-Paper-Stil (Produktregeln, Architektur, Features, Beta-Status und Roadmap). Faktenstand 21.10.2026; das Dev-Testfenster und echte Zahlungen sind geschlossen.
+- Generator: `one-app/scripts/generate-whitepaper-deck.mjs` mit `pptxgenjs` als Dev-Abhaengigkeit. Im Ordner `one-app` nach `npm ci` mit `npm run deck:whitepaper` neu erzeugen. Die Datei wird wieder hier im Praesentationsordner geschrieben.
+
 ### One-Shot-Kombi-Deck (Haupt-Deck, 22.09.2026 — ganze App + Pitch)
 
 - `ONE-APP-ONE-SHOT-DECK.pdf`: 10-Slide-Deck (16:9) fuer den direkten Canva-Import; erklaert die **gesamte ONE SHOT App** und dient gleichzeitig als **Pitch**. Enthaelt **beide Use-Cases** (normale Nutzer und Marken/Sponsoren) sowie das **Geschaeftsmodell**. Druckflaeche und Designflaeche sind identisch.

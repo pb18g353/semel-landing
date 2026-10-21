@@ -10,6 +10,7 @@
     "web:export": "expo export --platform web --output-dir dist-web",
     "web:deploy": "npm run web:export && npx --yes eas-cli deploy --export-dir dist-web --prod",
     "admin": "npx --yes http-server admin -p 5500 -c-1",
+    "deck:whitepaper": "node scripts/generate-whitepaper-deck.mjs",
     "test": "vitest run tests/oneShot.test.ts tests/oneShotImage.test.ts tests/oneShotScan.test.ts tests/supabaseConfiguration.test.ts",
     "test:watch": "vitest",
     "test:db": "vitest run tests/databaseContracts.test.ts",
@@ -67,6 +68,7 @@
     "@types/react": "~19.2.4",
     "pg": "^8.23.0",
     "pgsql-parser": "^18.2.6",
+    "pptxgenjs": "^4.0.1",
     "typescript": "~6.0.3",
     "vitest": "^4.1.11"
   },

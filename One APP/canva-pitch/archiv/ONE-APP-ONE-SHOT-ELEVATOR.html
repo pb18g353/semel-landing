@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>one shot. | Elevator Pitch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink: #181a20; --muted: #59616e; --blue: #246bfd; --line: #dbe1e9; --paper: #fff; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; color: var(--ink); background: #e9edf2; font-family: "DM Sans", Arial, sans-serif; }
+    .page { position: relative; width: 210mm; height: 297mm; margin: 0 auto; padding: 21mm 22mm; overflow: hidden; background: var(--paper); }
+    .top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--line); padding-bottom: 8mm; }
+    .brand { font-size: 20pt; font-weight: 800; }
+    .brand span { color: var(--blue); }
+    .top small, .eyebrow, .label, .footer { color: var(--muted); font-size: 9pt; font-weight: 700; text-transform: uppercase; }
+    .eyebrow { margin: 23mm 0 8mm; color: var(--blue); }
+    h1 { max-width: 154mm; margin: 0; font-size: 47pt; line-height: 1.04; font-weight: 800; }
+    h1 em { color: var(--blue); font-style: normal; }
+    .rule { width: 22mm; height: 1.4mm; margin: 17mm 0 14mm; background: var(--blue); }
+    .pitch { max-width: 156mm; margin: 0; font-size: 18pt; line-height: 1.47; font-weight: 500; }
+    .pitch strong { font-weight: 800; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8mm; margin-top: 24mm; padding-top: 9mm; border-top: 1px solid var(--line); }
+    .stat strong { display: block; color: var(--blue); font-size: 29pt; line-height: 1.15; }
+    .stat span { display: block; margin-top: 2mm; font-size: 10pt; color: var(--muted); }
+    .footer { position: absolute; right: 22mm; bottom: 16mm; left: 22mm; display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 5mm; font-size: 8pt; }
+    @page { size: A4; margin: 0; }
+    @media print { html, body { background: white; } .page { margin: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="top"><div class="brand">one shot<span>.</span></div><small>Der 30-Sekunden-Pitch</small></header>
+    <p class="eyebrow">Ein Foto. Ein Moment. Nur du.</p>
+    <h1>Ein Moment,<br>der <em>dir</em> gehört.</h1>
+    <div class="rule"></div>
+    <p class="pitch">Menschen, die etwas teilen möchten, gehen im endlosen Strom neuer Beiträge oft unter. <strong>one shot.</strong> gibt jeder Person genau einen eigenen Moment: Eine globale Warteschlange öffnet für <strong>60 Sekunden</strong> die Kamera, danach ist das Foto <strong>24 Stunden</strong> sichtbar. Aus «noch ein Post» wird ein Moment, auf den man wartet und den man bewusst anschaut.</p>
+    <div class="stats" aria-label="Produktregeln">
+      <div class="stat"><strong>1</strong><span>Person gleichzeitig</span></div>
+      <div class="stat"><strong>60 s</strong><span>für das eigene Foto</span></div>
+      <div class="stat"><strong>24 h</strong><span>öffentlich sichtbar</span></div>
+    </div>
+    <footer class="footer"><span>one shot. / Founder Pitch</span><span>01 / 01</span></footer>
+  </main>
+</body>
+</html>
