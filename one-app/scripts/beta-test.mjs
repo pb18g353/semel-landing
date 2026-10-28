@@ -15,8 +15,8 @@ if (process.env.ONE_APP_CLOUD_TEST_PROJECT !== projectRef
     || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
   throw new Error('Only the approved Dev project with a local SUPABASE_SERVICE_ROLE_KEY is allowed.');
 }
-if (!['open', 'market', 'reset', 'close'].includes(action)) {
-  throw new Error('Usage: node scripts/beta-test.mjs open|market|reset|close');
+if (!['verify', 'open', 'market', 'reset', 'finish', 'close'].includes(action)) {
+  throw new Error('Usage: node scripts/beta-test.mjs verify|open|market|reset|finish|close');
 }
 
 const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY, {
@@ -77,6 +77,17 @@ async function requireNoE2E(config) {
   }
 }
 
+async function verify() {
+  const [config, rows] = await Promise.all([settings(), enrolled()]);
+  await requireClosedPayment();
+  await requireNoE2E(config);
+  if (config.beta_enabled_until || config.test_trade_enabled || rows.length) {
+    throw new Error('Dev beta and simulated trading must be closed with an empty allowlist.');
+  }
+  await testers();
+  console.log('Dev service-role access and closed beta verified.');
+}
+
 async function updateSettings(values) {
   await checked(admin.from('one_shot_settings').update(values).eq('singleton', true), 'Update beta settings');
 }
@@ -113,8 +124,8 @@ async function open() {
   await checked(admin.from('one_shot_beta_testers').insert(accounts.map((user) => ({
     user_id: user.id, expires_at: expiresAt,
   }))), 'Enroll ten testers');
-  await updateSettings({ beta_enabled_until: expiresAt, test_trade_enabled: true });
-  console.log(`Closed Dev beta open for ten email accounts until ${expiresAt}; simulated trade enabled, real payment closed.`);
+  await updateSettings({ beta_enabled_until: expiresAt, test_trade_enabled: false });
+  console.log(`Closed Dev beta open for ten email accounts until ${expiresAt}; simulated trade disabled, real payment closed.`);
 }
 
 async function close() {
@@ -161,9 +172,33 @@ async function reset() {
     }
   }
   if (expiresAt && Date.parse(expiresAt) > Date.now()) {
-    await updateSettings({ beta_enabled_until: expiresAt, test_trade_enabled: true });
-    console.log(`Ten tester logins preserved and beta reopened until ${expiresAt}.`);
+    await updateSettings({ beta_enabled_until: expiresAt, test_trade_enabled: false });
+    console.log(`Ten tester logins preserved and beta reopened until ${expiresAt}; simulated trade disabled.`);
   } else console.log('Tester logins preserved; beta has expired and stays closed.');
+}
+
+async function finish() {
+  const [config, rows, accounts] = await Promise.all([settings(), enrolled(), testers()]);
+  await requireClosedPayment();
+  await requireNoE2E(config);
+  const ids = accounts.map((account) => account.id);
+  const testerIds = new Set(ids);
+  if (config.beta_enabled_until || config.test_trade_enabled || rows.length !== ids.length
+      || rows.some((row) => row.is_fixture || !testerIds.has(row.user_id))) {
+    throw new Error('Finish requires a closed beta and exactly the ten named testers without fixtures.');
+  }
+  for (const table of ['one_shot_accounts', 'one_shot_entries', 'one_shot_photos', 'one_shot_brand_assets']) {
+    const ownerColumn = table === 'one_shot_brand_assets' ? 'owner_id' : 'user_id';
+    const remaining = await checked(admin.from(table).select(ownerColumn)
+      .in(ownerColumn, ids).limit(1), `Check ${table} before finish`);
+    if (remaining.length) throw new Error(`Finish requires reset test data in ${table}.`);
+  }
+  const removed = await checked(admin.from('one_shot_beta_testers').delete().in('user_id', ids)
+    .select('user_id'), 'Remove ten tester allowlist entries');
+  if (removed.length !== ids.length || (await enrolled()).length) {
+    throw new Error('Incomplete allowlist cleanup; beta remains closed.');
+  }
+  console.log('Dev beta finished; ten tester Auth identities preserved and allowlist empty.');
 }
 
 async function market() {
@@ -171,9 +206,9 @@ async function market() {
   await requireClosedPayment();
   await requireNoE2E(config);
   if (!config.beta_enabled_until || Date.parse(config.beta_enabled_until) <= Date.now()
-      || !config.test_trade_enabled || rows.length !== 10
+      || config.test_trade_enabled || rows.length !== 10
       || rows.some((row) => row.is_fixture || !accounts.some((user) => user.id === row.user_id))) {
-    throw new Error('Market preparation requires an active ten-tester beta without leftover fixtures.');
+    throw new Error('Market preparation requires an active ten-tester beta with trading disabled and no leftover fixtures.');
   }
   const live = await checked(admin.from('one_shot_entries').select('id')
     .in('status', ['waiting', 'offered', 'active']).limit(1), 'Check active queue');
@@ -181,7 +216,7 @@ async function market() {
   const fixtureIds = [];
   let seedAttempted = false;
   try {
-    for (let index = 0; index < 11; index += 1) {
+    for (let index = 0; index < 20; index += 1) {
       const fixtureEmail = `beta-fixture-${randomUUID()}@e2e.invalid`;
       const phone = `+4179${randomBytes(4).readUInt32BE() % 90000000 + 10000000}`;
       const { user } = await checked(admin.auth.admin.createUser({
@@ -196,9 +231,11 @@ async function market() {
         is_fixture: true,
       }), 'Enroll temporary market fixture');
     }
+    await updateSettings({ test_trade_enabled: true });
     seedAttempted = true;
     await checked(admin.rpc('beta_seed_market', { p_fixture_ids: fixtureIds }), 'Seed market positions');
   } catch (error) {
+    await updateSettings({ test_trade_enabled: false }).catch(() => {});
     if (!seedAttempted) {
       for (const userId of fixtureIds) {
         await admin.from('one_shot_beta_testers').delete().eq('user_id', userId);
@@ -207,13 +244,15 @@ async function market() {
     }
     throw error;
   }
-  console.log('Eleven short-lived market positions are ready. Two testers must join now: seller reaches waiting position 11, buyer position 12. Run reset before another market round.');
+  console.log('Twenty short-lived market positions are ready. Two testers must join now: seller and buyer enter after the fixture buffer. Run reset before another market round.');
 }
 
 try {
+  if (action === 'verify') await verify();
   if (action === 'open') await open();
   if (action === 'close') await close();
   if (action === 'reset') await reset();
+  if (action === 'finish') await finish();
   if (action === 'market') await market();
 } catch (error) {
   console.error(`[beta:${action}] ${error instanceof Error ? error.message : String(error)}`);

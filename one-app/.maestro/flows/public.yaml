@@ -1,0 +1,10 @@
+appId: com.enaff.oneapp
+---
+- launchApp:
+    clearState: true
+- assertVisible: Gallery
+- assertVisible: Top 100
+- assertNotVisible: Live
+- assertNotVisible: Market
+- tapOn: Open profile
+- assertVisible: Your account

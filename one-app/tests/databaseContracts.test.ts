@@ -47,6 +47,21 @@ describe('global database/mobile contracts', () => {
     expect(beta).toContain('revoke all on function public.beta_seed_market(uuid[]) from public, anon, authenticated');
   });
 
+  it('creates legacy user rows for market fixtures before queue positions', () => {
+    const fix = readFileSync('supabase/migrations/20261028000000_one_shot_market_fixture_users.sql', 'utf8');
+    expect(fix).toContain('create or replace function public.beta_seed_market(p_fixture_ids uuid[])');
+    expect(fix.indexOf('insert into public.users(id, username)'))
+      .toBeLessThan(fix.indexOf('insert into public.one_shot_entries(user_id)'));
+    expect(fix).toContain("'one_' || replace(fixture.id::text, '-', '')");
+    expect(fix).toContain('revoke all on function public.beta_seed_market(uuid[]) from public, anon, authenticated');
+    const buffer = readFileSync('supabase/migrations/20261028010000_one_shot_market_fixture_buffer.sql', 'utf8');
+    expect(buffer).toContain('create or replace function public.beta_seed_market(p_fixture_ids uuid[])');
+    expect(buffer).toContain('array_length(p_fixture_ids, 1), 0) <> 20');
+    expect(buffer.indexOf('insert into public.users(id, username)'))
+      .toBeLessThan(buffer.indexOf('insert into public.one_shot_entries(user_id)'));
+    expect(buffer).toContain('revoke all on function public.beta_seed_market(uuid[]) from public, anon, authenticated');
+  });
+
   it('requires a confirmed phone for private accounts but operator approval for businesses', () => {
     const approval = readFileSync('supabase/migrations/20261020010000_one_shot_business_phone_verification.sql', 'utf8');
     expect(approval).not.toContain('u.phone_confirmed_at');

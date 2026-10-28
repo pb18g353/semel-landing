@@ -1,5 +1,37 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Geschlossener Maestro-Market-Test bestanden - 28.10.2026
+
+- Android-Preview auf dem AVD `OneAppMaestro`: Public- und Login-/Logout-Flow
+  bestanden; der Market-Lauf bestand Seller-Listing zu virtuellen CHF 100 und
+  Buyer-Tausch mit zwei der zehn Dev-Testkonten. Keine Zahlung ausgeloest.
+- Die Dev-Migrationen `20261028000000_one_shot_market_fixture_users.sql` und
+  `20261028010000_one_shot_market_fixture_buffer.sql` stellen Profile fuer
+  zwanzig kurzlebige Queue-Fixtures bereit. Der Puffer haelt den Seller trotz
+  automatisch ablaufender 60-Sekunden-Slots ausserhalb der geschuetzten Top 10.
+  Der Cloud-pgTAP-Test bestand mit 27/27 Assertions und Rollback; lokal bestanden
+  14 DB-Vertragstests (ein optionaler Test uebersprungen).
+- Nach dem erfolgreichen Market-Lauf bestanden `beta:close`, `beta:reset`,
+  `beta:finish` und der lesende Abschluss-Preflight: zehn Testkonten bereit,
+  Allowlist leer, Beta-/E2E-/Handels- und Echtgeld-Gates geschlossen.
+  Weder oeffentliche Beta noch externe Tester freigegeben. Reale Geraete,
+  E-Mail-Besitz und SMS-/Phone-Change bleiben getrennte Abnahmepunkte.
+
+## Checkpoint: Dev-Beta erneut geprueft - 28.10.2026
+
+- Lokale Basis unveraendert gruen: `npm run test:all` mit 105 App-Tests,
+  13 DB-Vertragstests (1 optional uebersprungen) und TypeScript-Typecheck.
+- Lesender Cloud-Preflight mit TLS-Pruefung: 10/10 vorgesehene Testkonten
+  vorhanden, zwei Beta-/Auth-Migrationen deployed; Allowlist leer, Beta-,
+  E2E-, simulierter Handels- und Echtgeld-Gate geschlossen. E-Mail-Auto-Confirm
+  ist nur fuer diese kontrollierte Dev-Beta aktiv und beweist keinen Mailbesitz.
+- `npm run test:beta:cloud`: 24/24 pgTAP-Assertions bestanden, Testtransaktion
+  zurueckgerollt. Erneuter lesender Preflight bestaetigt unveraenderte Konten
+  und geschlossene Gates. Kein Beta-Fenster geoeffnet, keine SMS versandt.
+- Kein Android-Geraet per ADB verbunden. Naechster Abnahmeschritt bleibt der
+  Login und die Sichtbarkeitspruefung mit der Preview-APK `31d57f49` auf
+  echten Geraeten; bis dahin keine Testerfreigabe oder APK-Verteilung.
+
 ## Checkpoint: Zehn Dev-Beta-Konten vorhanden, Altbestand inventarisiert - 21.10.2026
 
 - Lesender Supabase-Check: 10/10 vorgesehene Test-Aliase in `auth.users`, jeweils E-Mail-Claim vorhanden und keine Telefonnummer. Migrationen 2/2, Allowlist leer, Beta-/E2E-/simulierter Handel-/Echtgeld-Gates geschlossen. Auto-Confirm bleibt nur fuer die kontrollierte Dev-Beta an; Login mit den vergebenen Passwoertern am Geraet noch nicht abgenommen.

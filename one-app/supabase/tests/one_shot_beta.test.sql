@@ -94,5 +94,27 @@ select is((select count(*) from public.one_shot_entries where user_id in (
 select is((select count(*) from auth.users where id in (
   '20000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000003')),
   2::bigint, 'reset preserves tester Auth accounts');
+update public.one_shot_settings set beta_enabled_until = clock_timestamp() + interval '30 minutes',
+  test_trade_enabled = true where singleton;
+insert into auth.users(id, email, email_confirmed_at, phone, phone_confirmed_at, is_anonymous, raw_user_meta_data)
+  select ('90000000-0000-0000-0000-' || lpad(num::text, 12, '0'))::uuid,
+    'beta-fixture-' || num || '@e2e.invalid', clock_timestamp(),
+    '+417900010' || lpad(num::text, 2, '0'), clock_timestamp(), false, '{}'
+    from generate_series(10, 29) as fixtures(num);
+insert into public.one_shot_beta_testers(user_id, expires_at, is_fixture)
+  select ('90000000-0000-0000-0000-' || lpad(num::text, 12, '0'))::uuid,
+    clock_timestamp() + interval '15 minutes', true
+    from generate_series(10, 29) as fixtures(num);
+select lives_ok('select public.beta_seed_market(array(
+    select (''90000000-0000-0000-0000-'' || lpad(num::text, 12, ''0''))::uuid
+    from generate_series(10, 29) as fixtures(num)))',
+  'market seed accepts twenty temporary fixtures');
+select is((select count(*) from public.users
+  where id::text like '90000000-0000-0000-0000-%'),
+  20::bigint, 'market fixtures have legacy push recipients');
+select set_config('request.jwt.claim.sub', '20000000-0000-0000-0000-000000000003', true);
+set local role authenticated;
+select lives_ok('select public.one_shot_state()', 'fixture queue loads without push-outbox foreign-key failure');
+reset role;
 select * from finish();
 rollback;

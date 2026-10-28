@@ -1,0 +1,30 @@
+appId: com.enaff.oneapp
+---
+- launchApp:
+    clearState: true
+- tapOn: Open profile
+- tapOn: Email
+- inputText: ${MAESTRO_TEST_EMAIL}
+- scrollUntilVisible:
+    element: Password
+    direction: DOWN
+- tapOn: Password
+- inputText: ${MAESTRO_TEST_PASSWORD}
+- hideKeyboard
+- scrollUntilVisible:
+        element:
+            text: Sign in
+            below: Password
+        direction: DOWN
+- tapOn:
+        text: Sign in
+        below: Password
+- tapOn: Open profile
+- assertVisible: "Signed in as.*"
+- assertVisible: Gallery
+- assertNotVisible: Market
+- assertNotVisible: Live
+- tapOn: Sign out to public browsing
+- tapOn: Open profile
+- assertVisible: Your account
+- assertNotVisible: Market

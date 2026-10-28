@@ -3,7 +3,7 @@
 Stand: 21.10.2026. Ausschliesslich Dev-Projekt `evtqswcjkpleoianiztd`;
 kein Echtgeld. Das Launchdatum 01.01.2027 00:01 Europe/Zurich bleibt erhalten.
 
-**Neuer Auth-Flow im Preview-Build, noch nicht am Geraet abgenommen:** Private Nutzer registrieren
+**Neuer Auth-Flow im Preview-Build, noch nicht auf echten Geraeten abgenommen:** Private Nutzer registrieren
 sich mit E-Mail/Passwort, bestaetigen vor dem oeffentlichen Launch die Mailadresse und hinterlegen danach
 am selben Konto ihre Nummer per SMS (`phone_change`). Spaetere Logins brauchen
 keine neue SMS. Die neue App bietet **keinen Phone-only-Login**: Alte
@@ -241,9 +241,12 @@ npm run beta:open
 ```
 
 Das schreibt zehn UIDs in `one_shot_beta_testers`, oeffnet das Beta-Fenster
-fuer 30 Tage und aktiviert ausschliesslich den simulierten Handel.
-`beta:market` erzeugt bei leerer aktiver Queue elf kurzlebige Fuellpositionen
-fuer einen Market-Test; die echten Tester koennen dann Position 11/12 belegen.
+fuer 30 Tage und laesst den simulierten Handel deaktiviert.
+`beta:market` aktiviert ihn nur fuer einen bewusst gestarteten Dev-Test und
+erzeugt bei leerer aktiver Queue zwanzig kurzlebige Fuellpositionen; die beiden
+Testkonten koennen dann handelbare Plaetze ab Position 11 belegen. Fuer einen gefuehrten
+Android-UI-Test mit automatischem Cleanup siehe
+[MAESTRO-TESTS.md](MAESTRO-TESTS.md#expliziter-market-test-dev-destruktiver-cleanup).
 Keine dieser Befehle auf einem Produktionsprojekt verwenden.
 
 ### Runde zuruecksetzen
@@ -254,7 +257,8 @@ werden geloescht. Der Befehl schliesst zuerst das Beta-Fenster, prueft auf
 fremde laufende Turns, loescht Testmedien und setzt die Testdaten zurueck.
 **Auth-Konten, UIDs und Passwoerter bleiben erhalten.** Bei erfolgreichem
 Reset oeffnet er das Fenster nur dann wieder, wenn die urspruengliche
-30-Tage-Frist noch laeuft; er verlaengert sie nicht.
+30-Tage-Frist noch laeuft; er verlaengert sie nicht und laesst den
+simulierten Handel ausgeschaltet.
 
 ```powershell
 npm run beta:reset
