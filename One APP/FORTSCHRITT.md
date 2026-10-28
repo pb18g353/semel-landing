@@ -1,5 +1,27 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Mobil-Login geprueft, Beta-Start auf morgen verschoben - 28.10.2026
+
+- Nutzer meldet erfolgreiche Anmeldung mit den beiden Dev-Testkonten am
+  Mobilgeraet; sichtbar sind Gallery und Top 100. Das ist bei geschlossenem
+  Beta-Fenster fuer die telefonfreien Konten erwartet. Weder Registrierung
+  noch SMS-Code sind fuer deren Login erforderlich.
+- Auf dem Geraet erschien noch die Bezeichnung "Private SMS login". Der
+  installierte APK-Stand ist daher nicht gesichert: Vor weiteren Tests die
+  Preview vom 21.10. (Build `31d57f49`) installieren und im Profil den neuen
+  E-Mail-/Passwort-Login bestaetigen. Keine alte APK als Abnahme des neuen
+  Auth-Flows werten und ohne Bedarf keine App-Daten deinstallieren.
+- Letzter lesender Dev-Preflight: zehn Konten bereit, Allowlist leer, Beta-,
+  E2E-, simulierter Handels- und Echtgeld-Gate geschlossen. Heute wurde nur
+  das oeffentliche CA-Zertifikat im Nutzerterminal gesetzt; `beta:open` wurde
+  nicht ausgefuehrt. Morgen zuerst APK und Login pruefen, dann mit lokal im
+  Nutzerterminal eingegebenem Dev-Key `verify` und `beta:open` fuer die
+  kontrollierte Geraetesitzung ausfuehren. Kein SMS-/Echtgeld-Test und keine
+  Einladung externer Tester.
+- Druckbares A4-Protokoll `TESTSKRIPT-GERAETEABNAHME.html` erstellt; vier
+  Abschnitte im Browser ohne horizontalen Ueberlauf geprueft. Der integrierte
+  Browser konnte keinen PDF-Export ausfuehren; Ausdruck ueber Browserdruck.
+
 ## Checkpoint: Geschlossener Maestro-Market-Test bestanden - 28.10.2026
 
 - Android-Preview auf dem AVD `OneAppMaestro`: Public- und Login-/Logout-Flow
