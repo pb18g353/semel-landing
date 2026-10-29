@@ -1,5 +1,23 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Android-Vorabnahme 01-07 bestanden - 29.10.2026
+
+- Nutzer bestaetigt den Test des neuesten Android-Preview-Builds mit dem neuen
+  E-Mail-/Passwort-Login. Im ausgedruckten Geraeteprotokoll sind 01, 03-05 und
+  07 als OK markiert; 06 (Sitzung nach Neustart, Logout und getrennter Login
+  auf Geraet B) wurde anschliessend vom Nutzer als OK bestaetigt. Die
+  Screenshots zeigen Gallery und Top 100 als einzige Tabs auch bei einem
+  angemeldeten, noch nicht freigegebenen Dev-Testkonto. SMS wurde nicht abgenommen.
+- Lesender Dev-Preflight fuer Punkt 02 am 29.10. erfolgreich: zehn vorgesehene
+  Konten bereit, Beta-/Auth-Migrationen 2/2 deployed, Allowlist leer und Beta-,
+  E2E-, simulierter Handels- sowie Echtgeld-Gate geschlossen. E-Mail-Login
+  aktiv; Auto-Confirm bleibt nur fuer die kontrollierte Dev-Beta aktiv und
+  beweist keinen Mailbox-Besitz.
+- Damit sind die Vorabnahmepunkte 01-07 erledigt. Punkt 08 (befristetes
+  Dev-Beta-Fenster fuer die zehn Konten) erst nach ausdruecklicher Freigabe
+  und Benennung der Cleanup-Verantwortung starten; danach Queue und Foto-Flow
+  auf echten Geraeten pruefen. Kein externer Beta-Start und kein Echtgeld.
+
 ## Checkpoint: Mobil-Login geprueft, Beta-Start auf morgen verschoben - 28.10.2026
 
 - Nutzer meldet erfolgreiche Anmeldung mit den beiden Dev-Testkonten am
