@@ -1,5 +1,27 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Businessplan, Pitch-Deck und Konzept-Doku erstellt - 05.11.2026
+
+- Drei neue Dokumente fuer Investoren, Finanzpartner und Tester erstellt:
+  `BUSINESSPLAN.md` (14 Abschnitte: Problem, Loesung, Produkt, Markt,
+  Go-to-Market, Wettbewerb, Team, Finanzplan mit 3 Szenarien, Funding,
+  Risiken, Meilensteine, Rechtliches), `APP-KONZEPT.md` (Konzept so
+  einfach, dass es auch ein 10-Jaehriger versteht: Queue, 60s, Galerie,
+  Top 100, Market, Marken, Zukunft/Deals) und ein neues Pitch-Deck.
+- Neues Pitch-Deck `canva-pitch/ONE-APP-ONE-SHOT-DECK.html` + PDF (10
+  Folien, 16:9) im Neo-Brutalism-Stil der App: schwarzer Hintergrund,
+  2px weisse Rahmen, Acid-Yellow #E2FF00, fette Typografie (Archivo
+  Black). Das alte Deck (hell/blau) liegt in `canva-pitch/archiv/`.
+- Alle Finanz- und Markt-Zahlen sind bewusst als Annahmen/Szenarien
+  gekennzeichnet; es werden keine Umsaetze erfunden. Trade-Gebuehr 10%,
+  Mindestpreis CHF 10, Marken-Slots max. 2/h und 24/Tag.
+- Strategische Richtung: Die drei offenen Punkte (echte Tests mit
+  Menschen, Finanzinstitut fuer Deals, echter SMS-Dienst) sind externe
+  Abhaengigkeiten, keine Code-Probleme. Reihenfolge: (1) diese Doku,
+  (2) parallel Rechtsform + Twilio-SMS, (3) dann Stripe Connect
+  onboarden und geschlossene Beta mit 10-20 bekannten Testern starten.
+- Launch-Ziel unveraendert: 01.01.2027, 00:01 Uhr (Europe/Zurich).
+
 ## Checkpoint: Android-Vorabnahme 01-07 bestanden - 29.10.2026
 
 - Nutzer bestaetigt den Test des neuesten Android-Preview-Builds mit dem neuen
