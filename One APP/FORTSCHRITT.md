@@ -1,5 +1,30 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Alle drei Doku ins A4-Hochformat umgestellt - 05.11.2026
+
+- Nutzer-Feedback: "die Slides passen nicht sauber auf eine Seite" +
+  "ich moechte die Slides hochformat". Scope (per Frage bestaetigt): ALLE
+  drei Dokumente (Deck + Businessplan + Konzept) ins Hochformat.
+- Loesung: Alle drei HTMLs von 16:9 quer (1600x900) auf A4 Hochformat
+  (794x1123, `@page { size: 210mm 297mm }`) umgestellt, feste Hoehe +
+  overflow hidden, 2-Spalten-Layouts auf 1 Spalte gestapelt, Schriftgroessen
+  und Abstaende straffengehalten, damit jede logische Seite exakt auf eine
+  physische Seite passt.
+  - `canva-pitch/ONE-APP-ONE-SHOT-DECK.pdf` (10 Seiten, A4 hoch)
+  - `BUSINESSPLAN.pdf` (5 Seiten, A4 hoch)
+  - `APP-KONZEPT.pdf` (4 Seiten, A4 hoch)
+- Deck-Layout-Fix: `.card` ist ein Grid (56px 1fr) - `h3` und `p` wurden
+  als eigene Grid-Items in die schmale 56px-Spalte gelegt (p wurde 225px
+  hoch). Fix: `grid-column: 2` auf `.card h3` und `.card p`.
+- Alle Ueberlaeufe per Playwright `getBoundingClientRect` gemessen und
+  behoben (Deck 10/10, BP 5/5, Konzept 4/4 Seiten passen).
+- WICHTIG (Edge-Export): Edge cached `file://`-URLs pro Profil - ein
+  Re-Export lieferte die ALTE MediaBox (1200x675). Funktionierender
+  Ansatz: HTML unter neuem Temp-Namen kopieren + frisches
+  `--user-data-dir` + `--headless=new`. Batch-Export (3x schnell)
+  scheitert am Profil-Lock -> einzeln exportieren.
+- Alle drei PDFs neu exportiert und verifiziert (MediaBox 594.96x841.92).
+
 ## Checkpoint: Alle Doku einheitlich 16:9 quer, "Worldwide" aus Branding entfernt - 05.11.2026
 
 - Nutzer-Feedback: Farben ok, aber (1) Slides passten nicht sauber auf eine
