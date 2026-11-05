@@ -29,96 +29,104 @@
       }
       * { box-sizing: border-box; }
       html, body { margin: 0; background: #E9E4DC; color: var(--ink); font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
-      .page { width: 794px; min-height: 1123px; margin: 0 auto 28px; padding: 64px 72px; background: var(--canvas); page-break-after: always; position: relative; }
+      .page { position: relative; width: 1600px; height: 900px; overflow: hidden; margin: 0 auto 32px; padding: 56px 72px 64px; background: var(--canvas); page-break-after: always; }
       h1, h2, h3, p { margin-top: 0; }
-      h1 { font-family: "DM Sans", sans-serif; font-weight: 700; font-size: 44px; line-height: 1.05; letter-spacing: -0.02em; color: var(--ink); }
-      h2 { font-family: "DM Sans", sans-serif; font-weight: 600; font-size: 27px; line-height: 1.15; letter-spacing: -0.015em; color: var(--ink); margin: 0 0 14px; }
-      h3 { font-family: "DM Sans", sans-serif; font-weight: 600; font-size: 19px; line-height: 1.2; color: var(--ink); margin: 22px 0 10px; }
-      p { font-size: 15px; line-height: 1.6; color: var(--ink-soft); margin: 0 0 12px; }
+      h1 { font-family: "DM Sans", sans-serif; font-weight: 700; font-size: 56px; line-height: 1.02; letter-spacing: -0.02em; color: var(--ink); }
+      h2 { font-family: "DM Sans", sans-serif; font-weight: 600; font-size: 26px; line-height: 1.1; letter-spacing: -0.015em; color: var(--ink); margin: 0 0 12px; }
+      h3 { font-family: "DM Sans", sans-serif; font-weight: 600; font-size: 17px; line-height: 1.2; color: var(--ink); margin: 16px 0 8px; }
+      p { font-size: 14.5px; line-height: 1.5; color: var(--ink-soft); margin: 0 0 10px; }
       p strong { color: var(--ink); font-weight: 600; }
-      ul { margin: 0 0 14px; padding: 0; list-style: none; }
-      li { position: relative; padding-left: 26px; font-size: 15px; line-height: 1.55; color: var(--ink-soft); margin-bottom: 8px; }
-      li::before { content: ""; position: absolute; left: 0; top: 8px; width: 9px; height: 9px; border-radius: 9999px; background: var(--periwinkle); }
+      ul { margin: 0 0 10px; padding: 0; list-style: none; }
+      li { position: relative; padding-left: 22px; font-size: 14px; line-height: 1.45; color: var(--ink-soft); margin-bottom: 7px; }
+      li::before { content: ""; position: absolute; left: 0; top: 7px; width: 8px; height: 8px; border-radius: 9999px; background: var(--periwinkle); }
       li strong { color: var(--ink); font-weight: 600; }
-      .eyebrow { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--periwinkle); }
-      .eyebrow::before { content: ""; width: 22px; height: 3px; border-radius: 9999px; background: var(--periwinkle); }
-      .meta { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 6px; }
+      .eyebrow { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--periwinkle); }
+      .eyebrow::before { content: ""; width: 20px; height: 3px; border-radius: 9999px; background: var(--periwinkle); }
+      .meta { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 4px; }
       .meta .chip { padding: 8px 18px; border-radius: 9999px; background: var(--surface); box-shadow: var(--shadow-1); border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--ink-soft); }
       .meta .chip.p { background: var(--periwinkle-soft); color: var(--periwinkle); border-color: transparent; }
-      .card { padding: 24px 26px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-1); border: 1px solid var(--line); margin: 16px 0; }
-      .card .t { font-family: "DM Sans", sans-serif; font-weight: 600; font-size: 16px; color: var(--ink); margin-bottom: 8px; }
-      .card p { margin-bottom: 0; font-size: 14px; }
-      .note { padding: 16px 22px; border-radius: 14px; background: var(--buttercup-soft); color: #7a5f14; font-size: 13.5px; line-height: 1.55; margin: 16px 0; }
+      .card { padding: 20px 22px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-1); border: 1px solid var(--line); margin: 12px 0; }
+      .card .t { font-family: "DM Sans", sans-serif; font-weight: 600; font-size: 15.5px; color: var(--ink); margin-bottom: 7px; }
+      .card p { margin-bottom: 0; font-size: 13.5px; }
+      .note { padding: 14px 18px; border-radius: 12px; background: var(--buttercup-soft); color: #7a5f14; font-size: 13px; line-height: 1.5; margin: 12px 0; }
       .note strong { color: #5c470e; font-weight: 700; }
-      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-      .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
-      .stat { padding: 20px 22px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-1); border: 1px solid var(--line); }
-      .stat .k { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 6px; }
-      .stat .v { font-family: "DM Sans", sans-serif; font-weight: 700; font-size: 26px; color: var(--ink); letter-spacing: -0.01em; }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+      .stat { padding: 16px 18px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-1); border: 1px solid var(--line); }
+      .stat .k { font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 5px; }
+      .stat .v { font-family: "DM Sans", sans-serif; font-weight: 700; font-size: 22px; color: var(--ink); letter-spacing: -0.01em; }
       .stat .v.p { color: var(--periwinkle); }
       .stat .v.a { color: var(--apricot); }
       .stat .v.m { color: #2f9e63; }
-      .stat .d { font-size: 12.5px; color: var(--ink-faint); margin-top: 4px; line-height: 1.4; }
-      table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13.5px; }
-      th { text-align: left; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); padding: 10px 14px; background: var(--muted); border-radius: 10px 10px 0 0; }
-      td { padding: 11px 14px; color: var(--ink-soft); border-bottom: 1px solid var(--line); vertical-align: top; }
+      .stat .d { font-size: 12px; color: var(--ink-faint); margin-top: 4px; line-height: 1.4; }
+      table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12.5px; }
+      th { text-align: left; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); padding: 8px 12px; background: var(--muted); border-radius: 8px 8px 0 0; }
+      td { padding: 8px 12px; color: var(--ink-soft); border-bottom: 1px solid var(--line); vertical-align: top; }
       tr:last-child td { border-bottom: 0; }
       td strong { color: var(--ink); font-weight: 600; }
       td .hl { color: var(--periwinkle); font-weight: 700; }
-      .section { margin-bottom: 30px; }
-      .footer { position: absolute; left: 72px; right: 72px; bottom: 34px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--ink-faint); }
-      .footer .brand { font-family: "DM Sans", sans-serif; font-weight: 700; font-size: 13px; color: var(--ink); }
+      .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; height: 100%; }
+      .col { min-width: 0; }
+      .section { margin-bottom: 22px; }
+      .footer { position: absolute; left: 72px; right: 72px; bottom: 30px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--ink-faint); }
+      .footer .brand { font-family: "DM Sans", sans-serif; font-weight: 700; font-size: 14px; color: var(--ink); }
       .footer .brand span { color: var(--periwinkle); }
-      @page { size: A4; margin: 0; }
+      @page { size: 16.667in 9.375in; margin: 0; }
       @media print {
         html, body { background: none; }
-        .page { width: 794px; min-height: 1123px; margin: 0; break-after: page; }
+        .page { width: 1600px; height: 900px; margin: 0; break-after: page; }
       }
     </style>
   </head>
   <body>
     <!-- Seite 1: Cover + Executive Summary -->
     <div class="page">
-      <p class="eyebrow">Businessplan</p>
-      <h1>ONE SHOT<br />Worldwide</h1>
-      <div class="meta">
-        <span class="chip p">Launch 01.01.2027 · 00:01</span>
-        <span class="chip">Gründer: Philippe Boillat</span>
-        <span class="chip">Stand: 05.11.2026</span>
-      </div>
-      <p style="margin-top:22px; font-size:17px; line-height:1.55;">
-        ONE SHOT ist eine Mobile-App mit einer radikalen, einfachen Idee:
-        <strong>Zu jedem Zeitpunkt darf weltweit genau eine Person ein Foto machen.</strong>
-        Alle anderen stehen in einer globalen Warteschlange. Jede Person bekommt
-        <strong>einmal im Leben</strong> genau einen Shot — 60 Sekunden, um ein Foto
-        aufzunehmen und hochzuladen.
-      </p>
-      <div class="grid3" style="margin-top:24px;">
-        <div class="stat"><div class="k">Konzept</div><div class="v p">1× im Leben</div><div class="d">Ein Foto, 60 Sekunden, keine zweite Chance.</div></div>
-        <div class="stat"><div class="k">Einnahme</div><div class="v a">10 % Gebühr</div><div class="d">Pro Position-Trade, min. CHF 10.</div></div>
-        <div class="stat"><div class="k">Status</div><div class="v m">Baut &amp; live</div><div class="d">Cloud live, Tests grün, Android.</div></div>
-      </div>
-      <div class="section" style="margin-top:30px;">
-        <h2>Executive Summary</h2>
-        <p>
-          Die Knappheit ist das Produkt. Weil nur eine Person auf der Welt gleichzeitig
-          dran ist, wird jeder Moment wertvoll — für Nutzer und für Marken.
-        </p>
-        <div class="grid2">
-          <div class="card">
-            <div class="t">Was schon steht</div>
-            <p>Globale Queue, 60-Sekunden-Slot, Galerie (24h), Top 100 (Votes), Market (Nutzer-Trade + Marken-Ad-Slots), Brand Moments, zweisprachige UI (EN/DE), Android-Builds, Web-Vorschau, automatisierte Tests grün.</p>
+      <div class="cols">
+        <div class="col">
+          <p class="eyebrow">Businessplan</p>
+          <h1>ONE SHOT</h1>
+          <div class="meta">
+            <span class="chip p">Launch 01.01.2027 · 00:01</span>
+            <span class="chip">Gründer: Philippe Boillat</span>
+            <span class="chip">Stand: 05.11.2026</span>
           </div>
-          <div class="card">
-            <div class="t">Was noch fehlt</div>
-            <p>Rechtsform, Zahlungsanbieter (Stripe Connect), SMS-Provider (Twilio), geschlossene Beta mit echten Testern, App-Store-Release. Alle externen Abhängigkeiten — keine Code-Probleme.</p>
+          <p style="margin-top:20px; font-size:16px; line-height:1.55;">
+            ONE SHOT ist eine Mobile-App mit einer radikalen, einfachen Idee:
+            <strong>Zu jedem Zeitpunkt darf weltweit genau eine Person ein Foto machen.</strong>
+            Alle anderen stehen in einer globalen Warteschlange. Jede Person bekommt
+            <strong>einmal im Leben</strong> genau einen Shot — 60 Sekunden, um ein Foto
+            aufzunehmen und hochzuladen.
+          </p>
+          <div class="grid3" style="margin-top:20px;">
+            <div class="stat"><div class="k">Konzept</div><div class="v p">1× im Leben</div><div class="d">Ein Foto, 60 Sekunden, keine zweite Chance.</div></div>
+            <div class="stat"><div class="k">Einnahme</div><div class="v a">10 % Gebühr</div><div class="d">Pro Position-Trade, min. CHF 10.</div></div>
+            <div class="stat"><div class="k">Status</div><div class="v m">Baut &amp; live</div><div class="d">Cloud live, Tests grün, Android.</div></div>
           </div>
         </div>
-        <div class="note">
-          <strong>Hinweis zu den Zahlen:</strong> Alle Umsatz- und Kostenangaben sind
-          <strong>Szenarien mit klar gekennzeichneten Annahmen</strong>, keine realisierten
-          Werte. Es werden keine Umsätze erfunden. Was heute simuliert läuft (Market,
-          Zahlungen), ist als «simuliert» markiert.
+        <div class="col">
+          <div class="section">
+            <h2>Executive Summary</h2>
+            <p>
+              Die Knappheit ist das Produkt. Weil nur eine Person auf der Welt gleichzeitig
+              dran ist, wird jeder Moment wertvoll — für Nutzer und für Marken.
+            </p>
+            <div class="grid2">
+              <div class="card">
+                <div class="t">Was schon steht</div>
+                <p>Globale Queue, 60-Sekunden-Slot, Galerie (24h), Top 100 (Votes), Market (Nutzer-Trade + Marken-Ad-Slots), Brand Moments, zweisprachige UI (EN/DE), Android-Builds, Web-Vorschau, automatisierte Tests grün.</p>
+              </div>
+              <div class="card">
+                <div class="t">Was noch fehlt</div>
+                <p>Rechtsform, Zahlungsanbieter (Stripe Connect), SMS-Provider (Twilio), geschlossene Beta mit echten Testern, App-Store-Release. Alle externen Abhängigkeiten — keine Code-Probleme.</p>
+              </div>
+            </div>
+            <div class="note">
+              <strong>Hinweis zu den Zahlen:</strong> Alle Umsatz- und Kostenangaben sind
+              <strong>Szenarien mit klar gekennzeichneten Annahmen</strong>, keine realisierten
+              Werte. Es werden keine Umsätze erfunden. Was heute simuliert läuft (Market,
+              Zahlungen), ist als «simuliert» markiert.
+            </div>
+          </div>
         </div>
       </div>
       <div class="footer"><span class="brand">one shot<span>.</span></span><span>Businessplan · 05.11.2026</span></div>
@@ -126,214 +134,238 @@
 
     <!-- Seite 2: Problem, Lösung, Produkt -->
     <div class="page">
-      <div class="section">
-        <p class="eyebrow">01 · Das Problem</p>
-        <h2>Der Feed ist tot.</h2>
-        <ul>
-          <li><strong>Aufmerksamkeit ist billig geworden.</strong> Auf Instagram und TikTok posten Millionen Menschen ständig. Kein einzelnes Foto ist mehr besonders.</li>
-          <li><strong>Knappheit ist verschwunden.</strong> Genau das macht Aufmerksamkeit wertvoll — und genau das fehlt in den sozialen Medien.</li>
-          <li><strong>Marken zahlen immer mehr für Reichweite</strong>, die aber sinkt und unkontrollierbar ist (Algorithmen, Feed-Flut).</li>
-          <li><strong>Nutzer wollen besonders sein</strong>, nicht noch ein weiterer Poster in einem endlosen Feed.</li>
-        </ul>
-        <p>Kurz: Der Markt ist übersättigt mit Inhalt und unterversorgt mit Knappheit.</p>
-      </div>
-      <div class="section">
-        <p class="eyebrow">02 · Die Lösung</p>
-        <h2>ONE SHOT schafft künstliche, faire Knappheit.</h2>
-        <div class="grid3">
-          <div class="stat"><div class="k">Eine Person</div><div class="v p">1× weltweit</div><div class="d">Nur eine Person macht gleichzeitig ein Foto.</div></div>
-          <div class="stat"><div class="k">Einmalig</div><div class="v a">1× im Leben</div><div class="d">Jede Person bekommt genau einen Shot.</div></div>
-          <div class="stat"><div class="k">Fair</div><div class="v m">Gleiche Regeln</div><div class="d">Die Queue ist global und fair — für alle.</div></div>
+      <div class="cols">
+        <div class="col">
+          <div class="section">
+            <p class="eyebrow">01 · Das Problem</p>
+            <h2>Der Feed ist tot.</h2>
+            <ul>
+              <li><strong>Aufmerksamkeit ist billig geworden.</strong> Auf Instagram und TikTok posten Millionen Menschen ständig. Kein einzelnes Foto ist mehr besonders.</li>
+              <li><strong>Knappheit ist verschwunden.</strong> Genau das macht Aufmerksamkeit wertvoll — und genau das fehlt in den sozialen Medien.</li>
+              <li><strong>Marken zahlen immer mehr für Reichweite</strong>, die aber sinkt und unkontrollierbar ist (Algorithmen, Feed-Flut).</li>
+              <li><strong>Nutzer wollen besonders sein</strong>, nicht noch ein weiterer Poster in einem endlosen Feed.</li>
+            </ul>
+            <p>Kurz: Der Markt ist übersättigt mit Inhalt und unterversorgt mit Knappheit.</p>
+          </div>
+          <div class="section">
+            <p class="eyebrow">02 · Die Lösung</p>
+            <h2>ONE SHOT schafft künstliche, faire Knappheit.</h2>
+            <div class="grid3">
+              <div class="stat"><div class="k">Eine Person</div><div class="v p">1× weltweit</div><div class="d">Nur eine Person macht gleichzeitig ein Foto.</div></div>
+              <div class="stat"><div class="k">Einmalig</div><div class="v a">1× im Leben</div><div class="d">Jede Person bekommt genau einen Shot.</div></div>
+              <div class="stat"><div class="k">Fair</div><div class="v m">Gleiche Regeln</div><div class="d">Die Queue ist global und fair — für alle.</div></div>
+            </div>
+            <p style="margin-top:14px;">
+              Das macht jedes Foto zu einem Ereignis und jeden Moment zu etwas, das man sich
+              nicht nehmen lässt. Der FOMO-Effekt («Fear Of Missing Out») ist kein Feature,
+              sondern das Geschäftsmodell.
+            </p>
+          </div>
         </div>
-        <p style="margin-top:16px;">
-          Das macht jedes Foto zu einem Ereignis und jeden Moment zu etwas, das man sich
-          nicht nehmen lässt. Der FOMO-Effekt («Fear Of Missing Out») ist kein Feature,
-          sondern das Geschäftsmodell.
-        </p>
-      </div>
-      <div class="section">
-        <p class="eyebrow">03 · Das Produkt</p>
-        <h2>Sechs Bausteine.</h2>
-        <table>
-          <tr><th>Baustein</th><th>Beschreibung</th></tr>
-          <tr><td><strong>Globale Queue</strong></td><td>Alle Nutzer stehen in einer einzigen, weltweiten Warteschlange.</td></tr>
-          <tr><td><strong>60-Sekunden-Slot</strong></td><td>Wer dran ist, hat 60 Sekunden für Aufnahme + Upload.</td></tr>
-          <tr><td><strong>Galerie (24h)</strong></td><td>Jedes Foto ist 24 Stunden für alle sichtbar. Danach nur im eigenen Profil.</td></tr>
-          <tr><td><strong>Top 100</strong></td><td>Ranking der besten Fotos, ausschliesslich nach Votes.</td></tr>
-          <tr><td><strong>Market</strong></td><td>Positionen sind handelbar: Nutzer tauschen Plätze, Marken kaufen Werbe-Slots.</td></tr>
-          <tr><td><strong>Brand Moments</strong></td><td>Marken besetzen einen Slot mit eigenem Foto oder Video (max. 30 s).</td></tr>
-        </table>
-        <p>
-          <strong>Zwei Use-Cases im Market:</strong> (1) <strong>Nutzer ↔ Nutzer</strong> —
-          ein Käufer verbessert seinen Platz, der Verkäufer übernimmt den hinteren
-          (atomarer 2er-Tausch, Top 10 geschützt). (2) <strong>Marke → Nutzer</strong> —
-          eine Marke kauft eine Position als Werbe-Slot und zahlt dem Nutzer.
-        </p>
+        <div class="col">
+          <div class="section">
+            <p class="eyebrow">03 · Das Produkt</p>
+            <h2>Sechs Bausteine.</h2>
+            <table>
+              <tr><th>Baustein</th><th>Beschreibung</th></tr>
+              <tr><td><strong>Globale Queue</strong></td><td>Alle Nutzer stehen in einer einzigen, weltweiten Warteschlange.</td></tr>
+              <tr><td><strong>60-Sekunden-Slot</strong></td><td>Wer dran ist, hat 60 Sekunden für Aufnahme + Upload.</td></tr>
+              <tr><td><strong>Galerie (24h)</strong></td><td>Jedes Foto ist 24 Stunden für alle sichtbar. Danach nur im eigenen Profil.</td></tr>
+              <tr><td><strong>Top 100</strong></td><td>Ranking der besten Fotos, ausschliesslich nach Votes.</td></tr>
+              <tr><td><strong>Market</strong></td><td>Positionen sind handelbar: Nutzer tauschen Plätze, Marken kaufen Werbe-Slots.</td></tr>
+              <tr><td><strong>Brand Moments</strong></td><td>Marken besetzen einen Slot mit eigenem Foto oder Video (max. 30 s).</td></tr>
+            </table>
+            <p>
+              <strong>Zwei Use-Cases im Market:</strong> (1) <strong>Nutzer ↔ Nutzer</strong> —
+              ein Käufer verbessert seinen Platz, der Verkäufer übernimmt den hinteren
+              (atomarer 2er-Tausch, Top 10 geschützt). (2) <strong>Marke → Nutzer</strong> —
+              eine Marke kauft eine Position als Werbe-Slot und zahlt dem Nutzer.
+            </p>
+          </div>
+        </div>
       </div>
       <div class="footer"><span class="brand">one shot<span>.</span></span><span>Seite 2</span></div>
     </div>
 
     <!-- Seite 3: Markt, Geschäftsmodell, Go-to-Market -->
     <div class="page">
-      <div class="section">
-        <p class="eyebrow">04 · Der Markt</p>
-        <h2>Zwei Zielgruppen.</h2>
-        <div class="grid2">
-          <div class="card">
-            <div class="t">Nutzer (18+)</div>
-            <p>Menschen, die einen besonderen, einmaligen Moment wollen. Global, sprachlich EN/DE zuerst.</p>
+      <div class="cols">
+        <div class="col">
+          <div class="section">
+            <p class="eyebrow">04 · Der Markt</p>
+            <h2>Zwei Zielgruppen.</h2>
+            <div class="grid2">
+              <div class="card">
+                <div class="t">Nutzer (18+)</div>
+                <p>Menschen, die einen besonderen, einmaligen Moment wollen. Global, sprachlich EN/DE zuerst.</p>
+              </div>
+              <div class="card">
+                <div class="t">Marken</div>
+                <p>Brands, die Aufmerksamkeit in einer kontrollierten, knappen Umgebung kaufen wollen — ohne Feed-Flut, mit klarer Dichte-Begrenzung.</p>
+              </div>
+            </div>
+            <div class="note">
+              <strong>Marktgrösse (Annahmen, keine Messwerte):</strong> TAM = alle
+              Smartphone-Nutzer, die fotografieren und soziale Anerkennung suchen.
+              SAM = EN/DE-sprachige Nutzer 18+ mit Interesse an exklusiven Erlebnissen.
+              SOM (Jahr 1) = konservativ zehntausende registrierte Nutzer. Vor
+              Investitionsentscheiden mit echten Marktdaten unterlegen.
+            </div>
           </div>
-          <div class="card">
-            <div class="t">Marken</div>
-            <p>Brands, die Aufmerksamkeit in einer kontrollierten, knappen Umgebung kaufen wollen — ohne Feed-Flut, mit klarer Dichte-Begrenzung.</p>
+          <div class="section">
+            <p class="eyebrow">05 · Das Geschäftsmodell</p>
+            <h2>Drei Einnahmequellen.</h2>
+            <div class="grid3">
+              <div class="stat"><div class="k">Trade-Gebühr</div><div class="v p">10 %</div><div class="d">Pro Position-Trade (Nutzer↔Nutzer und Marke→Nutzer). Min. CHF 10, keine Obergrenze.</div></div>
+              <div class="stat"><div class="k">Marken-Slots</div><div class="v a">Ad-Slots</div><div class="d">Marken kaufen Queue-Positionen. Max. 2/h, 24/Tag, min. 29-Slot-Abstand.</div></div>
+              <div class="stat"><div class="k">Zukunft</div><div class="v m">Deals</div><div class="d">Exklusive Deals/Rabatte, Premium-Features, Foto-Lizenzierung.</div></div>
+            </div>
+            <div class="card" style="margin-top:14px;">
+              <div class="t">Beispiel (simuliert)</div>
+              <p>Position für <strong>CHF 100</strong> verkauft → Nutzer erhält <strong>CHF 90</strong>, ONE SHOT erhält <strong>CHF 10</strong>. Abrechnung: Käufer zahlt den vollen Preis, die Gebühr wird vom Netto des Verkäufers abgezogen (<em>seller_net = price − fee</em>). Serverseitig konfigurierbar (0–50 %), bewusst anpassbar.</p>
+            </div>
+            <p style="font-size:12px; color:var(--ink-faint);">Heute simuliert (kein Echtgeld). Echte Zahlungen ab Launch, fail-closed hinter dem Payment-Gate.</p>
           </div>
         </div>
-        <div class="note">
-          <strong>Marktgrösse (Annahmen, keine Messwerte):</strong> TAM = alle
-          Smartphone-Nutzer, die fotografieren und soziale Anerkennung suchen.
-          SAM = EN/DE-sprachige Nutzer 18+ mit Interesse an exklusiven Erlebnissen.
-          SOM (Jahr 1) = konservativ zehntausende registrierte Nutzer. Vor
-          Investitionsentscheiden mit echten Marktdaten unterlegen.
+        <div class="col">
+          <div class="section">
+            <p class="eyebrow">06 · Go-to-Market</p>
+            <h2>Fünf Schritte zum Launch.</h2>
+            <ul>
+              <li><strong>FOMO als Kern:</strong> «Einmal im Leben» ist die Botschaft. Wer nicht dabei ist, verpasst es für immer.</li>
+              <li><strong>Web-Vorschau:</strong> one-shot-worldwide.expo.app als öffentlicher Teaser.</li>
+              <li><strong>Geschlossene Beta:</strong> 10–20 kontrollierte Tester (bekannte Personen) vor dem Launch.</li>
+              <li><strong>Launch 01.01.2027:</strong> Globale Queue startet um 00:01 Uhr. Wer zuerst dran ist, macht das erste Foto.</li>
+              <li><strong>PR &amp; Social:</strong> Der Launch-Moment selbst ist PR-tauglich («Das erste Foto des Jahres, gemacht von einer Person auf der Welt»).</li>
+            </ul>
+          </div>
         </div>
-      </div>
-      <div class="section">
-        <p class="eyebrow">05 · Das Geschäftsmodell</p>
-        <h2>Drei Einnahmequellen.</h2>
-        <div class="grid3">
-          <div class="stat"><div class="k">Trade-Gebühr</div><div class="v p">10 %</div><div class="d">Pro Position-Trade (Nutzer↔Nutzer und Marke→Nutzer). Min. CHF 10, keine Obergrenze.</div></div>
-          <div class="stat"><div class="k">Marken-Slots</div><div class="v a">Ad-Slots</div><div class="d">Marken kaufen Queue-Positionen. Max. 2/h, 24/Tag, min. 29-Slot-Abstand.</div></div>
-          <div class="stat"><div class="k">Zukunft</div><div class="v m">Deals</div><div class="d">Exklusive Deals/Rabatte, Premium-Features, Foto-Lizenzierung.</div></div>
-        </div>
-        <div class="card" style="margin-top:16px;">
-          <div class="t">Beispiel (simuliert)</div>
-          <p>Position für <strong>CHF 100</strong> verkauft → Nutzer erhält <strong>CHF 90</strong>, ONE SHOT erhält <strong>CHF 10</strong>. Abrechnung: Käufer zahlt den vollen Preis, die Gebühr wird vom Netto des Verkäufers abgezogen (<em>seller_net = price − fee</em>). Serverseitig konfigurierbar (0–50 %), bewusst anpassbar.</p>
-        </div>
-        <p style="font-size:13px; color:var(--ink-faint);">Heute simuliert (kein Echtgeld). Echte Zahlungen ab Launch, fail-closed hinter dem Payment-Gate.</p>
-      </div>
-      <div class="section">
-        <p class="eyebrow">06 · Go-to-Market</p>
-        <h2>Fünf Schritte zum Launch.</h2>
-        <ul>
-          <li><strong>FOMO als Kern:</strong> «Einmal im Leben» ist die Botschaft. Wer nicht dabei ist, verpasst es für immer.</li>
-          <li><strong>Web-Vorschau:</strong> one-shot-worldwide.expo.app als öffentlicher Teaser.</li>
-          <li><strong>Geschlossene Beta:</strong> 10–20 kontrollierte Tester (bekannte Personen) vor dem Launch.</li>
-          <li><strong>Launch 01.01.2027:</strong> Globale Queue startet um 00:01 Uhr. Wer zuerst dran ist, macht das erste Foto.</li>
-          <li><strong>PR &amp; Social:</strong> Der Launch-Moment selbst ist PR-tauglich («Das erste Foto des Jahres, gemacht von einer Person auf der Welt»).</li>
-        </ul>
       </div>
       <div class="footer"><span class="brand">one shot<span>.</span></span><span>Seite 3</span></div>
     </div>
 
     <!-- Seite 4: Wettbewerb, Team, Finanzplan -->
     <div class="page">
-      <div class="section">
-        <p class="eyebrow">07 · Wettbewerb &amp; Differenzierung</p>
-        <h2>Kein soziales Netzwerk — ein knappes Ereignis.</h2>
-        <table>
-          <tr><th></th><th>Instagram / TikTok</th><th>ONE SHOT</th></tr>
-          <tr><td><strong>Inhalt</strong></td><td>Endloser Feed, alle posten</td><td><span class="hl">Ein Foto, einmal im Leben</span></td></tr>
-          <tr><td><strong>Knappheit</strong></td><td>Keine</td><td><span class="hl">Radikal (1 Person weltweit)</span></td></tr>
-          <tr><td><strong>Aufmerksamkeit</strong></td><td>Algorithmus, sinkt</td><td><span class="hl">Garantiert (24h Galerie + Top 100)</span></td></tr>
-          <tr><td><strong>Für Marken</strong></td><td>Teure, unkontrollierbare Reichweite</td><td><span class="hl">Knapp, fair, dichte-begrenzte Slots</span></td></tr>
-        </table>
-        <p>
-          ONE SHOT konkurriert nicht mit Instagram, sondern füllt eine Lücke, die
-          Instagram bewusst nicht bedient: <strong>echte Knappheit</strong>.
-        </p>
-      </div>
-      <div class="section">
-        <p class="eyebrow">08 · Team</p>
-        <h2>Bewusst schlank gestartet.</h2>
-        <ul>
-          <li><strong>Philippe Boillat</strong> — Gründer, Full-Stack (App, Backend, Cloud, Tests).</li>
-          <li><strong>Offen / zu besetzen:</strong> Marketing/PR, Rechtsberatung (Datenschutz, Zahlungsbedingungen), optional Beta-Koordination.</li>
-        </ul>
-        <p>Externe Expertise (Recht, Marketing) wird punktuell zugekauft, nicht angestellt.</p>
-      </div>
-      <div class="section">
-        <p class="eyebrow">09 · Finanzplan (Szenarien)</p>
-        <h2>Kapitalarm, skaliert über Trade-Volumen.</h2>
-        <h3>Kosten (monatlich, lean)</h3>
-        <table>
-          <tr><th>Posten</th><th>Annahme</th><th>CHF/Monat</th></tr>
-          <tr><td>Supabase (Cloud-DB)</td><td>Pro-Plan</td><td>~30</td></tr>
-          <tr><td>Twilio (SMS)</td><td>Beta-Volumen, ~100 SMS</td><td>~10</td></tr>
-          <tr><td>EAS / Expo (Builds)</td><td>Free–Basic</td><td>0–30</td></tr>
-          <tr><td>Diverse (Domain, Tools)</td><td>—</td><td>~10</td></tr>
-          <tr><td><strong>Total (lean)</strong></td><td></td><td><strong>~50–80</strong></td></tr>
-        </table>
-        <p style="font-size:13px; color:var(--ink-faint);">Einmalig: Rechtsform-Gründung + AGB/Datenschutz CHF 2'000–10'000 · Apple Developer ~CHF 95/Jahr · Google Play ~CHF 25 (einmalig).</p>
-        <h3>Umsatz-Szenarien (Jahr 1, Annahmen)</h3>
-        <table>
-          <tr><th>Szenario</th><th>Nutzer</th><th>Trades/Jahr</th><th>Ø Preis</th><th>Trade-Gebühr</th><th>Marken-Slots</th><th>Total</th></tr>
-          <tr><td><strong>Konservativ</strong></td><td>10'000</td><td>500</td><td>CHF 50</td><td>CHF 2'500</td><td>CHF 10'000</td><td><span class="hl">~CHF 12'500</span></td></tr>
-          <tr><td><strong>Basis</strong></td><td>50'000</td><td>5'000</td><td>CHF 80</td><td>CHF 40'000</td><td>CHF 30'000</td><td><span class="hl">~CHF 70'000</span></td></tr>
-          <tr><td><strong>Optimistisch</strong></td><td>250'000</td><td>50'000</td><td>CHF 100</td><td>CHF 500'000</td><td>CHF 120'000</td><td><span class="hl">~CHF 620'000</span></td></tr>
-        </table>
-        <div class="note">
-          <strong>Alle Zahlen sind Annahmen</strong> zur Illustration der Skalierung, keine
-          Prognosen oder Versprechen. Die Trade-Gebühr skaliert linear mit der Anzahl
-          Trades; die Marken-Slots sind durch die Dichte-Limits (24/Tag) gedeckelt.
+      <div class="cols">
+        <div class="col">
+          <div class="section">
+            <p class="eyebrow">07 · Wettbewerb &amp; Differenzierung</p>
+            <h2>Kein soziales Netzwerk — ein knappes Ereignis.</h2>
+            <table>
+              <tr><th></th><th>Instagram / TikTok</th><th>ONE SHOT</th></tr>
+              <tr><td><strong>Inhalt</strong></td><td>Endloser Feed, alle posten</td><td><span class="hl">Ein Foto, einmal im Leben</span></td></tr>
+              <tr><td><strong>Knappheit</strong></td><td>Keine</td><td><span class="hl">Radikal (1 Person weltweit)</span></td></tr>
+              <tr><td><strong>Aufmerksamkeit</strong></td><td>Algorithmus, sinkt</td><td><span class="hl">Garantiert (24h Galerie + Top 100)</span></td></tr>
+              <tr><td><strong>Für Marken</strong></td><td>Teure, unkontrollierbare Reichweite</td><td><span class="hl">Knapp, fair, dichte-begrenzte Slots</span></td></tr>
+            </table>
+            <p>
+              ONE SHOT konkurriert nicht mit Instagram, sondern füllt eine Lücke, die
+              Instagram bewusst nicht bedient: <strong>echte Knappheit</strong>.
+            </p>
+          </div>
+          <div class="section">
+            <p class="eyebrow">08 · Team</p>
+            <h2>Bewusst schlank gestartet.</h2>
+            <ul>
+              <li><strong>Philippe Boillat</strong> — Gründer, Full-Stack (App, Backend, Cloud, Tests).</li>
+              <li><strong>Offen / zu besetzen:</strong> Marketing/PR, Rechtsberatung (Datenschutz, Zahlungsbedingungen), optional Beta-Koordination.</li>
+            </ul>
+            <p>Externe Expertise (Recht, Marketing) wird punktuell zugekauft, nicht angestellt.</p>
+          </div>
         </div>
-        <p>
-          <strong>Break-even:</strong> Bei leanen Kosten (~CHF 80/Monat = CHF 960/Jahr)
-          ist der Break-even bereits im <strong>konservativen Szenario</strong> nach
-          wenigen Monaten erreicht.
-        </p>
+        <div class="col">
+          <div class="section">
+            <p class="eyebrow">09 · Finanzplan (Szenarien)</p>
+            <h2>Kapitalarm, skaliert über Trade-Volumen.</h2>
+            <h3>Kosten (monatlich, lean)</h3>
+            <table>
+              <tr><th>Posten</th><th>Annahme</th><th>CHF/Monat</th></tr>
+              <tr><td>Supabase (Cloud-DB)</td><td>Pro-Plan</td><td>~30</td></tr>
+              <tr><td>Twilio (SMS)</td><td>Beta-Volumen, ~100 SMS</td><td>~10</td></tr>
+              <tr><td>EAS / Expo (Builds)</td><td>Free–Basic</td><td>0–30</td></tr>
+              <tr><td>Diverse (Domain, Tools)</td><td>—</td><td>~10</td></tr>
+              <tr><td><strong>Total (lean)</strong></td><td></td><td><strong>~50–80</strong></td></tr>
+            </table>
+            <p style="font-size:12px; color:var(--ink-faint);">Einmalig: Rechtsform-Gründung + AGB/Datenschutz CHF 2'000–10'000 · Apple Developer ~CHF 95/Jahr · Google Play ~CHF 25 (einmalig).</p>
+            <h3>Umsatz-Szenarien (Jahr 1, Annahmen)</h3>
+            <table>
+              <tr><th>Szenario</th><th>Nutzer</th><th>Trades/Jahr</th><th>Ø Preis</th><th>Trade-Gebühr</th><th>Marken-Slots</th><th>Total</th></tr>
+              <tr><td><strong>Konservativ</strong></td><td>10'000</td><td>500</td><td>CHF 50</td><td>CHF 2'500</td><td>CHF 10'000</td><td><span class="hl">~CHF 12'500</span></td></tr>
+              <tr><td><strong>Basis</strong></td><td>50'000</td><td>5'000</td><td>CHF 80</td><td>CHF 40'000</td><td>CHF 30'000</td><td><span class="hl">~CHF 70'000</span></td></tr>
+              <tr><td><strong>Optimistisch</strong></td><td>250'000</td><td>50'000</td><td>CHF 100</td><td>CHF 500'000</td><td>CHF 120'000</td><td><span class="hl">~CHF 620'000</span></td></tr>
+            </table>
+            <div class="note">
+              <strong>Alle Zahlen sind Annahmen</strong> zur Illustration der Skalierung, keine
+              Prognosen oder Versprechen. Die Trade-Gebühr skaliert linear mit der Anzahl
+              Trades; die Marken-Slots sind durch die Dichte-Limits (24/Tag) gedeckelt.
+            </div>
+            <p>
+              <strong>Break-even:</strong> Bei leanen Kosten (~CHF 80/Monat = CHF 960/Jahr)
+              ist der Break-even bereits im <strong>konservativen Szenario</strong> nach
+              wenigen Monaten erreicht.
+            </p>
+          </div>
+        </div>
       </div>
       <div class="footer"><span class="brand">one shot<span>.</span></span><span>Seite 4</span></div>
     </div>
 
     <!-- Seite 5: Funding, Risiken, Meilensteine, Rechtliches -->
     <div class="page">
-      <div class="section">
-        <p class="eyebrow">10 · Was wir brauchen</p>
-        <h2>Kein klassisches Funding nötig.</h2>
-        <p>Der Start ist bootstrap-fähig. Benötigt werden:</p>
-        <ul>
-          <li><strong>Rechtsform</strong> (Einzelunternehmen oder AG) — Voraussetzung für Zahlungsanbieter und Verträge.</li>
-          <li><strong>Zahlungsanbieter</strong> (Stripe Connect) — für echte Market-Zahlungen. Braucht die Rechtsform.</li>
-          <li><strong>SMS-Budget</strong> (Twilio) — für die einmalige Nummernbestätigung.</li>
-          <li><strong>Beta-Tester</strong> (10–20 Personen) — für die geschlossene Beta vor Launch.</li>
-          <li><strong>Optional:</strong> Kleine Finanzierung für Marketing/PR rund um den Launch.</li>
-        </ul>
-      </div>
-      <div class="section">
-        <p class="eyebrow">11 · Risiken &amp; Gegenmassnahmen</p>
-        <h2>Offen benannt, aktiv gemanagt.</h2>
-        <table>
-          <tr><th>Risiko</th><th>Gegenmassnahme</th></tr>
-          <tr><td><strong>Niedrige Adoption</strong></td><td>FOMO-Marketing, Launch-Moment als PR, geschlossene Beta als Social Proof.</td></tr>
-          <tr><td><strong>SMS-Kosten / Missbrauch</strong></td><td>Rate Limits, Missbrauchsschutz, Nummer nur einmalig.</td></tr>
-          <tr><td><strong>Recht (Alter, Datenschutz)</strong></td><td>18+-Modell, DSGVO/FADP-konforme Datenschutzerklärung, qualifizierte Beratung.</td></tr>
-          <tr><td><strong>Zahlungsanbieter</strong></td><td>Stripe Connect früh onboarden, Rechtsform zuerst.</td></tr>
-          <tr><td><strong>Einzelner Gründer</strong></td><td>Bewusst schlank, externe Expertise punktuell, klare Prioritäten.</td></tr>
-        </table>
-      </div>
-      <div class="section">
-        <p class="eyebrow">12 · Meilensteine</p>
-        <h2>Von der Doku zum Launch.</h2>
-        <table>
-          <tr><th>Phase</th><th>Inhalt</th><th>Status</th></tr>
-          <tr><td><strong>Jetzt</strong></td><td>Businessplan, Pitch-Deck, Konzept-Doku</td><td><span class="hl">✅</span></td></tr>
-          <tr><td><strong>Nächste</strong></td><td>Rechtsform, Stripe Connect, Twilio-SMS, geschlossene Beta (10–20 Tester)</td><td>⏳</td></tr>
-          <tr><td><strong>Launch</strong></td><td>01.01.2027 00:01 — globale Queue startet, echte Zahlungen aktiv</td><td>🎯</td></tr>
-          <tr><td><strong>Nach Launch</strong></td><td>Deals &amp; Premium-Features, iOS, weitere Sprachen</td><td>📋</td></tr>
-        </table>
-      </div>
-      <div class="section">
-        <p class="eyebrow">13 · Rechtliches &amp; Compliance</p>
-        <h2>Vor Launch mit Beratung prüfen.</h2>
-        <ul>
-          <li><strong>Rechtsform:</strong> Zu gründen (Einzelunternehmen oder AG). Voraussetzung für Stripe Connect und Verträge.</li>
-          <li><strong>Datenschutz:</strong> Datenschutzerklärung, Retention/Löschung, DPA mit Bild-Anbieter — DSGVO/FADP-konform.</li>
-          <li><strong>Alter:</strong> 18+-Modell (Entscheidung ausstehend, siehe TODO P0).</li>
-          <li><strong>Zahlungen:</strong> Stripe Connect, Refund-Regeln, Store-Richtlinien (Apple/Google).</li>
-          <li><strong>Nutzungsbedingungen:</strong> Klare Regeln für Queue, Market, Brand Moments.</li>
-        </ul>
-        <div class="note">
-          <strong>Keine der Rechtsfragen ist als bereits bestätigt zu behandeln.</strong>
-          Vor Launch mit qualifizierter Beratung prüfen.
+      <div class="cols">
+        <div class="col">
+          <div class="section">
+            <p class="eyebrow">10 · Was wir brauchen</p>
+            <h2>Kein klassisches Funding nötig.</h2>
+            <p>Der Start ist bootstrap-fähig. Benötigt werden:</p>
+            <ul>
+              <li><strong>Rechtsform</strong> (Einzelunternehmen oder AG) — Voraussetzung für Zahlungsanbieter und Verträge.</li>
+              <li><strong>Zahlungsanbieter</strong> (Stripe Connect) — für echte Market-Zahlungen. Braucht die Rechtsform.</li>
+              <li><strong>SMS-Budget</strong> (Twilio) — für die einmalige Nummernbestätigung.</li>
+              <li><strong>Beta-Tester</strong> (10–20 Personen) — für die geschlossene Beta vor Launch.</li>
+              <li><strong>Optional:</strong> Kleine Finanzierung für Marketing/PR rund um den Launch.</li>
+            </ul>
+          </div>
+          <div class="section">
+            <p class="eyebrow">11 · Risiken &amp; Gegenmassnahmen</p>
+            <h2>Offen benannt, aktiv gemanagt.</h2>
+            <table>
+              <tr><th>Risiko</th><th>Gegenmassnahme</th></tr>
+              <tr><td><strong>Niedrige Adoption</strong></td><td>FOMO-Marketing, Launch-Moment als PR, geschlossene Beta als Social Proof.</td></tr>
+              <tr><td><strong>SMS-Kosten / Missbrauch</strong></td><td>Rate Limits, Missbrauchsschutz, Nummer nur einmalig.</td></tr>
+              <tr><td><strong>Recht (Alter, Datenschutz)</strong></td><td>18+-Modell, DSGVO/FADP-konforme Datenschutzerklärung, qualifizierte Beratung.</td></tr>
+              <tr><td><strong>Zahlungsanbieter</strong></td><td>Stripe Connect früh onboarden, Rechtsform zuerst.</td></tr>
+              <tr><td><strong>Einzelner Gründer</strong></td><td>Bewusst schlank, externe Expertise punktuell, klare Prioritäten.</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="col">
+          <div class="section">
+            <p class="eyebrow">12 · Meilensteine</p>
+            <h2>Von der Doku zum Launch.</h2>
+            <table>
+              <tr><th>Phase</th><th>Inhalt</th><th>Status</th></tr>
+              <tr><td><strong>Jetzt</strong></td><td>Businessplan, Pitch-Deck, Konzept-Doku</td><td><span class="hl">✅</span></td></tr>
+              <tr><td><strong>Nächste</strong></td><td>Rechtsform, Stripe Connect, Twilio-SMS, geschlossene Beta (10–20 Tester)</td><td>⏳</td></tr>
+              <tr><td><strong>Launch</strong></td><td>01.01.2027 00:01 — globale Queue startet, echte Zahlungen aktiv</td><td>🎯</td></tr>
+              <tr><td><strong>Nach Launch</strong></td><td>Deals &amp; Premium-Features, iOS, weitere Sprachen</td><td>📋</td></tr>
+            </table>
+          </div>
+          <div class="section">
+            <p class="eyebrow">13 · Rechtliches &amp; Compliance</p>
+            <h2>Vor Launch mit Beratung prüfen.</h2>
+            <ul>
+              <li><strong>Rechtsform:</strong> Zu gründen (Einzelunternehmen oder AG). Voraussetzung für Stripe Connect und Verträge.</li>
+              <li><strong>Datenschutz:</strong> Datenschutzerklärung, Retention/Löschung, DPA mit Bild-Anbieter — DSGVO/FADP-konform.</li>
+              <li><strong>Alter:</strong> 18+-Modell (Entscheidung ausstehend, siehe TODO P0).</li>
+              <li><strong>Zahlungen:</strong> Stripe Connect, Refund-Regeln, Store-Richtlinien (Apple/Google).</li>
+              <li><strong>Nutzungsbedingungen:</strong> Klare Regeln für Queue, Market, Brand Moments.</li>
+            </ul>
+            <div class="note">
+              <strong>Keine der Rechtsfragen ist als bereits bestätigt zu behandeln.</strong>
+              Vor Launch mit qualifizierter Beratung prüfen.
+            </div>
+          </div>
         </div>
       </div>
       <div class="footer"><span class="brand">one shot<span>.</span></span><span>Seite 5</span></div>

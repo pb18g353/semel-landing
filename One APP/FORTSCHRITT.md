@@ -1,5 +1,27 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Alle Doku einheitlich 16:9 quer, "Worldwide" aus Branding entfernt - 05.11.2026
+
+- Nutzer-Feedback: Farben ok, aber (1) Slides passten nicht sauber auf eine
+  Seite, (2) Orientierung inkonsistent (Deck quer, Doku hoch), (3) "Worldwide"
+  entfernen - "One-Shot" reicht.
+- Ursache: A4-Dokumente nutzten `min-height` statt fester Hoehe, dadurch
+  ueberlief der Inhalt auf eine zweite physische Seite (BP 5->10, Konzept
+  4->7 Seiten). Das Deck (feste 900px + overflow hidden) war korrekt.
+- Loesung: ALLE drei Dokumente jetzt einheitlich 16:9 quer (1600x900, feste
+  Hoehe, overflow hidden, 2-Spalten-Layout) - gleiche Orientierung wie das
+  Deck, jede logische Seite passt exakt auf eine physische Seite.
+  - `canva-pitch/ONE-APP-ONE-SHOT-DECK.pdf` (10 Seiten, quer)
+  - `BUSINESSPLAN.pdf` (5 Seiten, quer)
+  - `APP-KONZEPT.pdf` (4 Seiten, quer)
+- "Worldwide" aus dem Branding entfernt (Deck-Titel + Cover-Eyebrow:
+  "ONE SHOT · WORLDWIDE" -> "ONE SHOT"). Die echte Web-URL
+  `one-shot-worldwide.expo.app` bleibt (technische URL, kein Branding).
+- Slide 9 (3 Screenshots) hatte 17px Ueberlauf - durch reduzierte
+  Abstaende (.screens/.caption margin-top) behoben.
+- Alle drei PDFs neu exportiert (Edge headless, einzeln - Batch-Export
+  scheitert am Edge-Profil-Lock).
+
 ## Checkpoint: Alle Doku im Lumiere-Pastel-Stil, als PDF, Altes archiviert - 05.11.2026
 
 - Nutzer hat den Neo-Brutalism-Stil verworfen ("ich habe kein Neobrutalism")
