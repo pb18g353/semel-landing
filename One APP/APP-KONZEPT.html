@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ONE SHOT — So funktioniert die App</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --canvas: #FBF9F5;
+        --surface: #FFFFFF;
+        --muted: #F3EFEA;
+        --ink: #24222E;
+        --ink-soft: #464653;
+        --ink-faint: #767684;
+        --periwinkle: #7C82F6;
+        --periwinkle-soft: rgba(124, 130, 246, 0.12);
+        --apricot: #FF8A50;
+        --apricot-soft: rgba(255, 138, 80, 0.12);
+        --matcha: #68D391;
+        --matcha-soft: rgba(104, 211, 145, 0.15);
+        --buttercup: #ECC94B;
+        --buttercup-soft: rgba(236, 201, 75, 0.2);
+        --line: rgba(36, 34, 46, 0.08);
+        --shadow-1: 0 4px 20px -2px rgba(82, 65, 45, 0.05);
+        --shadow-2: 0 12px 32px -4px rgba(82, 65, 45, 0.08), 0 4px 12px -2px rgba(124, 130, 246, 0.06);
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: #E9E4DC; color: var(--ink); font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+      .page { width: 794px; min-height: 1123px; margin: 0 auto 28px; padding: 64px 72px; background: var(--canvas); page-break-after: always; position: relative; }
+      h1, h2, h3, p { margin-top: 0; }
+      h1 { font-family: "DM Sans", sans-serif; font-weight: 700; font-size: 46px; line-height: 1.05; letter-spacing: -0.02em; color: var(--ink); }
+      h2 { font-family: "DM Sans", sans-serif; font-weight: 600; font-size: 28px; line-height: 1.15; letter-spacing: -0.015em; color: var(--ink); margin: 0 0 14px; }
+      h3 { font-family: "DM Sans", sans-serif; font-weight: 600; font-size: 19px; line-height: 1.2; color: var(--ink); margin: 22px 0 10px; }
+      p { font-size: 16px; line-height: 1.65; color: var(--ink-soft); margin: 0 0 14px; }
+      p strong { color: var(--ink); font-weight: 600; }
+      .eyebrow { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--periwinkle); }
+      .eyebrow::before { content: ""; width: 22px; height: 3px; border-radius: 9999px; background: var(--periwinkle); }
+      .lead { font-size: 19px; line-height: 1.6; color: var(--ink-soft); }
+      .lead strong { color: var(--ink); font-weight: 600; }
+      .card { padding: 26px 28px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-1); border: 1px solid var(--line); margin: 18px 0; }
+      .card .t { font-family: "DM Sans", sans-serif; font-weight: 600; font-size: 17px; color: var(--ink); margin-bottom: 10px; }
+      .card p { margin-bottom: 0; font-size: 15px; }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+      .step { padding: 24px 24px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-1); border: 1px solid var(--line); }
+      .step .n { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 16px; border-radius: 9999px; background: var(--periwinkle-soft); color: var(--periwinkle); font-family: "DM Sans", sans-serif; font-weight: 700; font-size: 24px; }
+      .step:nth-child(2) .n { background: var(--apricot-soft); color: var(--apricot); }
+      .step:nth-child(3) .n { background: var(--matcha-soft); color: #2f9e63; }
+      .step:nth-child(4) .n { background: var(--buttercup-soft); color: #b8912a; }
+      .step h3 { margin: 0 0 8px; font-size: 18px; }
+      .step p { margin: 0; font-size: 14.5px; color: var(--ink-soft); }
+      .rule { display: grid; grid-template-columns: 90px 1fr; gap: 20px; align-items: center; padding: 16px 24px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-1); border: 1px solid var(--line); margin-bottom: 12px; }
+      .rule .n { font-family: "DM Sans", sans-serif; font-weight: 700; font-size: 26px; color: var(--periwinkle); }
+      .rule:nth-child(2) .n { color: var(--apricot); }
+      .rule:nth-child(3) .n { color: var(--matcha); }
+      .rule:nth-child(4) .n { color: var(--buttercup); }
+      .rule p { margin: 0; font-size: 15px; color: var(--ink-soft); }
+      .rule p strong { color: var(--ink); font-weight: 600; }
+      .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      .case { padding: 26px 26px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-1); border: 1px solid var(--line); }
+      .case .tag { display: inline-block; padding: 8px 18px; border-radius: 9999px; background: var(--periwinkle-soft); color: var(--periwinkle); font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 16px; }
+      .case.a .tag { background: var(--apricot-soft); color: var(--apricot); }
+      .case h3 { margin: 0 0 10px; font-size: 19px; }
+      .case p { margin-bottom: 0; font-size: 14.5px; color: var(--ink-soft); }
+      .case ul { margin: 14px 0 0; padding: 0; list-style: none; }
+      .case li { position: relative; padding-left: 24px; font-size: 14px; color: var(--ink-soft); line-height: 1.5; margin-bottom: 8px; }
+      .case li::before { content: ""; position: absolute; left: 0; top: 7px; width: 9px; height: 9px; border-radius: 9999px; background: var(--matcha); }
+      .case.a li::before { background: var(--apricot); }
+      .case li strong { color: var(--ink); font-weight: 600; }
+      .check { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .check .item { display: flex; align-items: flex-start; gap: 12px; padding: 14px 18px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-1); border: 1px solid var(--line); }
+      .check .item .tick { display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; border-radius: 9999px; background: var(--matcha-soft); color: #2f9e63; font-size: 15px; font-weight: 700; }
+      .check .item .rocket { background: var(--periwinkle-soft); color: var(--periwinkle); }
+      .check .item p { margin: 0; font-size: 14px; color: var(--ink-soft); line-height: 1.45; }
+      .check .item p strong { color: var(--ink); font-weight: 600; }
+      .launch { padding: 30px 32px; border-radius: 22px; background: var(--surface); box-shadow: var(--shadow-2); border: 1px solid var(--line); text-align: center; margin-top: 20px; }
+      .launch .big { font-family: "DM Sans", sans-serif; font-weight: 700; font-size: 40px; color: var(--periwinkle); letter-spacing: -0.02em; margin-bottom: 8px; }
+      .launch p { margin: 0; font-size: 15px; color: var(--ink-soft); }
+      .footer { position: absolute; left: 72px; right: 72px; bottom: 34px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--ink-faint); }
+      .footer .brand { font-family: "DM Sans", sans-serif; font-weight: 700; font-size: 13px; color: var(--ink); }
+      .footer .brand span { color: var(--periwinkle); }
+      @page { size: A4; margin: 0; }
+      @media print {
+        html, body { background: none; }
+        .page { width: 794px; min-height: 1123px; margin: 0; break-after: page; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Seite 1: Was ist ONE SHOT + So funktioniert's -->
+    <div class="page">
+      <p class="eyebrow">Konzept · einfach erklärt</p>
+      <h1>ONE SHOT<br />So funktioniert die App</h1>
+      <p class="lead" style="margin-top:20px;">
+        Ein Konzept-Dokument, das auch ein 10-Jähriger versteht.
+        Keine Technik, nur die Idee.
+      </p>
+      <div class="card" style="margin-top:26px;">
+        <div class="t">Was ist ONE SHOT?</div>
+        <p>
+          Stell dir vor, die <strong>ganze Welt</strong> steht in einer Reihe. Und
+          <strong>nur eine einzige Person</strong> darf gleichzeitig ein Foto machen.
+          Alle anderen warten. Wenn du dran bist, hast du <strong>60 Sekunden</strong>.
+          Du machst dein Foto und lädst es hoch. Dann ist es vorbei — <strong>für immer</strong>.
+        </p>
+      </div>
+      <div class="card">
+        <div class="t">Warum ist das cool?</div>
+        <p>
+          Auf Instagram posten alle die ganze Zeit. Da ist nichts mehr besonders.
+          Jeder ist ein Poster, und niemand ist es wirklich. Bei ONE SHOT machst du
+          genau <strong>EIN Foto</strong>. Ein Leben lang. Keine zweite Chance.
+          <strong>Deshalb zählt es.</strong>
+        </p>
+      </div>
+      <h2 style="margin-top:30px;">So funktioniert's</h2>
+      <div class="grid2" style="margin-top:16px;">
+        <div class="step"><div class="n">1</div><h3>Beitreten</h3><p>Du stehst in der Reihe. Mit Leuten aus der ganzen Welt. Du siehst, wie weit vorne du bist.</p></div>
+        <div class="step"><div class="n">2</div><h3>Warten</h3><p>Immer nur eine Person ist aktiv. Wenn du bald dran bist, bekommst du eine Benachrichtigung.</p></div>
+        <div class="step"><div class="n">3</div><h3>60 Sekunden</h3><p>Du bist dran! Du machst dein Foto und lädst es direkt in der App hoch. Genau 60 Sekunden.</p></div>
+        <div class="step"><div class="n">4</div><h3>Galerie</h3><p>Dein Foto ist 24 Stunden für alle sichtbar. Danach bleibt es nur bei dir, in deinem Profil.</p></div>
+      </div>
+      <div class="footer"><span class="brand">one shot<span>.</span></span><span>Konzept · Seite 1</span></div>
+    </div>
+
+    <!-- Seite 2: Regeln + Market -->
+    <div class="page">
+      <div class="section">
+        <p class="eyebrow">Die Regeln</p>
+        <h2>Fünf einfache Regeln.</h2>
+        <div class="rule"><span class="n">1×</span><p><strong>Einmal im Leben</strong> — Du bekommst genau eine Chance. Keine zweite.</p></div>
+        <div class="rule"><span class="n">60s</span><p><strong>60 Sekunden</strong> — So lange hast du für dein Foto.</p></div>
+        <div class="rule"><span class="n">24h</span><p><strong>24 Stunden</strong> — So lange ist dein Foto in der Galerie zu sehen.</p></div>
+        <div class="rule"><span class="n">100</span><p><strong>Top 100</strong> — Die Community stimmt ab. Die besten 100 Fotos werden gerankt.</p></div>
+        <p style="font-size:14px; color:var(--ink-faint); margin-top:14px;">
+          Views (Aufrufe) zählen <strong>nicht</strong> ins Ranking. Sie sind nur eine
+          Statistik. Nur Votes zählen.
+        </p>
+      </div>
+      <div class="section" style="margin-top:34px;">
+        <p class="eyebrow">Der Market</p>
+        <h2>Dein Platz ist handelbar.</h2>
+        <p>
+          Stell dir vor, du stehst auf <strong>Platz 500</strong> und willst früher
+          dran sein.
+        </p>
+        <div class="duo" style="margin-top:16px;">
+          <div class="case">
+            <span class="tag">Nutzer ↔ Nutzer</span>
+            <h3>Plätze tauschen</h3>
+            <p>Du kannst deinen Platz mit jemandem tauschen. Du kaufst einen vorderen Platz, der andere bekommt deinen hinteren Platz. So rücktst du vor.</p>
+            <ul>
+              <li>Die <strong>Top 10 sind geschützt</strong> — die ersten 10 Plätze kann man nicht kaufen.</li>
+              <li>Ab <strong>Platz 11</strong> ist alles handelbar.</li>
+              <li>Ein Tausch tauscht <strong>genau zwei</strong> Plätze.</li>
+              <li>Nach dem ersten Kauf darfst du <strong>nie wieder verkaufen</strong>.</li>
+            </ul>
+          </div>
+          <div class="case a">
+            <span class="tag">Marke → Nutzer</span>
+            <h3>Dein Platz wird zum Ad-Slot</h3>
+            <p>Eine Marke kann deinen Platz kaufen und daraus einen <strong>Werbe-Slot</strong> machen. Die Marke zahlt <strong>dir</strong> — nicht der App.</p>
+            <ul>
+              <li>Dein Foto ist an der Position <strong>für alle in der Queue</strong> sichtbar.</li>
+              <li>Die Marke zahlt <strong>dir</strong> — nicht uns.</li>
+              <li>Max. <strong>2 Slots pro Stunde</strong>, 24 pro Tag — das macht deinen Platz wertvoll.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span class="brand">one shot<span>.</span></span><span>Konzept · Seite 2</span></div>
+    </div>
+
+    <!-- Seite 3: Marken + Was die App kann + Zukunft -->
+    <div class="page">
+      <div class="section">
+        <p class="eyebrow">Für Marken</p>
+        <h2>Knapp, fair, kontrolliert.</h2>
+        <p>
+          Marken können einen Slot in der Reihe kaufen. Dann zeigen sie ihr eigenes
+          Foto oder Video (max. 30 Sekunden). Alle in der Reihe sehen es.
+        </p>
+        <div class="grid2" style="margin-top:14px;">
+          <div class="card"><div class="t">Max. 2 pro Stunde</div><p>Über alle Marken zusammen — das hält die Dichte niedrig.</p></div>
+          <div class="card"><div class="t">Max. 24 pro Tag</div><p>Über alle Marken zusammen — niemand wird überflutet.</p></div>
+          <div class="card"><div class="t">Min. 29 Plätze Abstand</div><p>Zwischen zwei Werbe-Slots — damit es nicht zu dicht wird.</p></div>
+          <div class="card"><div class="t">First come, first served</div><p>Wer zuerst kauft, bekommt den Slot. Fair und einfach.</p></div>
+        </div>
+        <p style="font-size:14px; color:var(--ink-faint); margin-top:14px;">
+          Weil es immer irgendwo auf der Welt Abend ist, ist die Zielgruppe der Marke
+          immer in der <strong>Prime Time</strong>.
+        </p>
+      </div>
+      <div class="section" style="margin-top:30px;">
+        <p class="eyebrow">Was die App heute schon kann</p>
+        <h2>✅ Baut und läuft.</h2>
+        <div class="check" style="margin-top:14px;">
+          <div class="item"><span class="tick">✓</span><p><strong>Globale Queue</strong> — eine Reihe für die ganze Welt.</p></div>
+          <div class="item"><span class="tick">✓</span><p><strong>60-Sekunden-Slot</strong> — Aufnahme + Upload.</p></div>
+          <div class="item"><span class="tick">✓</span><p><strong>Galerie</strong> — 24 Stunden sichtbar.</p></div>
+          <div class="item"><span class="tick">✓</span><p><strong>Top 100</strong> — nach Votes gerankt.</p></div>
+          <div class="item"><span class="tick">✓</span><p><strong>Market</strong> — Plätze tauschen + Werbe-Slots.</p></div>
+          <div class="item"><span class="tick">✓</span><p><strong>Brand Moments</strong> — Marken zeigen ihr eigenes Foto/Video.</p></div>
+          <div class="item"><span class="tick">✓</span><p><strong>Englisch und Deutsch</strong> — pro Gerät wählbar.</p></div>
+          <div class="item"><span class="tick">✓</span><p><strong>Cloud + Tests</strong> — läuft in der Cloud, automatisierte Tests grün.</p></div>
+        </div>
+      </div>
+      <div class="section" style="margin-top:26px;">
+        <p class="eyebrow">Was die App in Zukunft können soll</p>
+        <h2>🚀 Die nächsten Schritte.</h2>
+        <div class="check" style="margin-top:14px;">
+          <div class="item"><span class="tick rocket">🏷</span><p><strong>Deals</strong> — Marken bieten der Community exklusive Deals und Rabatte an.</p></div>
+          <div class="item"><span class="tick rocket">💳</span><p><strong>Echtgeld</strong> — Heute simuliert, in Zukunft echte Zahlungen im Market.</p></div>
+          <div class="item"><span class="tick rocket">🌍</span><p><strong>Mehr Länder &amp; Sprachen</strong> — zuerst EN/DE, dann mehr.</p></div>
+          <div class="item"><span class="tick rocket">🍎</span><p><strong>iOS</strong> — heute Android, iOS folgt.</p></div>
+          <div class="item"><span class="tick rocket">🎨</span><p><strong>Foto-Lizenzierung</strong> — dein Foto wird zum Kunstwerk.</p></div>
+          <div class="item"><span class="tick rocket">👕</span><p><strong>Merch</strong> — T-Shirts, Poster mit deinen Top-Fotos.</p></div>
+        </div>
+      </div>
+      <div class="footer"><span class="brand">one shot<span>.</span></span><span>Konzept · Seite 3</span></div>
+    </div>
+
+    <!-- Seite 4: Warum besonders + Launch -->
+    <div class="page">
+      <div class="section">
+        <p class="eyebrow">Warum ONE SHOT besonders ist</p>
+        <h2>Vier Dinge, die es einzigartig machen.</h2>
+        <div class="grid2" style="margin-top:16px;">
+          <div class="card"><div class="t">Knappheit</div><p>Nur eine Person auf der Welt gleichzeitig. Das macht jeden Moment wertvoll.</p></div>
+          <div class="card"><div class="t">Einmalig</div><p>Ein Foto, ein Leben lang. Keine zweite Chance — deshalb zählt es.</p></div>
+          <div class="card"><div class="t">Fair</div><p>Gleiche Regeln für alle. Die Queue ist global und fair.</p></div>
+          <div class="card"><div class="t">Global</div><p>Immer ist irgendwo auf der Welt jemand dran. Die Welt steht nie still.</p></div>
+        </div>
+      </div>
+      <div class="section" style="margin-top:40px;">
+        <p class="eyebrow">Der Launch</p>
+        <h2>01. Januar 2027.</h2>
+        <div class="launch">
+          <div class="big">01.01.2027 · 00:01</div>
+          <p>
+            Ab diesem Moment beginnt die globale Queue.
+            <strong>Wer zuerst dran ist, macht das erste Foto des Jahres.</strong>
+            Danach zählt nur noch: Bist du dabei?
+          </p>
+        </div>
+      </div>
+      <div class="card" style="margin-top:36px;">
+        <div class="t">Kurz gesagt</div>
+        <p>
+          ONE SHOT ist kein soziales Netzwerk. Es ist ein <strong>knappes Ereignis</strong>.
+          Ein Foto. 60 Sekunden. Einmal im Leben. Und weil es so selten ist,
+          ist es <strong>besonders</strong>.
+        </p>
+      </div>
+      <div class="footer"><span class="brand">one shot<span>.</span></span><span>Konzept · Seite 4</span></div>
+    </div>
+  </body>
+</html>

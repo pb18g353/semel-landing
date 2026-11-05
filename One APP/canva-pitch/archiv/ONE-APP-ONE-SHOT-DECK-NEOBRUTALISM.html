@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ONE SHOT · WORLDWIDE — Pitch Deck</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #0A0A0A;
+        --ink: #FFFFFF;
+        --acid: #E2FF00;
+        --muted: #9C9C9C;
+        --line: #FFFFFF;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: #1A1A1A; color: var(--ink); font-family: "Space Grotesk", system-ui, sans-serif; }
+      .slide { position: relative; width: 1600px; height: 900px; overflow: hidden; margin: 0 auto 32px; padding: 72px 96px; background: var(--bg); page-break-after: always; }
+      h1, h2, h3, p { margin-top: 0; }
+      h1 { font-family: "Archivo Black", sans-serif; font-size: 128px; line-height: 0.95; letter-spacing: -0.02em; text-transform: uppercase; }
+      h2 { font-family: "Archivo Black", sans-serif; font-size: 72px; line-height: 1.0; letter-spacing: -0.01em; text-transform: uppercase; margin-bottom: 0; }
+      h3 { font-family: "Archivo Black", sans-serif; font-size: 26px; line-height: 1.1; margin-bottom: 0; text-transform: uppercase; }
+      p { font-size: 24px; line-height: 1.45; font-weight: 400; }
+      .eyebrow { display: inline-flex; align-items: center; gap: 14px; margin-bottom: 28px; font-size: 19px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--acid); }
+      .eyebrow::before { content: ""; width: 18px; height: 18px; background: var(--acid); }
+      .muted { color: var(--muted); }
+      .acid { color: var(--acid); }
+      .slide-no { position: absolute; right: 96px; bottom: 44px; font-size: 17px; font-weight: 700; letter-spacing: 0.1em; color: var(--acid); }
+      .brand { position: absolute; left: 96px; bottom: 44px; font-family: "Archivo Black", sans-serif; font-size: 22px; letter-spacing: -0.01em; color: var(--ink); }
+      .brand span { color: var(--acid); }
+      .lead { max-width: 780px; margin-top: 28px; font-size: 29px; line-height: 1.4; color: var(--muted); font-weight: 500; }
+      .lead strong { color: var(--ink); font-weight: 700; }
+
+      /* Cover */
+      .cover { display: grid; grid-template-columns: 1fr 420px; gap: 70px; height: 100%; align-items: center; }
+      .cover h1 { font-size: 150px; }
+      .cover .tag { display: inline-block; margin-top: 34px; padding: 14px 26px; border: 2px solid var(--line); color: var(--acid); font-size: 22px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+      .cover .lead { max-width: 620px; }
+
+      /* Phone mockup */
+      .phone { position: relative; width: 330px; height: 700px; border: 2px solid var(--line); background: #000; box-shadow: 14px 14px 0 var(--acid); }
+      .phone img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .phone.small { width: 250px; height: 530px; box-shadow: 10px 10px 0 var(--acid); }
+
+      /* Equation */
+      .equation { display: flex; align-items: center; gap: 24px; margin: 44px 0 48px; }
+      .equation .chip { padding: 20px 34px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font-family: "Archivo Black", sans-serif; font-size: 38px; letter-spacing: -0.01em; text-transform: uppercase; }
+      .equation .chip.acidchip { background: var(--acid); color: #0A0A0A; border-color: var(--acid); }
+      .equation .dot { width: 14px; height: 14px; background: var(--acid); }
+
+      /* Cards */
+      .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+      .card { padding: 36px 32px; border: 2px solid var(--line); background: var(--bg); box-shadow: 10px 10px 0 var(--acid); }
+      .card .num { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 24px; background: var(--acid); color: #0A0A0A; font-family: "Archivo Black", sans-serif; font-size: 30px; }
+      .card h3 { margin-bottom: 14px; }
+      .card p { margin-bottom: 0; font-size: 21px; color: var(--muted); }
+      .card p strong { color: var(--ink); font-weight: 700; }
+
+      /* Steps */
+      .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 54px; }
+      .step { position: relative; min-height: 380px; padding: 34px 30px; border: 2px solid var(--line); background: var(--bg); }
+      .step .n { font-family: "Archivo Black", sans-serif; font-size: 72px; color: var(--acid); line-height: 1; margin-bottom: 26px; }
+      .step h3 { font-size: 24px; margin-bottom: 14px; }
+      .step p { font-size: 20px; color: var(--muted); }
+
+      /* Split (text + phone) */
+      .split { display: grid; grid-template-columns: 1fr 380px; gap: 70px; align-items: center; height: 100%; }
+      .split .phone { margin: 0 auto; }
+      .split .lead { margin-top: 24px; max-width: 640px; }
+
+      /* Rules */
+      .rules { display: grid; gap: 16px; margin-top: 30px; }
+      .rule-row { display: grid; grid-template-columns: 110px 1fr; gap: 30px; align-items: center; padding: 16px 32px; border: 2px solid var(--line); background: var(--bg); }
+      .rule-row .n { font-family: "Archivo Black", sans-serif; font-size: 40px; color: var(--acid); }
+      .rule-row p { margin: 0; font-size: 24px; font-weight: 500; }
+      .rule-row p strong { color: var(--ink); font-weight: 700; }
+
+      /* Duo (zwei Use-Cases) */
+      .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 50px; }
+      .duo .case { padding: 42px 38px; border: 2px solid var(--line); background: var(--bg); box-shadow: 12px 12px 0 var(--acid); }
+      .duo .case .tag { display: inline-block; padding: 10px 20px; background: var(--acid); color: #0A0A0A; font-size: 18px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 26px; }
+      .duo .case h3 { font-size: 30px; margin-bottom: 18px; }
+      .duo .case p { margin-bottom: 0; font-size: 22px; color: var(--muted); }
+      .duo .case p strong { color: var(--ink); font-weight: 700; }
+      .duo .case ul { margin: 22px 0 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+      .duo .case li { position: relative; padding-left: 36px; font-size: 21px; color: var(--muted); line-height: 1.4; }
+      .duo .case li::before { content: "→"; position: absolute; left: 0; top: 0; color: var(--acid); font-size: 22px; font-weight: 700; }
+      .duo .case li strong { color: var(--ink); font-weight: 700; }
+
+      /* Example bar */
+      .example { margin-top: 36px; padding: 30px 38px; border: 2px solid var(--acid); background: var(--acid); color: #0A0A0A; display: flex; align-items: center; gap: 34px; }
+      .example .k { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
+      .example .v { font-size: 26px; font-weight: 700; line-height: 1.35; }
+      .example .v span { background: #0A0A0A; color: var(--acid); padding: 2px 10px; }
+      .note { margin-top: 16px; font-size: 19px; color: var(--muted); }
+
+      /* Screens */
+      .screens { display: flex; gap: 48px; align-items: flex-end; justify-content: center; margin-top: 34px; }
+      .caption { margin-top: 30px; font-size: 20px; text-align: center; color: var(--muted); max-width: 1100px; margin-left: auto; margin-right: auto; }
+      .statusrow { display: flex; gap: 18px; justify-content: center; margin-top: 26px; flex-wrap: wrap; }
+      .statusrow .s { padding: 10px 22px; border: 2px solid var(--line); font-size: 18px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+      .statusrow .s.on { background: var(--acid); color: #0A0A0A; border-color: var(--acid); }
+
+      /* Launch */
+      .launch { display: flex; flex-direction: column; justify-content: center; height: 100%; }
+      .launch-big { margin: 26px 0 10px; font-family: "Archivo Black", sans-serif; font-size: 220px; line-height: 0.9; letter-spacing: -0.03em; color: var(--acid); }
+      .launch-date { font-family: "Archivo Black", sans-serif; font-size: 40px; letter-spacing: 0.02em; text-transform: uppercase; }
+      .launch .lead { max-width: 860px; margin-top: 34px; }
+
+      /* CTA */
+      .cta { display: grid; grid-template-columns: 1fr 460px; gap: 70px; height: 100%; align-items: center; }
+      .cta h1 { font-size: 104px; max-width: 660px; }
+      .next { display: grid; gap: 16px; margin-top: 40px; }
+      .next .row { display: grid; grid-template-columns: 46px 1fr; gap: 20px; align-items: center; padding: 18px 26px; border: 2px solid var(--line); background: var(--bg); }
+      .next .row .tick { display: grid; place-items: center; width: 40px; height: 40px; background: var(--acid); color: #0A0A0A; font-size: 22px; font-weight: 900; }
+      .next .row p { margin: 0; font-size: 22px; font-weight: 600; }
+      .contact { padding: 44px; border: 2px solid var(--line); background: var(--bg); box-shadow: 14px 14px 0 var(--acid); }
+      .contact .big { font-family: "Archivo Black", sans-serif; font-size: 36px; letter-spacing: -0.01em; margin-bottom: 26px; }
+      .contact .big span { color: var(--acid); }
+      .contact .row { padding: 18px 0; border-top: 2px solid rgba(255, 255, 255, 0.18); }
+      .contact .row:first-of-type { border-top: 0; }
+      .contact .k { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+      .contact .v { font-size: 23px; font-weight: 700; }
+
+      @page { size: 16.667in 9.375in; margin: 0; }
+      @media print {
+        html, body { background: none; }
+        .slide { width: 1600px; height: 900px; margin: 0; padding: 72px 96px; break-after: page; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 01 · Cover -->
+    <section class="slide">
+      <div class="cover">
+        <div>
+          <p class="eyebrow">ONE SHOT · WORLDWIDE</p>
+          <h1>Ein Foto.<br />Ein Leben<br /><span class="acid">lang.</span></h1>
+          <span class="tag">1 Person · 1 Foto · 1× im Leben</span>
+          <p class="lead">Die App, bei der immer nur <strong>eine Person auf der ganzen Welt</strong> gleichzeitig ein Foto machen darf — für Nutzer und Marken.</p>
+        </div>
+        <div class="phone"><img src="assets/oneshot-live.png" alt="ONE SHOT Live-Ansicht" /></div>
+      </div>
+      <span class="brand">one shot<span>.</span></span>
+      <span class="slide-no">01 / 10</span>
+    </section>
+
+    <!-- 02 · Das Problem -->
+    <section class="slide">
+      <p class="eyebrow">Das Problem</p>
+      <h2>Der Feed ist tot.</h2>
+      <p class="lead">Millionen Menschen posten ständig. Kein einzelnes Foto ist mehr besonders. <strong>Knappheit ist verschwunden</strong> — und genau die macht Aufmerksamkeit wertvoll.</p>
+      <div class="cards">
+        <div class="card"><div class="num">∞</div><h3>Endloser Feed</h3><p>Alle posten die ganze Zeit. <strong>Nichts ist mehr ein Ereignis.</strong></p></div>
+        <div class="card"><div class="num">↓</div><h3>Sinkende Reichweite</h3><p>Marken zahlen immer mehr für Aufmerksamkeit, die <strong>unkontrollierbar wird</strong>.</p></div>
+        <div class="card"><div class="num">?</div><h3>Kein Exklusiv</h3><p>Nutzer wollen besonders sein — nicht noch ein <strong>weiterer Poster im Flut-Feed</strong>.</p></div>
+      </div>
+      <span class="brand">one shot<span>.</span></span>
+      <span class="slide-no">02 / 10</span>
+    </section>
+
+    <!-- 03 · Die Idee -->
+    <section class="slide">
+      <p class="eyebrow">Die Idee</p>
+      <h2>Knappheit ist das Produkt.</h2>
+      <div class="equation">
+        <div class="chip">1 Foto</div><span class="dot"></span>
+        <div class="chip acidchip">60 Sekunden</div><span class="dot"></span>
+        <div class="chip">1× im Leben</div>
+      </div>
+      <div class="cards">
+        <div class="card"><div class="num">1</div><h3>Ein Foto</h3><p>Du bekommst genau <strong>eine Chance</strong>, ein Foto zu machen. Keine zweite.</p></div>
+        <div class="card"><div class="num">60</div><h3>60 Sekunden</h3><p>Wenn du dran bist, hast du <strong>60 Sekunden</strong> für Aufnahme und Upload.</p></div>
+        <div class="card"><div class="num">∞</div><h3>Ein Leben lang</h3><p>Diese eine Chance kommt <strong>nie wieder</strong>. Deshalb zählt sie.</p></div>
+      </div>
+      <span class="brand">one shot<span>.</span></span>
+      <span class="slide-no">03 / 10</span>
+    </section>
+
+    <!-- 04 · So funktioniert's -->
+    <section class="slide">
+      <p class="eyebrow">So funktioniert's</p>
+      <h2>Vier Schritte. Ein Foto.</h2>
+      <div class="steps">
+        <div class="step"><div class="n">01</div><h3>Beitreten</h3><p>Du stehst in einer globalen Warteschlange — mit Menschen aus aller Welt.</p></div>
+        <div class="step"><div class="n">02</div><h3>Warten</h3><p>Immer nur eine Person ist aktiv. Du wirst benachrichtigt, wenn du dran bist.</p></div>
+        <div class="step"><div class="n">03</div><h3>60 Sekunden</h3><p>Du machst dein Foto und lädst es direkt in der App hoch.</p></div>
+        <div class="step"><div class="n">04</div><h3>Galerie</h3><p>Dein Foto ist 24 Stunden für alle sichtbar. Danach bleibt es nur bei dir.</p></div>
+      </div>
+      <span class="brand">one shot<span>.</span></span>
+      <span class="slide-no">04 / 10</span>
+    </section>
+
+    <!-- 05 · Galerie & Top 100 -->
+    <section class="slide">
+      <div class="split">
+        <div>
+          <p class="eyebrow">Galerie &amp; Top 100</p>
+          <h2>24 Stunden im Rampenlicht.</h2>
+          <p class="lead">Jedes Foto ist für <strong>alle</strong> sichtbar — und die Community entscheidet, was bleibt.</p>
+          <div class="rules">
+            <div class="rule-row"><span class="n">24h</span><p>Dein Foto ist <strong>24 Stunden</strong> in der globalen Galerie zu sehen.</p></div>
+            <div class="rule-row"><span class="n">100</span><p>Die <strong>Top 100</strong> werden ausschliesslich nach Votes gerankt.</p></div>
+            <div class="rule-row"><span class="n">1×</span><p>Jede Person darf pro Foto <strong>einmal</strong> voten. Views zählen nicht.</p></div>
+          </div>
+        </div>
+        <div class="phone"><img src="assets/oneshot-gallery.png" alt="ONE SHOT Galerie" /></div>
+      </div>
+      <span class="brand">one shot<span>.</span></span>
+      <span class="slide-no">05 / 10</span>
+    </section>
+
+    <!-- 06 · Market — zwei Use-Cases -->
+    <section class="slide">
+      <p class="eyebrow">Market</p>
+      <h2>Dein Platz ist handelbar.</h2>
+      <div class="duo">
+        <div class="case">
+          <span class="tag">Nutzer ↔ Nutzer</span>
+          <h3>Positionen tauschen</h3>
+          <p>Wer früher dran sein will, kauft eine Position — und tauscht sie mit dem Verkäufer.</p>
+          <ul>
+            <li>Ab <strong>Position 11</strong> handelbar; die Top 10 sind geschützt.</li>
+            <li>Ein Kauf tauscht <strong>genau zwei</strong> wartende Positionen.</li>
+            <li>Nach dem ersten Kauf <strong>nie wieder verkaufen</strong>.</li>
+          </ul>
+        </div>
+        <div class="case">
+          <span class="tag">Marke → Nutzer</span>
+          <h3>Dein Platz wird zum Ad-Slot</h3>
+          <p>Eine Marke kauft deine Position als Werbe-Position — dein Foto wird zum Marken-Moment.</p>
+          <ul>
+            <li>Dein Foto ist an der Position <strong>für alle in der Queue</strong> sichtbar.</li>
+            <li>Die Marke zahlt <strong>dir</strong> — nicht uns.</li>
+            <li>Max. <strong>2 Slots pro Stunde</strong>, 24 pro Tag — das macht deinen Platz wertvoll.</li>
+          </ul>
+        </div>
+      </div>
+      <span class="brand">one shot<span>.</span></span>
+      <span class="slide-no">06 / 10</span>
+    </section>
+
+    <!-- 07 · Für Marken -->
+    <section class="slide">
+      <div class="split">
+        <div>
+          <p class="eyebrow">Für Marken</p>
+          <h2>Ein Slot. Eine Marke. Alle sehen zu.</h2>
+          <p class="lead">Marken-Werbepositionen in der globalen Queue: <strong>knapp, fair, kontrolliert</strong>.</p>
+          <div class="rules">
+            <div class="rule-row"><span class="n">2</span><p>Maximal <strong>2 Werbe-Positionen pro Stunde</strong> — über alle Marken.</p></div>
+            <div class="rule-row"><span class="n">24</span><p>Maximal <strong>24 Werbe-Positionen pro Tag</strong> — über alle Marken.</p></div>
+            <div class="rule-row"><span class="n">29</span><p>Mindestens <strong>29 Slots Abstand</strong> zwischen zwei Werbe-Positionen.</p></div>
+            <div class="rule-row"><span class="n">1×</span><p><strong>First come, first served</strong> — wer zuerst kauft, bekommt den Slot.</p></div>
+          </div>
+          <p class="note">Global = <strong>immer irgendwo Abend</strong> — deine Zielgruppe in der Prime Time.</p>
+        </div>
+        <div class="phone"><img src="assets/oneshot-market.png" alt="ONE SHOT Market" /></div>
+      </div>
+      <span class="brand">one shot<span>.</span></span>
+      <span class="slide-no">07 / 10</span>
+    </section>
+
+    <!-- 08 · Das Geschäftsmodell -->
+    <section class="slide">
+      <p class="eyebrow">Das Geschäftsmodell</p>
+      <h2>Wir nehmen eine Gebühr pro Trade.</h2>
+      <div class="cards">
+        <div class="card"><div class="num">↔</div><h3>Nutzer ↔ Nutzer</h3><p>Der Käufer zahlt den Verkäufer <strong>direkt</strong>. Wir nehmen <strong>10%</strong> pro Transaktion.</p></div>
+        <div class="card"><div class="num">★</div><h3>Marke → Nutzer</h3><p>Die Marke zahlt dem Nutzer <strong>direkt</strong> — nie uns. Wir nehmen <strong>10%</strong> pro Transaktion.</p></div>
+        <div class="card"><div class="num">CHF</div><h3>Preis vom Nutzer</h3><p>Der Nutzer <strong>setzt den Preis selbst</strong>. Mindestpreis <strong>CHF 10</strong> schützt den Wert; keine Obergrenze.</p></div>
+      </div>
+      <div class="example">
+        <span class="k">Beispiel</span>
+        <span class="v">Position für <span>CHF 100</span> verkauft → Nutzer erhält <span>CHF 90</span>, ONE SHOT erhält <span>CHF 10</span>.</span>
+      </div>
+      <p class="note">Aktuell simuliert (ohne Echtgeld) — echte Zahlungen ab Launch. Gebührensatz und Mindestpreis bewusst anpassbar.</p>
+      <span class="brand">one shot<span>.</span></span>
+      <span class="slide-no">08 / 10</span>
+    </section>
+
+    <!-- 09 · Schon gebaut -->
+    <section class="slide">
+      <p class="eyebrow">Schon gebaut</p>
+      <h2>Die App läuft.</h2>
+      <div class="screens">
+        <div class="phone small"><img src="assets/oneshot-live.png" alt="Live" /></div>
+        <div class="phone small"><img src="assets/oneshot-gallery.png" alt="Galerie" /></div>
+        <div class="phone small"><img src="assets/oneshot-market.png" alt="Market" /></div>
+      </div>
+      <div class="statusrow">
+        <span class="s on">Cloud live</span>
+        <span class="s on">Tests grün</span>
+        <span class="s on">EN + DE</span>
+        <span class="s on">Android</span>
+        <span class="s">iOS folgt</span>
+      </div>
+      <p class="caption">Globale Queue, 60-Sekunden-Slot, Galerie, Top 100, Market (Nutzer-Trade + Ad-Slots) und zweisprachige UI — live in der Cloud-Entwicklungsumgebung, mit automatisierten Tests.</p>
+      <span class="brand">one shot<span>.</span></span>
+      <span class="slide-no">09 / 10</span>
+    </section>
+
+    <!-- 10 · Der Start -->
+    <section class="slide">
+      <div class="cta">
+        <div>
+          <p class="eyebrow">Der Start</p>
+          <h1>Dein Moment<br /><span class="acid">wartet.</span></h1>
+          <div class="next">
+            <div class="row"><span class="tick">✓</span><p>01.01.2027 · 00:01 — die globale Queue startet</p></div>
+            <div class="row"><span class="tick">✓</span><p>Wer zuerst dran ist, macht das erste Foto des Jahres</p></div>
+            <div class="row"><span class="tick">✓</span><p>Echte Zahlungen im Market ab Launch</p></div>
+            <div class="row"><span class="tick">✓</span><p>Deals &amp; Premium-Features danach</p></div>
+          </div>
+        </div>
+        <div class="contact">
+          <p class="big">one shot<span>.</span></p>
+          <div class="row"><div class="k">Web-Vorschau</div><div class="v">one-shot-worldwide.expo.app</div></div>
+          <div class="row"><div class="k">Start</div><div class="v">01.01.2027 · 00:01 Uhr</div></div>
+          <div class="row"><div class="k">Kontakt</div><div class="v">Philippe Boillat</div></div>
+        </div>
+      </div>
+      <span class="slide-no">10 / 10</span>
+    </section>
+  </body>
+</html>

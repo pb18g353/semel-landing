@@ -1,5 +1,25 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Alle Doku im Lumiere-Pastel-Stil, als PDF, Altes archiviert - 05.11.2026
+
+- Nutzer hat den Neo-Brutalism-Stil verworfen ("ich habe kein Neobrutalism")
+  und den neuen Design-Stil aus `DESIGN.md` (Lumiere Pastel) vorgegeben:
+  warmes Pearl-Milk #FBF9F5, weisse Karten mit warmen Schatten, Dreamy
+  Periwinkle #7C82F6 als Primär, Sorbet-Akzente Apricot #FF8A50 / Matcha
+  #68D391 / Buttercup #ECC94B, DM Sans (Headlines) + Plus Jakarta Sans
+  (Body), weiche Pill-Formen.
+- Alle drei Dokumente neu in diesem Stil als HTML + PDF gebaut:
+  - `canva-pitch/ONE-APP-ONE-SHOT-DECK.html` + `.pdf` (10 Folien, 16:9)
+  - `BUSINESSPLAN.html` + `.pdf` (A4, 5 Seiten)
+  - `APP-KONZEPT.html` + `.pdf` (A4, 4 Seiten)
+  Die `.md`-Quellen bleiben unveraendert als Inhaltsquelle.
+- Alle 9 aelteren Pitch-/Doku-Dateien (altes helles Deck, Neo-Brutalism-Deck,
+  Elevator, Executive, Investor-Pitch, One-Pager, Whitepaper, Mockups, README)
+  per `git mv` nach `canva-pitch/archiv/` verschoben (Historie erhalten).
+  Namenskonflikt gelöst: altes Deck -> `-LIGHT`, Neo-Brutalism -> `-NEOBRUTALISM`.
+- Alle Finanz- und Markt-Zahlen bleiben als Annahmen/Szenarien gekennzeichnet.
+- Launch-Ziel unveraendert: 01.01.2027, 00:01 Uhr (Europe/Zurich).
+
 ## Checkpoint: Businessplan, Pitch-Deck und Konzept-Doku erstellt - 05.11.2026
 
 - Drei neue Dokumente fuer Investoren, Finanzpartner und Tester erstellt:
