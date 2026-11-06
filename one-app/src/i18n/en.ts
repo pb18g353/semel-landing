@@ -178,6 +178,8 @@ const en = {
     confirmEmail: 'Check your email and confirm the address. Then sign in to verify your phone.',
     confirmPhoneTitle: 'Verify your phone',
     confirmPhoneInfo: 'Confirm your phone by SMS to unlock private participation. Future sign-ins use email and password.',
+    betaAccessTitle: 'Dev beta without SMS',
+    betaAccessInfo: 'You can participate without SMS while the dev beta is active. You may verify your number here for regular participation after the beta ends.',
     verifyPhone: 'Confirm phone',
     upgradeTitle: 'Keep your existing account',
     upgradeInfo: 'Add email and password to this phone account. Your shot and queue history stay with this account. Confirm your email before your next sign-in.',

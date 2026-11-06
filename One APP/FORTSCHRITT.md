@@ -1,5 +1,12 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Befristeter Entwicklerzugang ohne SMS - 06.11.2026
+
+- Das bestehende Owner-Moderationskonto `supabasemoderator.xc6uc@simplelogin.com` ist im Dev-Projekt als einziger Beta-Tester bis **31.12.2026, 23:59:59 MEZ** (22:59:59 UTC) freigegeben. Serverseitig sind Moderation und telefonfreie Teilnahme bestaetigt; die Einmal-Shot-Regel bleibt bestehen. Echtgeld und simulierte Trades bleiben deaktiviert. Das Fenster endet vor dem Launch am 01.01.2027, 00:01 MEZ.
+- Die App zeigt bei serverseitig berechtigten E-Mail-Konten ohne Telefonnummer nun den telefonfreien Dev-Beta-Status an. SMS-Verifikation bleibt optional fuer die regulaere Teilnahme nach der Beta. Die Aenderung ist noch nicht in einem neuen App-Build enthalten.
+- Die Beta schliesst mit Ablauf automatisch fuer die Teilnahme. **Vor der geplanten Zehn-Personen-Beta** das bestehende Fenster (`beta_enabled_until`) zuerst kontrolliert schliessen und den einen Eintrag in `one_shot_beta_testers` fuer dieses Moderator-Konto entfernen; sonst schlaegt der bestehende `beta:open`-Preflight fehl. Andere Konten und Testdaten nicht loeschen.
+- `npm run test:all`: 105 App-Tests und 14 DB-Vertragstests bestanden (1 Skip); Typecheck erfolgreich. Dev-Cloud-Freigabe danach read-only verifiziert.
+
 ## Checkpoint: Alle drei Doku ins A4-Hochformat umgestellt - 05.11.2026
 
 - Nutzer-Feedback: "die Slides passen nicht sauber auf eine Seite" +

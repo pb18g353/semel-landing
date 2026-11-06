@@ -178,6 +178,8 @@ const de = {
     confirmEmail: 'Bestätige deine E-Mail über den Link. Melde dich danach an, um deine Nummer zu verifizieren.',
     confirmPhoneTitle: 'Telefon verifizieren',
     confirmPhoneInfo: 'Bestätige deine Nummer per SMS für die private Teilnahme. Spätere Anmeldungen erfolgen mit E-Mail und Passwort.',
+    betaAccessTitle: 'Dev-Beta ohne SMS',
+    betaAccessInfo: 'Du kannst während der aktiven Dev-Beta ohne SMS teilnehmen. Für die reguläre Teilnahme nach Ablauf der Beta kannst du deine Nummer hier freiwillig verifizieren.',
     verifyPhone: 'Telefon bestätigen',
     upgradeTitle: 'Bestehendes Konto behalten',
     upgradeInfo: 'Ergänze E-Mail und Passwort an diesem Telefonkonto. Shot und Queue-Verlauf bleiben erhalten. Bestätige deine E-Mail vor der nächsten Anmeldung.',

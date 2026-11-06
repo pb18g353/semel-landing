@@ -723,8 +723,8 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
             })} />
           </View>}
           {userId && account?.kind !== 'business' && userEmail && !phoneVerified && <View style={styles.card}>
-            <Text style={styles.title}>{t('account.confirmPhoneTitle')}</Text>
-            <Text style={styles.muted}>{t('account.confirmPhoneInfo')}</Text>
+            <Text style={styles.title}>{account?.eligible ? t('account.betaAccessTitle') : t('account.confirmPhoneTitle')}</Text>
+            <Text style={styles.muted}>{account?.eligible ? t('account.betaAccessInfo') : t('account.confirmPhoneInfo')}</Text>
             <Field label={t('account.phoneLabel')} accessibilityLabel={t('account.phoneLabel')} placeholder={t('account.phonePlaceholder')}
               value={phone} onChangeText={(value) => { setPhone(value); setSentPhone(null); setCode(''); }}
               keyboardType="phone-pad" autoComplete="tel" editable={!busy} />
