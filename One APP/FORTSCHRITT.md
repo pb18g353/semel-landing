@@ -1,5 +1,19 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Logo-Konzepte fuer "Semel" - 06.11.2026
+
+- Nutzer hat eine erste Wortmarke geteilt: "Semel" in warmem Orange auf hellem Beige, rundliche fette Schrift (wirkt wie Fredoka/Baloo). Markenfarben festgehalten: **Orange `#D9542A`**, **Beige `#E8E4DD`**.
+- Zwei Icon-Konzepte als echte SVGs gebaut (hell + invers), plus Lockups und Wortmarke. Abgelegt im Repo unter **`one-app/assets/branding/`**:
+  - **Konzept "Der Punkt"** (`semel-icon-dot.svg` / `-inverse.svg`): ein einzelner Kreis = "die Eine / einmal / Auslöser / Schlusspunkt". Sehr schlicht, top bei kleiner Groesse; eher als Favicon / Wortmarken-Punkt gedacht.
+  - **Konzept "60-Sekunden-Ring"** (`semel-icon-ring.svg` / `-inverse.svg`): fast geschlossener Timer-Bogen (Luecke oben) um einen Punkt = Einmaligkeit + 60-Sekunden-Dringlichkeit. Distinktiver; inverse Variante wirkt wie fertiges App-Icon.
+  - Lockups `semel-lockup-dot.svg` / `semel-lockup-ring.svg`, Wortmarke `semel-wordmark.svg`, Uebersicht `semel-logo-preview.html`.
+- **Empfehlung (noch nicht entschieden):** Ring (invers) als App-Icon, Punkt als Favicon/Wortmarken-Punkt - eine Formsprache, zwei Rollen.
+- **Offen / bewusst noch NICHT umgesetzt:**
+  - Keine echten App-Assets ersetzt: `one-app/assets/icon.png`, `adaptive-icon.png`, `splash-icon.png`, `favicon.png` sind unveraendert.
+  - `app.json` Notification-/Hintergrundfarbe (`#FF3B30` / `#ffffff`) noch nicht auf den Marken-Ton `#D9542A` angeglichen.
+  - Wortmarke: finale Rundschrift (Fredoka/Baloo o. ae.) muss eingebettet oder in Pfade konvertiert werden; im Test-Rendering fiel sie auf eine Standard-Fettschrift zurueck.
+- Naechster Schritt bei Fortsetzung: Favorit waehlen -> PNG-Assets in allen Groessen exportieren und einbauen, Farbe in `app.json` angleichen, Wortmarke finalisieren.
+
 ## Checkpoint: App-Name wird "Semel" (vorlaeufig final) - 06.11.2026
 
 - Nutzer moechte vom Arbeitsnamen "One Shot" weg, weil der Name zu generisch ist: Store-Saettigung und Kollisionen (u. a. Foto-App "One-Shot", mehrere Spiele "One Shot", Indie-Game "OneShot"/Future Cat LLC). Recherche grob belastbar, **kein** juristisches Clearing (USPTO/EUIPO + Anwalt vor Launch noetig).

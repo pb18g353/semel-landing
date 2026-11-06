@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1100" viewBox="0 0 1000 1100" role="img" aria-label="Semel lockup – 60 second ring">
+  <rect width="1000" height="1100" fill="#E8E4DD"/>
+  <!-- Icon: 60-Sekunden-Ring um den einen Shot -->
+  <path d="M551.3 289 A150 150 0 1 1 448.7 289"
+        fill="none" stroke="#D9542A" stroke-width="52" stroke-linecap="round"/>
+  <circle cx="500" cy="430" r="48" fill="#D9542A"/>
+  <!-- Wortmarke -->
+  <text x="500" y="820" dominant-baseline="central" text-anchor="middle"
+        font-family="'Fredoka','Baloo 2','Quicksand','Nunito','Poppins',sans-serif"
+        font-weight="600" font-size="220" fill="#D9542A">Semel</text>
+</svg>

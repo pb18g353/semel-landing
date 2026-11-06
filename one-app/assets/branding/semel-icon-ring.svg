@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Semel app icon – 60 second ring">
+  <!-- Konzept: 60-Sekunden-Ring. Fast geschlossener Timer-Bogen (Lücke oben) umschließt
+       den einen Shot (Punkt in der Mitte). Einmaligkeit + 60-Sekunden-Dringlichkeit. -->
+  <rect width="1024" height="1024" fill="#E8E4DD"/>
+  <path d="M614.6 230.1 A300 300 0 1 1 409.4 230.1"
+        fill="none" stroke="#D9542A" stroke-width="104" stroke-linecap="round"/>
+  <circle cx="512" cy="512" r="96" fill="#D9542A"/>
+</svg>

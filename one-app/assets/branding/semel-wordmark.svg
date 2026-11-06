@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="480" viewBox="0 0 1200 480" role="img" aria-label="Semel wordmark">
+  <!-- Wortmarke. Schrift-Stack rundlich-fett (nähert deinen Entwurf an: Fredoka/Baloo).
+       Falls die finale Schrift feststeht, hier austauschen bzw. in Pfade konvertieren. -->
+  <rect width="1200" height="480" fill="#E8E4DD"/>
+  <text x="600" y="240" dominant-baseline="central" text-anchor="middle"
+        font-family="'Fredoka','Baloo 2','Quicksand','Nunito','Poppins',sans-serif"
+        font-weight="600" font-size="260" fill="#D9542A">Semel<tspan font-weight="700">.</tspan></text>
+</svg>

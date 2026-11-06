@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1100" viewBox="0 0 1000 1100" role="img" aria-label="Semel lockup – dot">
+  <rect width="1000" height="1100" fill="#E8E4DD"/>
+  <!-- Icon: der Punkt -->
+  <circle cx="500" cy="430" r="150" fill="#D9542A"/>
+  <!-- Wortmarke -->
+  <text x="500" y="820" dominant-baseline="central" text-anchor="middle"
+        font-family="'Fredoka','Baloo 2','Quicksand','Nunito','Poppins',sans-serif"
+        font-weight="600" font-size="220" fill="#D9542A">Semel</text>
+</svg>
