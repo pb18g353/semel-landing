@@ -2,7 +2,7 @@
 // Interpolation nutzt {{name}}-Platzhalter.
 const de = {
   app: {
-    brand: 'ONE SHOT · WORLDWIDE',
+    brand: 'SEMEL · WORLDWIDE',
     loading: 'Konto wird geladen',
     working: 'Arbeitet',
     retryStartup: 'Neu starten',

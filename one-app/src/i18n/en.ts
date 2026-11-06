@@ -2,7 +2,7 @@
 // Keep keys in sync with de.ts. Interpolation uses {{name}} placeholders.
 const en = {
   app: {
-    brand: 'ONE SHOT · WORLDWIDE',
+    brand: 'SEMEL · WORLDWIDE',
     loading: 'Loading account',
     working: 'Working',
     retryStartup: 'Retry startup',

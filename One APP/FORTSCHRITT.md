@@ -1,5 +1,30 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: App-Name wird "Semel" (vorlaeufig final) - 06.11.2026
+
+- Nutzer moechte vom Arbeitsnamen "One Shot" weg, weil der Name zu generisch ist: Store-Saettigung und Kollisionen (u. a. Foto-App "One-Shot", mehrere Spiele "One Shot", Indie-Game "OneShot"/Future Cat LLC). Recherche grob belastbar, **kein** juristisches Clearing (USPTO/EUIPO + Anwalt vor Launch noetig).
+- **Entscheidung: `Semel`** (lat. "ein einziges Mal") als App-Name; Marke **`SEMEL · WORLDWIDE`**. Nutzer hat signalisiert "das wird es wohl sein", also vorlaeufig final. Store-/Marken-Lage fuer "Semel" ist weitgehend frei (kein prominentes App-/Markenvorbild ausser Nachname Terry Semel).
+- Bereits im Code gesetzt (sonst **nichts** weiter geaendert, auf Nutzerwunsch):
+  - `one-app/app.json`: `expo.name` von "one-app" -> "ONE SHOT" -> final **"Semel"** (Platzhalter "one-app" war der eigentliche Namens-Bug). `slug` bleibt `one-app` und Bundle/Package `com.enaff.oneapp` **unveraendert**, damit EAS-Projektbindung/Builds nicht brechen.
+  - `one-app/src/i18n/de.ts` + `en.ts` (jeweils Zeile 5): `brand` -> **"SEMEL · WORLDWIDE"**.
+- **Bewusst NICHT geaendert** (auf Nutzerwunsch, offen fuer spaeter):
+  - Spielprinzip-Claims wie "One person. One shot." / "One shot" bleiben (passen als Claim zu Semel = "einmal").
+  - Backend-/Push-Texte referenzieren noch die alte Marke, z. B. Push "ONE: Dein Shot laeuft!" und "ONE SHOT has not launched yet" in den SQL-Migrationen. Separater Rename-Sweep bei Bedarf.
+- **Domains (per Registry-WHOIS/RDAP am 06.11.2026 verifiziert):**
+  - Gewaehlt/zu registrieren: **getsemel.com**, **getsemel.app**, **getsemel.ai** -> alle **frei**. Defensiv ebenfalls frei: `semel.io`, `semel.co`.
+  - Vergeben (nicht verfuegbar): `semel.com`, `semel.app`, `semel.ai` (letztere neu seit 13.07.2026 via Cloudflare). Kein Domain-Kaufbudget.
+  - Erkenntnis: Kurze/echte Woerter sind auf `.com`/`.app`/`.ai` praktisch flaechendeckend vergeben; freie exakte `.com` erzwingt eigenwillige/laengere Namen. Daher Name + Variantendomain (`getsemel.*`) entkoppelt.
+  - Empfehlung offen: Name "Semel" in **App Store Connect** als App-Record anlegen (reserviert den Store-Namen fuer das Konto).
+- **Store-Metadaten-Vorschlag (noch nicht umgesetzt):** Titel DE "Semel - Dein einziger Shot" / EN "Semel - One Lifetime Photo"; Untertitel DE "Ein Foto fuers Leben. 60 Sekunden. Weltweit." / EN "One photo for life. 60 seconds. Worldwide."
+
+## Checkpoint: Zweiter telefonfreier Dev-Testzugang - 06.11.2026
+
+- Zweites Konto `testzugangfabian.0sql7@simplelogin.com` (Auth-UUID `e36feffc-5b04-4b98-858c-00b13590f2e2`) soll die App nur ansehen/nutzen koennen, **ohne SMS** und **ohne Entscheidungskraft**. Loesung: telefonfreie Beta-Teilnahme ueber `beta_phone_exempt()`, d. h. Eintrag in `public.one_shot_beta_testers` (NICHT in `one_shot_moderators` - also keine Moderationsrechte).
+- Serverseitig ausgefuehrt (per Service-Role gegen das Dev-Projekt): Konto telefonfrei freigeschaltet mit `expires_at = beta_enabled_until` (31.12.2026 22:59:59 UTC). Danach aktuell **2 Beta-Tester** (Owner-Konto + dieses Testkonto). Konto muss sich einmal neu anmelden, damit `eligible` greift.
+- Neues Hilfsskript `one-app/scripts/add-moderator.mjs` war ein Irrweg (Moderator) und wurde wieder entfernt. Statt dessen: **`one-app/scripts/beta-access.mjs`** mit npm-Scripts `beta:access:add|remove|list` (gleiche Guardrails wie die `beta:*`-Skripte: nur Dev-Projekt, lokaler `SUPABASE_SERVICE_ROLE_KEY`). Fuegt einzelne telefonfreie Tester per E-Mail/UUID hinzu/entfernt sie.
+- **Vor der geplanten Zehn-Personen-Beta** diesen Eintrag (wie den Owner-Eintrag) wieder entfernen (`npm run beta:access:remove -- testzugangfabian.0sql7@simplelogin.com`), sonst scheitert der `beta:open`-Preflight (erwartet leere Allowlist).
+- Hinweis: Der `SUPABASE_SERVICE_ROLE_KEY` (neues `sb_secret_...`-Format) liegt lokal in der gitignorierten `one-app/.env.beta.local`; bei Bedarf im Dashboard rotierbar.
+
 ## Entscheid: Stripe Connect ist Launch-Pflicht - 06.11.2026
 
 - Echte Market-Zahlungen und Auszahlungen ueber Stripe Connect muessen ab dem ersten oeffentlichen Tag funktionieren. Ohne rechtliche, Provider-, Store- und technische Abnahme kein Launch; der Start bleibt bis dahin pausiert und das Echtgeld-Gate geschlossen.
