@@ -344,6 +344,17 @@ export function reportOneShotPhoto(photoId: string, reason: OneShotReportReason,
 }
 export const blockOneShotAuthor = (photoId: string) => rpc<void>('block_one_shot_author', { p_photo_id: photoId });
 export const getOneShotBlocks = () => rpc<OneShotBlock[]>('one_shot_my_blocks');
+export const getOneShotHandle = () => rpc<string | null>('one_shot_my_handle');
+export async function setOneShotHandle(handle: string): Promise<string> {
+  try {
+    return await rpc<string>('set_one_shot_handle', { p_handle: handle.trim().replace(/^@/, '') });
+  } catch (error) {
+    if ((error as { code?: string }).code === '23505') throw new Error(i18n.t('errors.handleTaken'));
+    if ((error as { code?: string }).code === '22023') throw new Error(i18n.t('errors.handleInvalid'));
+    throw error;
+  }
+}
+export const searchOneShotHandles = (query: string) => rpc<string[]>('search_one_shot_handles', { p_query: query });
 export const unblockOneShotUser = (blockId: string) => rpc<void>('unblock_one_shot_user', { p_block_id: blockId });
 export const appealOneShotPhoto = (photoId: string, statement: string) =>
   rpc<OneShotAppealResult>('appeal_one_shot_photo', { p_photo_id: photoId, p_statement: statement.trim() });

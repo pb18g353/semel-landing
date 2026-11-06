@@ -1,6 +1,6 @@
 # ONE SHOT
 
-Technische Produktdokumentation, Stand 21. Oktober 2026. Der aktuelle Client ist eine globale One-Shot-App; ältere regionale Queue-, Karten- und Sponsor-Implementierungen bleiben für die Projekthistorie im Repository. Die geschlossene Dev-Beta ist vorbereitet, aber noch nicht geöffnet. Echte Zahlungen sind gesperrt.
+Technische Produktdokumentation, Stand 6. November 2026. Der aktuelle Client ist eine globale One-Shot-App; ältere regionale Queue-, Karten- und Sponsor-Implementierungen bleiben für die Projekthistorie im Repository. Der öffentliche Launch hat keinen festen Termin und bleibt serverseitig gesperrt. Eine einzelne befristete Dev-Beta-Freigabe ist aktiv. Echte Zahlungen sind gesperrt.
 
 ## 1. Executive Summary & Value Proposition (Der Pitch)
 
@@ -25,6 +25,7 @@ Technische Produktdokumentation, Stand 21. Oktober 2026. Der aktuelle Client ist
 - **Funktionsname & Zweck:** E-Mail-/Passwort-Identität mit kontrolliertem Zugang zur aktiven Teilnahme; Gäste können öffentliche Inhalte ansehen.
 - **User Flow:** Galerie oder Top 100 öffnen, im Profil registrieren oder anmelden, regulär die Telefonnummer einmalig per SMS am selben Konto bestätigen, danach die freigeschalteten Bereiche nutzen. Bereits angemeldete Phone-only-Konten können ihre bestehende UID um E-Mail und Passwort ergänzen.
 - **Technische Umsetzung:** Supabase Auth in [oneShot.ts](src/lib/oneShot.ts), Session-Wiederherstellung in [App.tsx](App.tsx), öffentliche und private Tabs in [OneShotScreen.tsx](src/screens/OneShotScreen.tsx). Die telefonfreie Beta-Ausnahme wird serverseitig in [20261020020000_one_shot_phone_free_beta.sql](supabase/migrations/20261020020000_one_shot_phone_free_beta.sql) geprüft. E-Mail-Auto-Confirm in der Dev-Beta beweist keinen Postfachbesitz.
+- **Freiwilliger @Benutzername:** Bestätigte Konten können im Profil einen eindeutigen Namen setzen und nach anderen Namen suchen. Nur explizit gesetzte Namen erscheinen; gesperrte und gegenseitig blockierte Konten bleiben aus den Treffern heraus. E-Mail und Telefonnummer bleiben privat. Die getrennte [Handle-Migration](supabase/migrations/20261106010000_one_shot_handles.sql) ist in der Dev-Cloud ausgerollt und in der Android-Preview-APK vom 06.11.2026 enthalten. `#` ist nicht Teil der Personensuche.
 
 ### 3.2 Globale Warteschlange und einmaliger Shot
 
@@ -108,7 +109,7 @@ npm run test:all
 
 ## 6. Ausblick & Roadmap
 
-1. **Geschlossene Beta abnehmen:** Die zehn Dev-Konten sind angelegt; E-Mail-/Passwort-Login, Queue, Push, Kamera, Upload und simulierter Platztausch müssen mit der neuen Preview-Version auf echten Geräten geprüft werden. Das Testfenster bleibt bis zur ausdrücklichen Freigabe geschlossen.
+1. **Geschlossene Beta abnehmen:** Die zehn Dev-Konten sind angelegt; E-Mail-/Passwort-Login, Queue, Push, Kamera, Upload und simulierter Platztausch müssen mit der neuen Preview-Version auf echten Geräten geprüft werden. Die bisherige Freigabe gilt nur für das befristete Entwicklerkonto, nicht für die zehn Tester.
 2. **Vertrauen und Betrieb absichern:** E-Mail-Besitz vor dem öffentlichen Start tatsächlich bestätigen; SMS-Zustellung und Kontowiederherstellung prüfen; Altersmodell, Moderationsverfahren, Datenschutz, Aufbewahrung, Monitoring und Backup/Restore festlegen.
 3. **Produktannahmen messen:** Abschlussraten vom Beitritt bis zum Foto, Wartezeit, Wiederkehr in Galerie und Top 100 sowie Interesse am Positionshandel messen. Das validiert die Value Proposition; Markterfolg ist noch nicht belegt.
 4. **Marktplatz und Monetarisierung entscheiden:** Preise, Gebühren, Business-Regeln und regulatorische Anforderungen klären. Echte Zahlungen benötigen eine gesondert geprüfte Provider-Integration und Datenbankmigration, nicht bloss eine Konfigurationsänderung.

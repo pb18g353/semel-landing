@@ -21,8 +21,26 @@ describe('global database/mobile contracts', () => {
     + readFileSync('supabase/migrations/20261013010000_one_shot_brand_retired_media_delete.sql', 'utf8')
     + readFileSync('supabase/migrations/20261020000000_one_shot_closed_beta.sql', 'utf8')
     + readFileSync('supabase/migrations/20261020010000_one_shot_business_phone_verification.sql', 'utf8')
-    + readFileSync('supabase/migrations/20261020020000_one_shot_phone_free_beta.sql', 'utf8');
+    + readFileSync('supabase/migrations/20261020020000_one_shot_phone_free_beta.sql', 'utf8')
+    + readFileSync('supabase/migrations/20261106000000_pause_public_launch.sql', 'utf8')
+    + readFileSync('supabase/migrations/20261106010000_one_shot_handles.sql', 'utf8');
   const service = readFileSync('src/lib/oneShot.ts', 'utf8');
+
+  it('keeps public handles separate from private login and filters user discovery', () => {
+    const handles = readFileSync('supabase/migrations/20261106010000_one_shot_handles.sql', 'utf8');
+    expect(handles).toContain('handle text not null unique');
+    expect(handles).toContain('alter table public.one_shot_handles enable row level security');
+    expect(handles).toContain('revoke all on public.one_shot_handles from public, anon, authenticated');
+    expect(handles).toContain('u.email_confirmed_at is not null or u.phone_confirmed_at is not null');
+    expect(handles).toContain('one_shot_private.is_suspended(actor_id)');
+    expect(handles).toContain('one_shot_private.is_suspended(h.user_id)');
+    expect(handles).toContain('starts_with(h.handle, prefix)');
+    expect(handles).toContain('b.blocker_id = viewer_id and b.blocked_id = h.user_id');
+    expect(handles).toContain('b.blocker_id = h.user_id and b.blocked_id = viewer_id');
+    expect(handles).toContain('order by h.handle limit 10');
+    expect(handles).toContain('to authenticated;');
+    expect(handles).not.toContain('public.users');
+  });
 
   it('limits phone-free access to expiring, email-confirmed prelaunch beta accounts', () => {
     const beta = readFileSync('supabase/migrations/20261020020000_one_shot_phone_free_beta.sql', 'utf8');
@@ -150,6 +168,13 @@ describe('global database/mobile contracts', () => {
     expect(launch).toContain('set consumed_at = null');
     expect(launch).toContain('not exists (select 1 from public.one_shot_photos photo');
     expect(launch).toContain("'launch_at', launch_time");
+  });
+
+  it('keeps the public launch closed until a reviewed date is chosen', () => {
+    const pause = readFileSync('supabase/migrations/20261106000000_pause_public_launch.sql', 'utf8');
+    expect(pause).toContain("is distinct from timestamptz '2027-01-01 00:01:00 Europe/Zurich'");
+    expect(pause).toContain("set launch_at = timestamptz '9999-12-31 00:00:00+00'");
+    expect(pause).not.toContain('beta_enabled_until =');
   });
 
   it('protects the first ten waiting positions from every trade path', () => {

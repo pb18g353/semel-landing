@@ -79,7 +79,7 @@ vi.mock('expo-camera', () => ({ Camera: { requestCameraPermissionsAsync: vi.fn()
 vi.mock('expo-status-bar', () => ({ StatusBar: 'StatusBar' }));
 vi.mock('expo-video', () => ({ VideoView: 'VideoView', useVideoPlayer: () => ({ loop: false, muted: true, play: () => {}, pause: () => {} }) }));
 vi.mock('lucide-react-native', () => Object.fromEntries([
-  'Aperture', 'Globe2', 'Grid2X2', 'Trophy', 'UserRound', 'ArrowUpDown', 'Eye', 'EyeOff', 'Circle', 'X', 'ArrowRight', 'ArrowUpRight',
+  'Aperture', 'Globe2', 'Grid2X2', 'Trophy', 'UserRound', 'ArrowUpDown', 'Search', 'Eye', 'EyeOff', 'Circle', 'X', 'ArrowRight', 'ArrowUpRight',
   'Camera', 'ChevronDown', 'Clock3', 'Eye', 'Heart', 'ImagePlus', 'LogOut', 'Users', 'Check', 'RefreshCw', 'Trash2', 'Video',
   'Pause', 'Play', 'Volume2', 'VolumeX',
 ].map((name) => [name, name])));
@@ -90,11 +90,11 @@ import de from '../src/i18n/de';
 i18nMocks.setResources(en);
 
 import {
-  acceptOneShot, appealOneShotPhoto, appealOneShotSuspension, blockOneShotAuthor, buyOneShotAdSlot, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotAdBuyingEnabled, getOneShotAdMarket, getOneShotBlocks, getOneShotGallery,
+  acceptOneShot, appealOneShotPhoto, appealOneShotSuspension, blockOneShotAuthor, buyOneShotAdSlot, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotAdBuyingEnabled, getOneShotAdMarket, getOneShotBlocks, getOneShotGallery, getOneShotHandle,
   getOneShotHistory, getOneShotMarket, getOneShotMarketPricing, getOneShotPhotoUrl, getOneShotState, getOneShotLatestPhoto, getTimedOneShotState, getOneShotPhoto,
   joinOneShot, leaveOneShot, listOneShotPosition, OneShotEntry, OneShotPhoto, publishOneShot,
   remainingSeconds, reportOneShotPhoto, restoreOneShotSession, signInOneShotBusiness,
-  registerOneShotPrivate, sendOneShotPhoneConfirmation, upgradeOneShotPhoneAccount, verifyOneShotPhoneConfirmation,
+  registerOneShotPrivate, searchOneShotHandles, sendOneShotPhoneConfirmation, setOneShotHandle, upgradeOneShotPhoneAccount, verifyOneShotPhoneConfirmation,
   validateOneShotBrandVideo,
   signOutOneShot, unblockOneShotUser, uploadAndPublishOneShot,
 } from '../src/lib/oneShot';
@@ -448,6 +448,9 @@ describe('global one-shot mobile service', () => {
       expect(nodes(render()).find((node) => node.props?.accessibilityLabel === 'Shot already given. Total so far: 1')?.props?.disabled).toBe(true);
       nodes(render()).find((node) => node.props?.accessibilityLabel === 'Open profile')?.props?.onPress?.();
       expect(text(render())).toContain('Signed in as viewer@example.com');
+      expect(nodes(render()).some((node) => node.props?.accessibilityLabel === 'Find users by @username')).toBe(true);
+      expect(button('Save username').disabled).toBe(true);
+      expect(button('Search').disabled).toBe(true);
       const screen = readFileSync(new URL('../src/screens/OneShotScreen.tsx', import.meta.url), 'utf8');
       expect(screen).toContain('secureTextEntry={secure && !passwordVisible}');
       expect(screen).toContain("accessibilityLabel={passwordVisible ? hidePasswordLabel : showPasswordLabel}");
@@ -661,6 +664,25 @@ describe('global one-shot mobile service', () => {
       ['appeal_one_shot_suspension', { p_statement: 'This was a mistake' }],
     ]);
     expect(() => reportOneShotPhoto('photo-1', 'nope' as never)).toThrow('Unsupported report reason');
+  });
+
+  it('loads, saves and finds public handles without reading private account fields', async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: null })
+      .mockResolvedValueOnce({ data: 'sample_user', error: null })
+      .mockResolvedValueOnce({ data: ['sample_user2'], error: null });
+    expect(await getOneShotHandle()).toBeNull();
+    expect(await setOneShotHandle('@sample_user')).toBe('sample_user');
+    expect(await searchOneShotHandles('sample')).toEqual(['sample_user2']);
+    expect(mocks.rpc.mock.calls).toEqual([
+      ['one_shot_my_handle'],
+      ['set_one_shot_handle', { p_handle: 'sample_user' }],
+      ['search_one_shot_handles', { p_query: 'sample' }],
+    ]);
+  });
+
+  it('explains username collisions without exposing the database error', async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: '23505', message: 'unique constraint' } });
+    await expect(setOneShotHandle('taken')).rejects.toThrow(en.errors.handleTaken);
   });
 
   it('stops before publication when the automatic scan blocks the upload', async () => {

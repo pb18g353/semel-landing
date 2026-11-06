@@ -6,7 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Camera, CameraView } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
-import { Aperture, Circle, Eye, EyeOff, Globe2, Grid2X2, Trophy, UserRound, ArrowUpDown, X } from 'lucide-react-native';
+import { Aperture, Circle, Eye, EyeOff, Globe2, Grid2X2, Trophy, UserRound, ArrowUpDown, Search, X } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import LiveMoment from '../components/LiveMoment';
 import BrandContentPanel from '../components/BrandContentPanel';
@@ -15,12 +15,12 @@ import { StatusBar } from 'expo-status-bar';
 import { SUPPORTED_LANGUAGES, changeLanguage, type AppLanguage } from '../i18n';
 import {
   appealOneShotPhoto, appealOneShotSuspension, blockOneShotAuthor, buyOneShotAdSlot, buyOneShotPosition, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotAdBuyingEnabled, getOneShotAdMarket, getOneShotBlocks, getOneShotGallery,
-  getOneShotHistory, getOneShotMarket, getOneShotMarketPricing, getOneShotPhotoUrl, getOneShotTestTradeEnabled, getTimedOneShotState, getOneShotLatestPhoto, getOneShotPhoto,
+  getOneShotHandle, getOneShotHistory, getOneShotMarket, getOneShotMarketPricing, getOneShotPhotoUrl, getOneShotTestTradeEnabled, getTimedOneShotState, getOneShotLatestPhoto, getOneShotPhoto,
   getOneShotCurrentBrandBroadcast,
   joinOneShot, leaveOneShot, listOneShotPosition, normalizeOneShotPhone, ONE_SHOT_REPORT_REASONS, oneShotErrorMessage,
   OneShotAdListing, OneShotBlock, OneShotBrandBroadcast, OneShotListing, OneShotMarketPricing, OneShotPhoto, OneShotReportReason, OneShotState, OneShotUploadError, publishOneShot, publishOneShotBrandLivePhoto,
-  remainingSeconds, reportOneShotPhoto, registerOneShotPrivate, sendOneShotPhoneConfirmation,
-  signInOneShotBusiness, signOutOneShot, unblockOneShotUser, upgradeOneShotPhoneAccount,
+  remainingSeconds, reportOneShotPhoto, registerOneShotPrivate, searchOneShotHandles, sendOneShotPhoneConfirmation,
+  setOneShotHandle, signInOneShotBusiness, signOutOneShot, unblockOneShotUser, upgradeOneShotPhoneAccount,
   uploadAndPublishOneShot, verifyOneShotPhoneConfirmation,
 } from '../lib/oneShot';
 import { oneShotColors as colors } from '../theme';
@@ -189,6 +189,10 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
   const [code, setCode] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [handle, setHandle] = useState<string | null>(null);
+  const [handleInput, setHandleInput] = useState('');
+  const [handleQuery, setHandleQuery] = useState('');
+  const [handleResults, setHandleResults] = useState<string[] | null>(null);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const request = useRef(0);
   const inFlight = useRef<number | null>(null);
@@ -200,6 +204,18 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
   const [reportDetails, setReportDetails] = useState('');
   const [appealText, setAppealText] = useState('');
   const [blocks, setBlocks] = useState<OneShotBlock[] | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setHandle(null);
+    setHandleInput('');
+    setHandleQuery('');
+    setHandleResults(null);
+    if (userId) void getOneShotHandle().then((current) => {
+      if (active) { setHandle(current); setHandleInput(current ?? ''); }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [userId]);
 
   useEffect(() => {
     let mounted = true;
@@ -680,6 +696,28 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
           </View>
           {account?.kind === 'business' && !account.suspended &&
             <BrandContentPanel entry={entry ?? null} disabled={busy} onChanged={() => { void refresh(); }} />}
+          {userId && <View style={styles.card}>
+            <Text style={styles.title}>{t('account.handleTitle')}</Text>
+            <Text style={styles.muted}>{handle ? `@${handle}` : t('account.handleUnset')}</Text>
+            <Field label={t('account.handleLabel')} accessibilityLabel={t('account.handleLabel')}
+              placeholder={t('account.handlePlaceholder')} value={handleInput}
+              onChangeText={setHandleInput} editable={!busy} maxLength={25} />
+            <Button title={t('account.handleSave')} disabled={busy || !/^[a-z][a-z0-9_]{2,23}$/.test(handleInput.trim().replace(/^@/, '').toLowerCase()) || handleInput.trim().replace(/^@/, '').toLowerCase() === handle}
+              onPress={() => void act(async () => {
+                const saved = await setOneShotHandle(handleInput);
+                setHandle(saved); setHandleInput(saved); setNotice(t('account.handleSaved'));
+              })} />
+            <Field label={t('account.handleSearchLabel')} accessibilityLabel={t('account.handleSearchLabel')}
+              placeholder={t('account.handleSearchPlaceholder')} value={handleQuery}
+              onChangeText={(value) => { setHandleQuery(value); setHandleResults(null); }} editable={!busy} maxLength={25} />
+            <Button title={t('account.handleSearch')} icon={Search} variant="secondary"
+              disabled={busy || !/^[a-z][a-z0-9_]{1,23}$/.test(handleQuery.trim().replace(/^@/, '').toLowerCase())}
+              onPress={() => void act(async () => {
+                setHandleResults(await searchOneShotHandles(handleQuery.trim().replace(/^@/, '')));
+              })} />
+            {handleResults?.length === 0 && <Text style={styles.muted}>{t('account.handleNoResults')}</Text>}
+            {handleResults?.map((result) => <Text key={result} style={styles.text}>@{result}</Text>)}
+          </View>}
           <View style={styles.card}>
             <Text style={styles.title}>{t('account.languageTitle')}</Text>
             <Text style={styles.muted}>{t('account.languageInfo')}</Text>

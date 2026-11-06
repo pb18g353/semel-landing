@@ -1,8 +1,21 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Freiwilliger @Benutzername und Suche - 06.11.2026
+
+- Ein angemeldetes und bestaetigtes Konto kann einen eindeutigen oeffentlichen `@Benutzernamen` setzen; die Suche im Kontobereich zeigt nur explizit gesetzte Namen und respektiert Sperrungen und beidseitige Blocks. `#` bleibt fuer kuenftige Themen-Tags frei. E-Mail und Telefonnummer werden nicht in der Suche angezeigt.
+- Die Migration `20261106010000_one_shot_handles.sql` ist im bestehenden Supabase-Projekt ausgerollt. Read-only verifiziert: RLS aktiv, neue RPCs nur fuer `authenticated`, oeffentlicher Launch weiterhin pausiert und Echtgeld-Gate geschlossen. Anmeldung, SMS-Pflicht fuer die Teilnahme und Beta-Ausnahme bleiben unveraendert.
+- Eigenstaendige Android-Preview-APK mit dem neuen Client: [EAS-Build `6d483c02`](https://expo.dev/accounts/enaff/projects/one-app/builds/6d483c02-4388-44df-b419-65b2b4ab2e33), lokal gitignoriert unter `one-app/dist/ONE-SHOT-2026-11-06-preview.apk` (120923614 Bytes, SHA-256 `FF87B79E6574663E1BCE1EEF48000F21DA7F2A3F5C4668DAF53C02217D038723`). Native Geraeteabnahme noch offen.
+- `npm run test:all`: 107 App-Tests, 16 DB-Vertraege, 1 Skip und Typecheck gruen. Transaktionaler Cloud-Smoke-Test (setzen, eigenen Namen lesen, eigene Suche ausblenden, aus zweitem Konto finden) erfolgreich und vollstaendig zurueckgerollt. Cloud-pgTAP-Suite laeuft absichtlich nur bei leerer Queue/History/Foto-Bucket; die bestehende Dev-Cloud ist nicht leer. Fuer diesen Test wurden keine Daten entfernt.
+
+## Entscheid: Oeffentlicher Launch ohne festes Datum - 06.11.2026
+
+- Nutzer hat den Start am 01.01.2027 verworfen: kein neuer Termin, keine oeffentliche Freigabe vor Abnahme von Echtgeld-Zahlungen, Geraeteflows, Recht und Betrieb.
+- Migration `20261106000000_pause_public_launch.sql` im bestehenden Supabase-Projekt angewendet und read-only verifiziert: `launch_at` ist intern auf `9999-12-31 00:00:00+00` gesetzt. Dies ist ausschliesslich ein technischer Sperrwert, **kein geplanter Starttermin**. Eine spaetere oeffentliche Freigabe braucht eine eigene gepruefte Migration; das Echtgeld-Gate bleibt geschlossen.
+- Die einzelne telefonfreie Dev-Beta-Freigabe bis 31.12.2026 bleibt unabhaengig vom oeffentlichen Launch aktiv. Businessplan, Konzept und aktives Pitch-Deck nennen keinen festen Starttermin mehr; archivierte Staende bleiben unveraendert.
+
 ## Checkpoint: Befristeter Entwicklerzugang ohne SMS - 06.11.2026
 
-- Das bestehende Owner-Moderationskonto `supabasemoderator.xc6uc@simplelogin.com` ist im Dev-Projekt als einziger Beta-Tester bis **31.12.2026, 23:59:59 MEZ** (22:59:59 UTC) freigegeben. Serverseitig sind Moderation und telefonfreie Teilnahme bestaetigt; die Einmal-Shot-Regel bleibt bestehen. Echtgeld und simulierte Trades bleiben deaktiviert. Das Fenster endet vor dem Launch am 01.01.2027, 00:01 MEZ.
+- Das bestehende Owner-Moderationskonto `supabasemoderator.xc6uc@simplelogin.com` ist im Dev-Projekt als einziger Beta-Tester bis **31.12.2026, 23:59:59 MEZ** (22:59:59 UTC) freigegeben. Serverseitig sind Moderation und telefonfreie Teilnahme bestaetigt; die Einmal-Shot-Regel bleibt bestehen. Echtgeld und simulierte Trades bleiben deaktiviert. Das Testfenster ist kein Launchtermin.
 - Die App zeigt bei serverseitig berechtigten E-Mail-Konten ohne Telefonnummer nun den telefonfreien Dev-Beta-Status an. SMS-Verifikation bleibt optional fuer die regulaere Teilnahme nach der Beta. Die Aenderung ist noch nicht in einem neuen App-Build enthalten.
 - Die Beta schliesst mit Ablauf automatisch fuer die Teilnahme. **Vor der geplanten Zehn-Personen-Beta** das bestehende Fenster (`beta_enabled_until`) zuerst kontrolliert schliessen und den einen Eintrag in `one_shot_beta_testers` fuer dieses Moderator-Konto entfernen; sonst schlaegt der bestehende `beta:open`-Preflight fehl. Andere Konten und Testdaten nicht loeschen.
 - `npm run test:all`: 105 App-Tests und 14 DB-Vertragstests bestanden (1 Skip); Typecheck erfolgreich. Dev-Cloud-Freigabe danach read-only verifiziert.
