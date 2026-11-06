@@ -1,5 +1,10 @@
 # ONE App - Projektfortschritt
 
+## Entscheid: Stripe Connect ist Launch-Pflicht - 06.11.2026
+
+- Echte Market-Zahlungen und Auszahlungen ueber Stripe Connect muessen ab dem ersten oeffentlichen Tag funktionieren. Ohne rechtliche, Provider-, Store- und technische Abnahme kein Launch; der Start bleibt bis dahin pausiert und das Echtgeld-Gate geschlossen.
+- Der aktuelle Market simuliert nur Trades. KYC/Onboarding, Gebuehrenverteilung, Zahlungsautorisierung, Webhooks, Refunds, Disputes und Reconciliation sind offen. Umsatzszenarien im Businessplan sind brutto vor Providerkosten; ein belastbarer Break-even ist erst nach der Netto-Kalkulation moeglich.
+
 ## Checkpoint: Web-Vorschau aktualisiert - 06.11.2026
 
 - Den aktuellen Client mit `npm run web:export` gebaut und per `eas deploy --export-dir dist-web --prod --non-interactive` auf der bestehenden URL https://one-shot-worldwide.expo.app veroeffentlicht. EAS-Projekt: `@enaff/one-app` (`13327fa2-37a2-4806-ad4f-3a2fdb32855a`).

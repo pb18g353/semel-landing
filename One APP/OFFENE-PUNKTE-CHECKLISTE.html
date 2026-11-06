@@ -62,7 +62,7 @@
     <div class="task-list">
       <div class="task"><span class="box"></span><div><b>G01</b>Geltende Startländer, Zielgruppe, Altersmodell und Plattformumfang ausdrücklich entscheiden.<small>Juristisch und technisch abgleichen; keine ungeprüfte 18+- oder Länderannahme als Freigabe behandeln.</small></div></div>
       <div class="task"><span class="box"></span><div><b>G02</b>Neue APK und geschlossene Beta auf echten Geräten abnehmen.<small>Erst danach externe Tester einladen; kein automatischer Übergang von der Owner-Beta zur Zehn-Personen-Beta.</small></div></div>
-      <div class="task"><span class="box"></span><div><b>G03</b>Echte Zahlungen Ende-zu-Ende implementieren und rechtlich abnehmen.<small>Ausdrücklicher Nutzerentscheid: Echtgeld ab dem ersten öffentlichen Tag; keine simulierte Zahlung als Launch-Ersatz.</small></div></div>
+      <div class="task"><span class="box"></span><div><b>G03</b>Stripe Connect und echte Zahlungen Ende-zu-Ende implementieren und rechtlich abnehmen.<small>Verbindliches Launch-Gate: Echtgeld ab dem ersten öffentlichen Tag; keine simulierte Zahlung als Ersatz.</small></div></div>
       <div class="task"><span class="box"></span><div><b>G04</b>Datenschutz, Moderation, SMS, Betrieb, Restore und Release-Umgebung freigeben.<small>Die jeweiligen Prüfschritte stehen auf den Folgeseiten; keine öffentliche Queue vorher öffnen.</small></div></div>
       <div class="task"><span class="box"></span><div><b>G05</b>Erst nach allen Gates eine separate, geprüfte Launch-Migration planen.<small>Der interne Datenbank-Fernwert ist nur eine Sperre, kein Termin. Test-/Beta-Ausnahmen separat kontrollieren.</small></div></div>
     </div>
@@ -133,12 +133,12 @@
     <span class="tag gate">Pflicht vor öffentlichem Start</span><h2>Echtgeld im Market</h2>
     <p class="lead">Der bestehende Market ist simuliert. Beschlossen: echte Zahlungen ab dem ersten öffentlichen Tag; aktuell kann die Datenbank sie nicht freischalten.</p>
     <div class="task-list">
-      <div class="task"><span class="box"></span><div><b>M01</b>Rechtsform und Anbieterfähigkeit klären; Stripe Connect oder Alternative mit rechtlicher Beratung auswählen.</div></div>
+      <div class="task"><span class="box"></span><div><b>M01</b>Rechtsform, Startländer und Stripe-Connect-Freigabe mit qualifizierter Rechtsberatung klären.<small>Stripe Connect ist festes Launch-Gate; bei fehlender Anbieter- oder Store-Freigabe den Start verschieben.</small></div></div>
       <div class="task"><span class="box"></span><div><b>M02</b>Startländer, Währung, Preisregeln für Privat- und Brand-Käufe sowie Steuer-/Rechnungspflichten entscheiden.<small>Aktuell im Test: CHF 10 Mindestpreis und 10 % Gebühr; Beispiele in USD sind keine beschlossenen Live-Preise.</small></div></div>
       <div class="task"><span class="box"></span><div><b>M03</b>Apple-/Google-Store-Regeln und die rechtliche Einordnung des Positionshandels vor Provider-Integration prüfen.</div></div>
       <div class="task"><span class="box"></span><div><b>M04</b>Verkäufer-Onboarding, KYC, Auszahlung, Plattformgebühr, Rückerstattung, Disputes und Sperren vertraglich festlegen.</div></div>
       <div class="task"><span class="box"></span><div><b>M05</b>Zahlungsfluss so entwerfen, dass Positionstausch erst bei verifizierter Zahlungsautorisierung erfolgt.<small>Keine Kartendaten in der App/DB speichern; Webhooks signieren, Idempotenz und konkurrierende Käufe berücksichtigen.</small></div></div>
-      <div class="task"><span class="box"></span><div><b>M06</b>Eigene geprüfte Payment-Migration und Provider-Integration implementieren; Auszahlung/Refund/Chargeback und Reconciliation testen.</div></div>
+      <div class="task"><span class="box"></span><div><b>M06</b>Geprüfte Payment-Migration und Stripe-Connect-Integration implementieren; KYC, Auszahlung, Refund/Chargeback und Reconciliation testen.</div></div>
       <div class="task"><span class="box"></span><div><b>M07</b>Fehlerfälle durchspielen: Abbruch, Timeout, Preis-/Positionsänderung, doppelter Webhook, Settlement-Fehler, Storno und Rückabwicklung.<small>Top 10, Lifetime-Verkaufslimit, Business-Regeln und die 10-%-Gebühr müssen konsistent bleiben.</small></div></div>
       <div class="task"><span class="box"></span><div><b>M08</b>Erst nach fachlicher, juristischer und technischer Abnahme das Echtgeld-Gate kontrolliert öffnen.<small>Bis dahin kein öffentlicher Start; Testhandel ist kein Ersatz für echten Zahlungsverkehr.</small></div></div>
     </div>
@@ -258,7 +258,7 @@
       <div class="task"><span class="box"></span><div><b>L02</b>Rechts-, Datenschutz-, Moderations-, SMS-, Payment-, Store- und Betriebsgates mit Verantwortlichen einzeln abzeichnen.</div></div>
       <div class="task"><span class="box"></span><div><b>L03</b>Launch-Runbook mit Zeitzone, Beobachtung, Alarmen, Kapazität, Support und Rollback fertigstellen.<small>Der technische Fernwert `9999-12-31` ist keine Planung; neue Startzeit erst nach Freigabe festlegen.</small></div></div>
       <div class="task"><span class="box"></span><div><b>L04</b>Testmodus, E2E-Fenster, Beta-Sonderzugänge und simulierten Handel vor öffentlicher Freigabe kontrolliert schließen.</div></div>
-      <div class="task"><span class="box"></span><div><b>L05</b>Echtgeld-Zahlungen mit Live-Provider nach Freigabe prüfen; ohne validen Zahlungsweg keine öffentliche Market-Freigabe.</div></div>
+      <div class="task"><span class="box"></span><div><b>L05</b>Live-Zahlungen und Auszahlungen mit Stripe Connect nach Freigabe prüfen; ohne abgenommenen Zahlungsweg kein öffentlicher Start.</div></div>
       <div class="task"><span class="box"></span><div><b>L06</b>Getrennte, reviewte Launch-Migration auf der richtigen Produktionsumgebung ausrollen und lesend verifizieren.<small>Queue-Start, Zahlungsgate und Beta-/E2E-Ausnahmen nicht unbeabsichtigt koppeln.</small></div></div>
       <div class="task"><span class="box"></span><div><b>L07</b>Kontrollierten Start beobachten: Queue, Turn, Push, Upload, Scan, Zahlungen, Auszahlungen und Supportfälle.</div></div>
       <div class="task"><span class="box"></span><div><b>L08</b>Go/No-Go samt Zeitpunkt, Freigaben, Änderungsliste und Rückfallentscheidung dokumentieren.</div></div>
