@@ -1,5 +1,7 @@
 # Canva-Import
 
+> Stand 06.11.2026: Die aktuelle A4-Fassung liegt eine Ebene hoeher als `ONE-APP-ONE-SHOT-DECK.html` und `ONE-APP-ONE-SHOT-DECK.pdf`. Die beiden vorherigen PDF-Fassungen liegen hier als `ONE-APP-ONE-SHOT-DECK-AKTUALISIERT.pdf` und `ONE-APP-ONE-SHOT-DECK-2026-11-05.pdf`. Die folgenden Abschnitte dokumentieren historische Decks.
+
 ## Dateien
 
 ### ONE SHOT Founder Pitch (21.10.2026, drei Formate)
@@ -24,7 +26,7 @@ Die drei Fassungen beschreiben dieselbe Produktthese. Zehn Dev-Konten sind vorbe
 
 ### One-Shot-Kombi-Deck (Haupt-Deck, 22.09.2026 — ganze App + Pitch)
 
-- `ONE-APP-ONE-SHOT-DECK.pdf`: 10-Slide-Deck (16:9) fuer den direkten Canva-Import; erklaert die **gesamte ONE SHOT App** und dient gleichzeitig als **Pitch**. Enthaelt **beide Use-Cases** (normale Nutzer und Marken/Sponsoren) sowie das **Geschaeftsmodell**. Druckflaeche und Designflaeche sind identisch.
+- `ONE-APP-ONE-SHOT-DECK-2026-11-05.pdf`: vorherige A4-Fassung des 10-Slide-Decks; erklaert die **gesamte ONE SHOT App** und dient gleichzeitig als **Pitch**. Enthaelt **beide Use-Cases** (normale Nutzer und Marken/Sponsoren) sowie das **Geschaeftsmodell**.
 - `ONE-APP-ONE-SHOT-DECK.html`: editierbare Masterdatei fuer lokale Vorschau und erneuten PDF-Export (Edge/Chrome Headless `--print-to-pdf` oder Browser-Druck mit Hintergrundgrafiken).
 - Verwendet die bestehenden App-Screenshots `assets/oneshot-live.png`, `oneshot-gallery.png`, `oneshot-market.png` (hell, aktuelles Design).
 
@@ -94,7 +96,7 @@ Slides: 01 Cover "Ein Moment. Eine Region. Eine Marke." · 02 Die Idee (1 Region
 ## Canva
 
 1. In Canva **Design erstellen** und **Datei importieren** waehlen.
-2. `ONE-APP-ONE-SHOT-DECK.pdf` (Kombi-Deck, ganze App + Pitch) oder `ONE-APP-ONE-SHOT-PITCH.pdf` hochladen.
+2. `../ONE-APP-ONE-SHOT-DECK.pdf` (aktuelles Kombi-Deck) oder ein historisches Pitch-Deck aus diesem Archiv hochladen.
 3. Nach dem Import Schriften und Umbrueche kurz kontrollieren.
 4. Optional echte Partnerlogos und finale Kontaktdaten ergaenzen.
 
