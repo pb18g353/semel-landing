@@ -1,5 +1,11 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Web-Vorschau aktualisiert - 06.11.2026
+
+- Den aktuellen Client mit `npm run web:export` gebaut und per `eas deploy --export-dir dist-web --prod --non-interactive` auf der bestehenden URL https://one-shot-worldwide.expo.app veroeffentlicht. EAS-Projekt: `@enaff/one-app` (`13327fa2-37a2-4806-ad4f-3a2fdb32855a`).
+- Die Seite laedt nachweislich das neue Bundle `index-e0b18ef7ca7fd55ae2b679cddf5cac69.js` mit `@Benutzername` und Suche; die oeffentliche Galerie wurde im Browser geprueft. `dist-web` bleibt gitignoriert.
+- Dies ist nur die aktualisierte Web-Vorschau am bestehenden Dev-Supabase-Projekt: oeffentlicher Launch pausiert, Echtgeld-Gate geschlossen, native Geraeteabnahme weiterhin offen.
+
 ## Checkpoint: Freiwilliger @Benutzername und Suche - 06.11.2026
 
 - Ein angemeldetes und bestaetigtes Konto kann einen eindeutigen oeffentlichen `@Benutzernamen` setzen; die Suche im Kontobereich zeigt nur explizit gesetzte Namen und respektiert Sperrungen und beidseitige Blocks. `#` bleibt fuer kuenftige Themen-Tags frei. E-Mail und Telefonnummer werden nicht in der Suche angezeigt.
