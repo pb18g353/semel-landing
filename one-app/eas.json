@@ -28,6 +28,12 @@
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV2dHFzd2Nqa3BsZW9pYW5penRkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU4MTk0NDgsImV4cCI6MjA5MTM5NTQ0OH0.TAizDW1ilvuu5XxCpjThr7lPITNHiTDzGfPreemoR30"
       }
     },
+    "preview-simulator": {
+      "extends": "preview",
+      "ios": {
+        "simulator": true
+      }
+    },
     "production": {
       "channel": "production",
       "env": {
