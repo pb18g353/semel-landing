@@ -1,5 +1,13 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Name und gemeinsame Webpraesenz - 11.11.2026
+
+- `Semel` bleibt der Favorit; noch keine endgueltige Markenentscheidung oder Umbenennung. 20 Alternativen im gleichen Stil wurden diskutiert: Lumra, Senvi, Velra, Sivra, Senva, Selen, Vesio, Amela, Avema, Sovio, Avemo, Avilo, Emelo, Imelo, Mivelo, Omela, Onelo, Onivo, Unela, Unelo. Fuer alle lieferten `getNAME.com`, `.app` und `.ai` am 11.11.2026 bei RDAP keinen Registrierungseintrag; das ist weder eine Reservierung noch ein Marken-/Store-Clearing. Vor Kauf/Entscheid Registrar, Swissreg, EUIPO/WIPO und App Stores pruefen.
+- Zielbild: Landingpage und nutzbare Web-App sind **eine gemeinsame Website** auf einer Domain (z. B. `getsemel.com`), mit erklaerendem oeffentlichem Einstieg, Galerie sowie Anmeldung und Teilnahme im selben Erlebnis. Keine separate Marketing-Website oder zweite Subdomain als Pflicht.
+- Die bestehende Expo-Web-App ist die Grundlage; `web:export`/EAS Hosting liefert bereits eine Dev-Vorschau unter `one-shot-worldwide.expo.app`. Domain-Registrierung/DNS kann bei Infomaniak liegen; ein zusaetzliches Infomaniak-Webhosting oder ein Hetzner-VPS ist dafuer nicht erforderlich. Custom-Domain-Unterstuetzung und DNS-/TLS-Einrichtung fuer das bestehende EAS-Projekt vor Domain-Anbindung konkret pruefen. Noch keine Domain gekauft oder umgestellt.
+- Aktuell oeffnet die Webversion direkt die App; Header und Start-Loader zeigen noch `one shot`. Fuer die gemeinsame Website fehlen ein erklaerender Einstieg, Semel-Branding und suchmaschinenlesbare Metadaten/Inhalte. Vor der Aussage, Web sei eine vollwertige Mobile-Alternative, Anmeldung/Sitzung nach Neustart, Kamera/Upload, Queue, Responsiveness und Barrierefreiheit im Browser testen.
+- Oeffentlicher Launch und Echtgeld-Gate bleiben geschlossen. Naechstes Mal: Namen/Domain final klaeren, EAS-Custom-Domain-Verfahren verifizieren und dann gemeinsamen Web-Einstieg samt SEO/Legal und Browser-Abnahme planen; keine produktive Freischaltung ohne bestehende Launch-Gates.
+
 ## Checkpoint: Logo-Konzepte fuer "Semel" - 06.11.2026
 
 - Nutzer hat eine erste Wortmarke geteilt: "Semel" in warmem Orange auf hellem Beige, rundliche fette Schrift (wirkt wie Fredoka/Baloo). Markenfarben festgehalten: **Orange `#D9542A`**, **Beige `#E8E4DD`**.
