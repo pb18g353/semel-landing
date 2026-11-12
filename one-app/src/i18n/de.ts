@@ -66,6 +66,7 @@ const de = {
     countdownUnits: 'Tage : Stunden : Minuten : Sekunden',
     secondsRemaining_one: 'Noch {{count}} Sekunde',
     secondsRemaining_other: 'Noch {{count}} Sekunden',
+    secondsUnit: 'Sek.',
     launchCountdownAccessibility: 'Zeit bis zum Start in Tagen, Stunden, Minuten und Sekunden',
     autoStart: 'Dein Tur startet automatisch. Verpasst du ihn, endet dieser Tur; du kannst dich hinten neu einreihen.',
     emptyQueue: 'Eine leere Warteschlange kann deinen Shot sofort starten.',
@@ -217,6 +218,9 @@ const de = {
     businessSignIn: 'Anmelden (Freigabe wird vom Server geprüft)',
     languageTitle: 'Sprache',
     languageInfo: 'Wähle die App-Sprache. Deine Auswahl wird auf diesem Gerät gespeichert.',
+    themeTitle: 'Darstellung',
+    themeInfo: 'Hell, dunkel oder wie dein Gerät eingestellt ist. Wird auf diesem Gerät gespeichert.',
+    theme: { system: 'System', light: 'Hell', dark: 'Dunkel' },
   },
   detail: {
     close: 'Foto schließen',

@@ -66,6 +66,7 @@ const en = {
     countdownUnits: 'Days : Hours : Minutes : Seconds',
     secondsRemaining_one: '{{count}} second remaining',
     secondsRemaining_other: '{{count}} seconds remaining',
+    secondsUnit: 'sec',
     launchCountdownAccessibility: 'Time until launch in days, hours, minutes and seconds',
     autoStart: 'Your turn starts automatically. Missing it ends this turn; you can rejoin at the back.',
     emptyQueue: 'An empty queue can start your shot immediately.',
@@ -217,6 +218,9 @@ const en = {
     businessSignIn: 'Sign in (approval checked by server)',
     languageTitle: 'Language',
     languageInfo: 'Choose the app language. Your choice is saved on this device.',
+    themeTitle: 'Appearance',
+    themeInfo: 'Light, dark or follow your device setting. Saved on this device.',
+    theme: { system: 'System', light: 'Light', dark: 'Dark' },
   },
   detail: {
     close: 'Close photo',

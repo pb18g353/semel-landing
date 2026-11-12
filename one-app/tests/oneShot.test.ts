@@ -78,6 +78,14 @@ vi.mock('expo-image-picker', () => ({}));
 vi.mock('expo-camera', () => ({ Camera: { requestCameraPermissionsAsync: vi.fn() }, CameraView: 'CameraView' }));
 vi.mock('expo-status-bar', () => ({ StatusBar: 'StatusBar' }));
 vi.mock('expo-video', () => ({ VideoView: 'VideoView', useVideoPlayer: () => ({ loop: false, muted: true, play: () => {}, pause: () => {} }) }));
+vi.mock('react-native-svg', () => ({ default: 'Svg', Circle: 'Circle' }));
+vi.mock('../src/ThemeContext', async () => {
+  const { lightColors } = await import('../src/theme');
+  return {
+    THEME_PREFERENCES: ['system', 'light', 'dark'],
+    useTheme: () => ({ scheme: 'light', colors: lightColors, preference: 'system', setPreference: () => {} }),
+  };
+});
 vi.mock('lucide-react-native', () => Object.fromEntries([
   'Aperture', 'Globe2', 'Grid2X2', 'Trophy', 'UserRound', 'ArrowUpDown', 'Search', 'Eye', 'EyeOff', 'Circle', 'X', 'ArrowRight', 'ArrowUpRight',
   'Camera', 'ChevronDown', 'Clock3', 'Eye', 'Heart', 'ImagePlus', 'LogOut', 'Users', 'Check', 'RefreshCw', 'Trash2', 'Video',
@@ -762,5 +770,15 @@ describe('global one-shot mobile service', () => {
     expect(enBundle).toContain('companies may buy and publish, but can never list or sell');
     const screen = readFileSync(new URL('../src/screens/OneShotScreen.tsx', import.meta.url), 'utf8');
     expect(screen).not.toMatch(/purchasePackage|purchaseProduct|swap_queue|buy_one_shot/);
+  });
+});
+
+describe('theme preference', () => {
+  it('follows the device only when the user chose system', async () => {
+    const { resolveScheme } = await vi.importActual<typeof import('../src/ThemeContext')>('../src/ThemeContext');
+    expect(resolveScheme('system', 'dark')).toBe('dark');
+    expect(resolveScheme('system', null)).toBe('light');
+    expect(resolveScheme('light', 'dark')).toBe('light');
+    expect(resolveScheme('dark', 'light')).toBe('dark');
   });
 });

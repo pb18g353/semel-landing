@@ -6,11 +6,19 @@ import { useTranslation } from 'react-i18next';
 import { supabase, supabaseConfigurationError } from './src/lib/supabase';
 import { oneShotErrorMessage, restoreOneShotSession } from './src/lib/oneShot';
 import OneShotScreen from './src/screens/OneShotScreen';
-import { oneShotColors as colors } from './src/theme';
-import { useFonts, DMSans_400Regular, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
+import { oneShotFonts as fonts, themedStyles, type ThemeColors } from './src/theme';
+import { ThemeProvider, useTheme } from './src/ThemeContext';
+import { useFonts, Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
+import { Nunito_500Medium, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
 import { initI18n } from './src/i18n';
 
 export default function App() {
+  return <ThemeProvider><AppRoot /></ThemeProvider>;
+}
+
+function AppRoot() {
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
   const [i18nReady, setI18nReady] = useState(false);
   useEffect(() => {
     let mounted = true;
@@ -28,7 +36,9 @@ export default function App() {
 
 function AppReady() {
   const { t } = useTranslation();
-  const [fontsLoaded, fontError] = useFonts({ DMSans_400Regular, DMSans_600SemiBold, DMSans_700Bold });
+  const { colors, scheme } = useTheme();
+  const styles = getStyles(colors);
+  const [fontsLoaded, fontError] = useFonts({ Fredoka_600SemiBold, Fredoka_700Bold, Nunito_500Medium, Nunito_700Bold, Nunito_800ExtraBold });
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [userIdentity, setUserIdentity] = useState<string | null>(null);
@@ -65,7 +75,7 @@ function AppReady() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       {loading || (!fontsLoaded && !fontError) || error ? (
         <View style={styles.loader}>
           <Text style={styles.title}>{t('app.brand')}</Text>
@@ -73,10 +83,10 @@ function AppReady() {
             <>
               <Text style={styles.text}>{error}</Text>
               <Pressable accessibilityRole="button" style={styles.button} onPress={() => void initialize()}>
-                <Text>{t('app.retryStartup')}</Text>
+                <Text style={styles.buttonText}>{t('app.retryStartup')}</Text>
               </Pressable>
               {!supabaseConfigurationError && <Pressable accessibilityRole="button" style={styles.button} onPress={() => setError(null)}>
-                <Text>{t('app.browseAnonym')}</Text>
+                <Text style={styles.buttonText}>{t('app.browseAnonym')}</Text>
               </Pressable>}
             </>
           )}
@@ -87,9 +97,11 @@ function AppReady() {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = themedStyles((colors: ThemeColors) => StyleSheet.create({
   loader: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', padding: 24, gap: 20 },
-  title: { color: colors.accent, fontSize: 24, fontWeight: '900' },
+  // System font: the loader can render before custom fonts are available.
+  title: { color: colors.accent, fontSize: 30, fontWeight: '800' },
   text: { color: colors.text },
-  button: { backgroundColor: colors.accent, padding: 16, borderRadius: 6 },
-});
+  button: { backgroundColor: colors.inverse, paddingVertical: 15, paddingHorizontal: 20, borderRadius: 999 },
+  buttonText: { color: colors.onInverse, fontFamily: fonts.bodyBold, textAlign: 'center' },
+}));

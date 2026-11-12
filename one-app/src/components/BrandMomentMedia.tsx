@@ -4,10 +4,12 @@ import { Pause, Play, Volume2, VolumeX } from 'lucide-react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { useTranslation } from 'react-i18next';
 import { getOneShotPhotoUrl, oneShotErrorMessage, OneShotBrandBroadcast } from '../lib/oneShot';
-import { oneShotColors as colors } from '../theme';
+import { oneShotFonts as fonts, themedStyles, type ThemeColors } from '../theme';
+import { useTheme } from '../ThemeContext';
 
 function BrandVideo({ uri }: { uri: string }) {
   const { t } = useTranslation();
+  const styles = getStyles(useTheme().colors);
   const [muted, setMuted] = useState(true);
   const [playing, setPlaying] = useState(true);
   const player = useVideoPlayer(uri, (video) => {
@@ -46,6 +48,8 @@ function BrandVideo({ uri }: { uri: string }) {
 
 export default function BrandMomentMedia({ broadcast }: { broadcast: OneShotBrandBroadcast }) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,14 +79,14 @@ export default function BrandMomentMedia({ broadcast }: { broadcast: OneShotBran
   </View>;
 }
 
-const styles = StyleSheet.create({
+const getStyles = themedStyles((colors: ThemeColors) => StyleSheet.create({
   container: { gap: 10 },
-  label: { color: colors.accent, fontSize: 12, fontFamily: 'DMSans_700Bold' },
-  photo: { width: '100%', aspectRatio: 1.15, backgroundColor: colors.surface },
-  videoFrame: { width: '100%', maxWidth: 360, aspectRatio: 9 / 16, alignSelf: 'center', backgroundColor: '#101114', overflow: 'hidden' },
+  label: { color: colors.accentPressed, fontSize: 12, fontFamily: fonts.bodyBold },
+  photo: { width: '100%', aspectRatio: 1.15, backgroundColor: colors.surface, borderRadius: 22 },
+  videoFrame: { width: '100%', maxWidth: 360, aspectRatio: 9 / 16, alignSelf: 'center', backgroundColor: '#101114', borderRadius: 22, overflow: 'hidden' },
   video: { width: '100%', height: '100%' },
   controls: { position: 'absolute', left: 12, right: 12, bottom: 12, flexDirection: 'row', justifyContent: 'space-between' },
   control: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.62)' },
   loading: { width: '100%', aspectRatio: 1.15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
-  error: { color: '#A43C2E', fontSize: 13, lineHeight: 19 },
-});
+  error: { color: colors.danger, fontSize: 13, lineHeight: 19 },
+}));

@@ -83,7 +83,7 @@ Technische Produktdokumentation, Stand 6. November 2026. Der aktuelle Client ist
 
 ## 4. User Interface & UX-Design-Philosophie
 
-Der aktuelle One-Shot-Client nutzt eine helle, reduzierte Oberfläche mit weissen Flächen, dunkler Typografie, blauem Aktionsakzent und DM Sans. Die dafür massgeblichen Tokens stehen in [theme.ts](src/theme.ts). Die dort ebenfalls definierten schwarz-gelben Tokens sind nicht automatisch das Erscheinungsbild dieses Screens.
+Der One-Shot-Client nutzt die Designrichtung **„Soft Pop“** (Entscheid 12.11.2026): warmes Pfirsich-Papier, weisse abgerundete Karten, Tinte als Textfarbe, Semel-Orange als Signalfarbe sowie Lila- und Limetten-Akzente. Display-Schrift ist Fredoka, Fliesstext Nunito. Primäre Buttons sind Tinten-Pillen, die Tab-Leiste ist eine schwebende Pille, der 60-Sekunden-Turn zeigt einen Countdown-Ring. Es gibt ein helles und ein dunkles Farbschema (`lightColors`/`darkColors` in [theme.ts](src/theme.ts)); im Profil wählt man System, Hell oder Dunkel, die Wahl wird per AsyncStorage gespeichert ([ThemeContext.tsx](src/ThemeContext.tsx)). Komponenten holen Farben über `useTheme()` und Styles über `themedStyles(...)`; Textkombinationen sind auf WCAG-AA-Kontrast geprüft (deshalb dunkle Schrift auf Orange). Die alten schwarz-gelben Tokens (`colors`) gelten nur noch für das Archiv.
 
 Die Informationsarchitektur folgt der Berechtigung: Gäste beginnen bei Galerie und Top 100; Live, eigene Fotos und Markt erscheinen erst für berechtigte Konten. Im Live-Bereich dominieren Position, Timer und Aufnahmeaktion. Beschriftete Icons, Fehler- und Wiederholungszustände sowie Unterstützung für reduzierte Bewegung sind im UI-Code vorhanden; ein vollständiger Accessibility-Audit auf echten Geräten steht noch aus.
 

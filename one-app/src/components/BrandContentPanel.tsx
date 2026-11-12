@@ -8,7 +8,8 @@ import {
   OneShotBrandAsset, OneShotEntry, oneShotErrorMessage, retireOneShotBrandAsset,
   uploadOneShotBrandAsset,
 } from '../lib/oneShot';
-import { oneShotColors as colors } from '../theme';
+import { oneShotFonts as fonts, themedStyles, type ThemeColors } from '../theme';
+import { useTheme } from '../ThemeContext';
 
 type Props = { entry: OneShotEntry | null; disabled?: boolean; onChanged: () => void };
 
@@ -16,16 +17,20 @@ function ActionButton({ title, onPress, icon: Icon, disabled = false, danger = f
   title: string; onPress: () => void; icon: React.ComponentType<{ size?: number; color?: string }>;
   disabled?: boolean; danger?: boolean;
 }) {
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled}
     onPress={onPress} style={({ pressed }) => [styles.action,
       danger && styles.dangerAction, pressed && !disabled && styles.pressed, disabled && styles.disabled]}>
-    <Icon size={17} color={danger ? '#A43C2E' : colors.text} />
+    <Icon size={17} color={danger ? colors.danger : colors.text} />
     <Text style={[styles.actionText, danger && styles.dangerText]}>{title}</Text>
   </Pressable>;
 }
 
 export default function BrandContentPanel({ entry, disabled = false, onChanged }: Props) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
   const [assets, setAssets] = useState<OneShotBrandAsset[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -159,24 +164,24 @@ export default function BrandContentPanel({ entry, disabled = false, onChanged }
   </View>;
 }
 
-const styles = StyleSheet.create({
+const getStyles = themedStyles((colors: ThemeColors) => StyleSheet.create({
   section: { gap: 12, paddingVertical: 18, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  title: { color: colors.text, fontSize: 20, fontFamily: 'DMSans_700Bold', flexShrink: 1 },
+  title: { color: colors.text, fontSize: 24, lineHeight: 28, fontFamily: fonts.display, flexShrink: 1 },
   refresh: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   muted: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   action: { minHeight: 44, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
-    backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 8, flexGrow: 1 },
-  actionText: { color: colors.text, fontSize: 13, fontFamily: 'DMSans_600SemiBold', flexShrink: 1, textAlign: 'center' },
-  dangerAction: { borderColor: '#A43C2E' },
-  dangerText: { color: '#A43C2E' },
+    backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 999, flexGrow: 1 },
+  actionText: { color: colors.text, fontSize: 13, fontFamily: fonts.bodySemiBold, flexShrink: 1, textAlign: 'center' },
+  dangerAction: { borderColor: colors.danger },
+  dangerText: { color: colors.danger },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.45 },
-  asset: { gap: 8, padding: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 8, backgroundColor: colors.surface },
+  asset: { gap: 8, padding: 14, borderWidth: 1, borderColor: colors.border, borderRadius: 20, backgroundColor: colors.surface },
   assetHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
-  assetTitle: { color: colors.text, fontSize: 14, fontFamily: 'DMSans_600SemiBold' },
-  status: { color: colors.accent, fontSize: 12, fontFamily: 'DMSans_600SemiBold' },
-  error: { color: '#A43C2E', fontSize: 13, lineHeight: 19 },
-  notice: { color: colors.accent, fontSize: 13, lineHeight: 19 },
-});
+  assetTitle: { color: colors.text, fontSize: 14, fontFamily: fonts.bodySemiBold },
+  status: { color: colors.accentPressed, fontSize: 12, fontFamily: fonts.bodySemiBold },
+  error: { color: colors.danger, fontSize: 13, lineHeight: 19 },
+  notice: { color: colors.accentPressed, fontSize: 13, lineHeight: 19 },
+}));

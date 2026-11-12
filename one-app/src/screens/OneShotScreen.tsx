@@ -23,7 +23,8 @@ import {
   setOneShotHandle, signInOneShotBusiness, signOutOneShot, unblockOneShotUser, upgradeOneShotPhoneAccount,
   uploadAndPublishOneShot, verifyOneShotPhoneConfirmation,
 } from '../lib/oneShot';
-import { oneShotColors as colors } from '../theme';
+import { oneShotFonts as fonts, themedStyles, type ThemeColors } from '../theme';
+import { useTheme, THEME_PREFERENCES } from '../ThemeContext';
 
 type Tab = 'Queue' | 'Gallery' | 'Top 100' | 'My photos' | 'Market' | 'Account';
 const privateTabs: Tab[] = ['Queue', 'Gallery', 'Top 100', 'My photos', 'Market'];
@@ -43,6 +44,8 @@ function Button({ title, onPress, disabled = false, variant = 'primary', icon: I
   title: string; onPress: () => void; disabled?: boolean;
   variant?: 'primary' | 'secondary'; icon?: React.ComponentType<{ size?: number; color?: string }>; flex?: boolean;
 }) {
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
   const isPrimary = variant === 'primary';
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled }}
@@ -54,7 +57,7 @@ function Button({ title, onPress, disabled = false, variant = 'primary', icon: I
         pressed && !disabled && (isPrimary ? styles.buttonPressed : styles.buttonSecondaryPressed),
         disabled && styles.disabled,
       ]}>
-      {Icon ? <Icon size={18} color={isPrimary ? '#FFFFFF' : colors.text} /> : null}
+      {Icon ? <Icon size={18} color={isPrimary ? colors.onInverse : colors.text} /> : null}
       <Text style={[styles.buttonText, !isPrimary && styles.buttonTextSecondary]}>{title}</Text>
     </Pressable>
   );
@@ -67,6 +70,8 @@ function Field({ label, value, onChangeText, placeholder, secure = false, showPa
   autoComplete?: 'tel' | 'email' | 'current-password' | 'sms-otp'; editable?: boolean; accessibilityLabel: string;
   multiline?: boolean; maxLength?: number;
 }) {
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
   const [focused, setFocused] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const input = <TextInput accessibilityLabel={accessibilityLabel} placeholder={placeholder}
@@ -94,6 +99,8 @@ function Field({ label, value, onChangeText, placeholder, secure = false, showPa
 
 function PhotoImage({ path, large = false, onPress }: { path: string; large?: boolean; onPress?: () => void }) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
@@ -151,6 +158,8 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
   onPhoneVerified?: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const { colors, scheme, preference: themePreference, setPreference: setThemePreference } = useTheme();
+  const styles = getStyles(colors);
   const [tab, setTab] = useState<Tab>('Gallery');
   const [language, setLanguage] = useState<string>(i18n.language);
   const [reduceMotion, setReduceMotion] = useState(false);
@@ -528,8 +537,8 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
                 ? void act(async () => { await engageOneShotPhoto(photo.id, 'vote'); })
                 : setTab('Account')}
               style={[styles.feedShot, photo.has_voted && styles.feedShotGiven]}>
-              <Aperture size={19} color="#FFFFFF" />
-              <Text style={styles.feedShotText}>{t('photoCard.shot')}  {photo.votes}</Text>
+              <Aperture size={19} color={photo.has_voted ? colors.onAccent : '#FFFFFF'} />
+              <Text style={[styles.feedShotText, photo.has_voted && styles.feedShotTextGiven]}>{t('photoCard.shot')}  {photo.votes}</Text>
             </Pressable>
           </View> : <PhotoImage path={photo.storage_path} />}
           {!feed && <Text style={styles.text}>{t('photoCard.votesViews', { votes: photo.votes, views: photo.views })}</Text>}
@@ -542,11 +551,11 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar style="dark" />
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <View style={styles.header}>
         <Text numberOfLines={1} style={styles.heading}>one shot<Text style={styles.brandDot}>.</Text></Text>
         <View style={styles.headerActions}>
-          <View style={styles.worldLabel}><Globe2 size={15} color={colors.textMuted} /><Text style={styles.caption}>{t('header.worldwide')}</Text></View>
+          <View style={styles.worldLabel}><Globe2 size={15} color={colors.textMuted} /><Text numberOfLines={1} style={[styles.caption, styles.shrink]}>{t('header.worldwide')}</Text></View>
           <Pressable accessibilityRole="button" accessibilityLabel={t('header.openProfile')} onPress={() => setTab('Account')} style={styles.profileButton}>
             <UserRound size={21} color={tab === 'Account' ? colors.accent : colors.text} strokeWidth={1.8} />
           </Pressable>
@@ -732,6 +741,20 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
               ))}
             </View>
           </View>
+          <View style={styles.card}>
+            <Text style={styles.title}>{t('account.themeTitle')}</Text>
+            <Text style={styles.muted}>{t('account.themeInfo')}</Text>
+            <View style={styles.row}>
+              {THEME_PREFERENCES.map((option) => (
+                <Pressable key={option} accessibilityRole="radio"
+                  accessibilityState={{ checked: themePreference === option }}
+                  onPress={() => setThemePreference(option)}
+                  style={[styles.languageOption, themePreference === option && styles.languageOptionSelected]}>
+                  <Text style={[styles.languageOptionText, themePreference === option && styles.languageOptionTextSelected]}>{t(`account.theme.${option}`)}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
           {userId && <View style={styles.card}>
             <Text style={styles.title}>{t('block.title')}</Text>
             <Text style={styles.muted}>{t('block.info')}</Text>
@@ -834,7 +857,7 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
         return <Pressable key={name} accessibilityRole="tab" accessibilityLabel={t(tabLabelKeys[name])}
           accessibilityState={{ selected }} onPress={() => setTab(name)}
           style={[styles.tab, selected && styles.activeTab]}>
-          <Icon size={22} strokeWidth={selected ? 2.4 : 1.7} color={selected ? colors.accent : colors.textMuted} />
+          <Icon size={22} strokeWidth={selected ? 2.4 : 1.7} color={selected ? colors.tabActive : colors.tabInactive} />
           <Text numberOfLines={1} style={[styles.tabText, selected && styles.selectedText]}>{t(tabLabelKeys[name])}</Text>
         </Pressable>;
       })}</View>
@@ -958,77 +981,79 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = themedStyles((colors: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, minHeight: 68, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 10 },
-  heading: { color: colors.text, fontSize: 26, fontFamily: 'DMSans_700Bold', letterSpacing: 0, flexShrink: 1 },
-  brandDot: { color: colors.accent },
-  headerActions: { flexDirection: 'row', gap: 14, alignItems: 'center', flexShrink: 0 },
-  worldLabel: { flexDirection: 'row', gap: 6, alignItems: 'center' },
-  profileButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
-  caption: { color: colors.textMuted, fontSize: 10, fontFamily: 'DMSans_600SemiBold', letterSpacing: 0 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, minHeight: 68, gap: 10 },
+  heading: { color: colors.accent, fontSize: 30, fontFamily: fonts.displayBold, flexShrink: 0 },
+  brandDot: { color: colors.text },
+  headerActions: { flexDirection: 'row', gap: 12, alignItems: 'center', flexShrink: 1 },
+  worldLabel: { flexDirection: 'row', gap: 6, alignItems: 'center', flexShrink: 1 },
+  profileButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 2 },
+  shrink: { flexShrink: 1 },
+  caption: { color: colors.textMuted, fontSize: 10, fontFamily: fonts.bodySemiBold, letterSpacing: 1, textTransform: 'uppercase' },
   subtitle: { color: colors.textMuted, paddingHorizontal: 20, paddingBottom: 12 },
-  tabs: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.background, paddingHorizontal: 8 },
-  tab: { flex: 1, minWidth: 0, minHeight: 68, justifyContent: 'center', alignItems: 'center', gap: 5, borderTopWidth: 2, borderTopColor: 'transparent' },
-  activeTab: { borderTopColor: colors.accent },
-  tabText: { color: colors.textMuted, fontSize: 10, fontFamily: 'DMSans_600SemiBold' },
-  selectedText: { color: colors.accent, fontWeight: '700' },
+  tabs: { flexDirection: 'row', backgroundColor: colors.tabBar, borderRadius: 999, marginHorizontal: 14, marginBottom: 14, paddingHorizontal: 6, paddingVertical: 4 },
+  tab: { flex: 1, minWidth: 0, minHeight: 58, justifyContent: 'center', alignItems: 'center', gap: 4 },
+  activeTab: {},
+  tabText: { color: colors.tabInactive, fontSize: 11, fontFamily: fonts.bodySemiBold },
+  selectedText: { color: colors.tabActive, fontFamily: fonts.bodyBold },
   content: { padding: 20, gap: 16, paddingBottom: 28, width: '100%', maxWidth: 620, alignSelf: 'center' },
-  card: { backgroundColor: colors.surface, borderRadius: 20, padding: 16, gap: 12, borderWidth: 1, borderColor: colors.border, elevation: 2, shadowColor: '#52412D', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
+  card: { backgroundColor: colors.surface, borderRadius: 26, padding: 18, gap: 12, elevation: 3, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } },
   feedItem: { gap: 10, paddingBottom: 18, borderBottomWidth: 1, borderBottomColor: colors.border },
-  feedMedia: { position: 'relative', aspectRatio: 1, justifyContent: 'center', backgroundColor: colors.surface },
-  feedShot: { position: 'absolute', right: 12, bottom: 12, minHeight: 44, paddingHorizontal: 14, borderRadius: 8, flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: 'rgba(24,26,32,0.86)' },
+  feedMedia: { position: 'relative', aspectRatio: 1, justifyContent: 'center', backgroundColor: colors.surface, borderRadius: 22, overflow: 'hidden' },
+  feedShot: { position: 'absolute', right: 12, bottom: 12, minHeight: 44, paddingHorizontal: 16, borderRadius: 999, flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: 'rgba(42,31,26,0.82)' },
   feedShotGiven: { backgroundColor: colors.accent },
-  feedShotText: { color: colors.text, fontSize: 14, fontFamily: 'DMSans_700Bold' },
-  title: { color: colors.text, fontSize: 22, fontWeight: '800' },
-  label: { color: colors.accent, fontSize: 16, fontWeight: '800' },
-  text: { color: colors.text, fontSize: 14, lineHeight: 21 },
-  muted: { color: colors.textMuted, fontSize: 14, lineHeight: 21 },
-  warning: { color: '#A43C2E', fontSize: 14, lineHeight: 22 },
-  notice: { color: colors.accent, fontSize: 14, lineHeight: 22 },
-  disabledNotice: { backgroundColor: colors.surface, borderRadius: 8, padding: 12, borderWidth: 1, borderColor: colors.border },
-  disabledNoticeText: { color: colors.textMuted, fontSize: 13, lineHeight: 19, fontWeight: '600' },
-  button: { backgroundColor: colors.accent, padding: 14, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  feedShotText: { color: '#FFFFFF', fontSize: 14, fontFamily: fonts.bodyBold },
+  feedShotTextGiven: { color: colors.onAccent },
+  title: { color: colors.text, fontSize: 26, lineHeight: 30, fontFamily: fonts.display },
+  label: { color: colors.accentPressed, fontSize: 16, fontFamily: fonts.bodyBold },
+  text: { color: colors.text, fontSize: 14, lineHeight: 21, fontFamily: fonts.body },
+  muted: { color: colors.textMuted, fontSize: 14, lineHeight: 21, fontFamily: fonts.body },
+  warning: { color: colors.danger, fontSize: 14, lineHeight: 22, fontFamily: fonts.body },
+  notice: { color: colors.accentPressed, fontSize: 14, lineHeight: 22, fontFamily: fonts.body },
+  disabledNotice: { backgroundColor: colors.surface, borderRadius: 16, padding: 12, borderWidth: 1, borderColor: colors.border },
+  disabledNoticeText: { color: colors.textMuted, fontSize: 13, lineHeight: 19, fontFamily: fonts.bodySemiBold },
+  button: { backgroundColor: colors.inverse, paddingVertical: 15, paddingHorizontal: 20, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   buttonFlex: { flex: 1 },
   buttonSecondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  buttonPressed: { backgroundColor: colors.accentPressed },
+  buttonPressed: { opacity: 0.82 },
   buttonSecondaryPressed: { backgroundColor: colors.accentSoft },
-  buttonText: { color: '#FFFFFF', fontWeight: '700', textAlign: 'center', fontSize: 15, fontFamily: 'DMSans_600SemiBold' },
+  buttonText: { color: colors.onInverse, textAlign: 'center', fontSize: 16, fontFamily: fonts.display },
   buttonTextSecondary: { color: colors.text },
   disabled: { opacity: 0.45 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  languageOption: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
+  languageOption: { flex: 1, minHeight: 44, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
   languageOptionSelected: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
-  languageOptionText: { color: colors.textMuted, fontSize: 14, fontFamily: 'DMSans_600SemiBold' },
+  languageOptionText: { color: colors.textMuted, fontSize: 14, fontFamily: fonts.bodySemiBold },
   languageOptionTextSelected: { color: colors.accentPressed },
-  countdown: { color: colors.accent, fontSize: 48, fontWeight: '900' },
+  countdown: { color: colors.accent, fontSize: 52, fontFamily: fonts.displayBold, letterSpacing: -1 },
   field: { gap: 6 },
-  fieldLabel: { color: colors.text, fontSize: 13, fontWeight: '600', fontFamily: 'DMSans_600SemiBold' },
-  input: { color: colors.text, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 14, fontSize: 16 },
+  fieldLabel: { color: colors.text, fontSize: 13, fontFamily: fonts.bodySemiBold },
+  input: { color: colors.text, fontFamily: fonts.body, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 14, fontSize: 16 },
   cameraScreen: { flex: 1, backgroundColor: '#000000' },
   cameraPreview: { ...StyleSheet.absoluteFill },
   cameraOverlay: { flex: 1, justifyContent: 'space-between', padding: 20 },
   cameraTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   cameraClose: { alignSelf: 'flex-end', width: 48, height: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 24 },
   cameraShutter: { width: 76, height: 76, alignSelf: 'center', borderRadius: 38, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: '#FFFFFF', marginBottom: 12 },
-  cameraTimer: { color: '#FFFFFF', fontSize: 20, fontFamily: 'DMSans_700Bold', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.45)' },
-  secureInputContainer: { minHeight: 52, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border, borderRadius: 8 },
+  cameraTimer: { color: '#FFFFFF', fontSize: 20, fontFamily: fonts.displayBold, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.45)' },
+  secureInputContainer: { minHeight: 52, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16 },
   secureInputContainerFocused: { borderColor: colors.accent, borderWidth: 2 },
-  secureInput: { flex: 1, color: colors.text, padding: 14, fontSize: 16 },
+  secureInput: { flex: 1, color: colors.text, padding: 14, fontSize: 16, fontFamily: fonts.body },
   passwordToggle: { width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   inputMultiline: { minHeight: 96, textAlignVertical: 'top' },
-  alertCard: { backgroundColor: colors.surface, borderRadius: 12, padding: 16, gap: 12, borderWidth: 1, borderColor: '#E7B9B1' },
-  reasonOption: { minHeight: 44, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
+  alertCard: { backgroundColor: colors.surface, borderRadius: 22, padding: 16, gap: 12, borderWidth: 1, borderColor: colors.dangerSoft },
+  reasonOption: { minHeight: 44, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
   blockRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   blockText: { flex: 1 },
   inputFocused: { borderColor: colors.accent, borderWidth: 2, padding: 13 },
-  photo: { width: '100%', aspectRatio: 1, backgroundColor: colors.surface },
+  photo: { width: '100%', aspectRatio: 1, backgroundColor: colors.surface, borderRadius: 22 },
   largePhoto: { aspectRatio: 0.8 },
-  testTradeNotice: { backgroundColor: colors.accentSoft, borderRadius: 8, padding: 12, borderWidth: 1, borderColor: colors.accent },
-  testTradeNoticeText: { color: colors.accentPressed, fontSize: 13, lineHeight: 19, fontWeight: '600' },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center', padding: 24 },
-  modalCard: { backgroundColor: colors.background, borderRadius: 12, padding: 20, gap: 14, width: '100%', maxWidth: 420 },
-  modalTitle: { color: colors.text, fontSize: 18, fontWeight: '800' },
-  modalText: { color: colors.textMuted, fontSize: 14, lineHeight: 21 },
+  testTradeNotice: { backgroundColor: colors.accentSoft, borderRadius: 16, padding: 12, borderWidth: 1, borderColor: colors.accent },
+  testTradeNoticeText: { color: colors.accentPressed, fontSize: 13, lineHeight: 19, fontFamily: fonts.bodySemiBold },
+  modalBackdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', alignItems: 'center', padding: 24 },
+  modalCard: { backgroundColor: colors.surface, borderRadius: 26, padding: 22, gap: 14, width: '100%', maxWidth: 420 },
+  modalTitle: { color: colors.text, fontSize: 22, lineHeight: 26, fontFamily: fonts.display },
+  modalText: { color: colors.textMuted, fontSize: 14, lineHeight: 21, fontFamily: fonts.body },
   modalActions: { flexDirection: 'row', gap: 10 },
-});
+}));
