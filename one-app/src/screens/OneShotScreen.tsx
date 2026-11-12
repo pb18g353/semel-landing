@@ -747,7 +747,7 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
             <View style={styles.row}>
               {THEME_PREFERENCES.map((option) => (
                 <Pressable key={option} accessibilityRole="radio"
-                  accessibilityState={{ checked: themePreference === option }}
+                  aria-checked={themePreference === option}
                   onPress={() => setThemePreference(option)}
                   style={[styles.languageOption, themePreference === option && styles.languageOptionSelected]}>
                   <Text style={[styles.languageOptionText, themePreference === option && styles.languageOptionTextSelected]}>{t(`account.theme.${option}`)}</Text>
