@@ -6,7 +6,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Camera, CameraView } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
-import { Aperture, Circle, Eye, EyeOff, Globe2, Grid2X2, Trophy, UserRound, ArrowUpDown, Search, X } from 'lucide-react-native';
+import {
+  Aperture, ArrowRight, ArrowUpRight, ArrowUpDown, Bell, Check, ChevronDown, Circle, Clock3,
+  Croissant, Eye, EyeOff, Flame, Globe2, Grid2X2, Hand, Heart, ImagePlus, LogOut, MessageCircle,
+  Pause, Play, RefreshCw, Search, Send, Star, Trash2, Trophy, UserRound, Users, Video, Volume2,
+  VolumeX, X,
+} from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import LiveMoment from '../components/LiveMoment';
 import BrandContentPanel from '../components/BrandContentPanel';
@@ -14,24 +19,24 @@ import BrandMomentMedia from '../components/BrandMomentMedia';
 import { StatusBar } from 'expo-status-bar';
 import { SUPPORTED_LANGUAGES, changeLanguage, type AppLanguage } from '../i18n';
 import {
-  appealOneShotPhoto, appealOneShotSuspension, blockOneShotAuthor, buyOneShotAdSlot, buyOneShotPosition, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotAdBuyingEnabled, getOneShotAdMarket, getOneShotBlocks, getOneShotGallery,
-  getOneShotHandle, getOneShotHistory, getOneShotMarket, getOneShotMarketPricing, getOneShotPhotoUrl, getOneShotTestTradeEnabled, getTimedOneShotState, getOneShotLatestPhoto, getOneShotPhoto,
-  getOneShotCurrentBrandBroadcast,
-  joinOneShot, leaveOneShot, listOneShotPosition, normalizeOneShotPhone, ONE_SHOT_REPORT_REASONS, oneShotErrorMessage,
-  OneShotAdListing, OneShotBlock, OneShotBrandBroadcast, OneShotListing, OneShotMarketPricing, OneShotPhoto, OneShotReportReason, OneShotState, OneShotUploadError, publishOneShot, publishOneShotBrandLivePhoto,
-  remainingSeconds, reportOneShotPhoto, registerOneShotPrivate, searchOneShotHandles, sendOneShotPhoneConfirmation,
+  appealOneShotPhoto, appealOneShotSuspension, blockOneShotAuthor, buyOneShotAdSlot, buyOneShotPosition, cancelOneShotListing, canJoinOneShot, engageOneShotPhoto, getOneShotAdBuyingEnabled, getOneShotAdMarket, getOneShotBlocks, getOneShotConversation, getOneShotConversations, getOneShotGallery,
+  getOneShotHandle, getOneShotHistory, getOneShotMarket, getOneShotMarketPricing, getOneShotNotifications, getOneShotPhotoUrl, getOneShotTestTradeEnabled, getTimedOneShotState, getOneShotLatestPhoto, getOneShotPhoto,
+  getOneShotCurrentBrandBroadcast, getOneShotTop100,
+  joinOneShot, leaveOneShot, listOneShotPosition, markOneShotNotificationsRead, normalizeOneShotPhone, ONE_SHOT_REPORT_REASONS, oneShotErrorMessage,
+  OneShotAdListing, OneShotBlock, OneShotBrandBroadcast, OneShotConversation, OneShotListing, OneShotMarketPricing, OneShotMessage, OneShotNotification, OneShotPhoto, OneShotReportReason, OneShotState, OneShotTop100Entry, OneShotUploadError, publishOneShot, publishOneShotBrandLivePhoto,
+  remainingSeconds, reportOneShotPhoto, registerOneShotPrivate, searchOneShotHandles, sendOneShotMessage, sendOneShotMessageImage, sendOneShotPhoneConfirmation,
   setOneShotHandle, signInOneShotBusiness, signOutOneShot, unblockOneShotUser, upgradeOneShotPhoneAccount,
   uploadAndPublishOneShot, verifyOneShotPhoneConfirmation,
 } from '../lib/oneShot';
 import { oneShotFonts as fonts, themedStyles, type ThemeColors } from '../theme';
 import { useTheme, THEME_PREFERENCES } from '../ThemeContext';
 
-type Tab = 'Queue' | 'Gallery' | 'Top 100' | 'My photos' | 'Market' | 'Account';
-const privateTabs: Tab[] = ['Queue', 'Gallery', 'Top 100', 'My photos', 'Market'];
+type Tab = 'Queue' | 'Gallery' | 'Top 100' | 'Market' | 'Account';
+const privateTabs: Tab[] = ['Queue', 'Gallery', 'Top 100', 'Market', 'Account'];
 const publicTabs: Tab[] = ['Gallery', 'Top 100'];
 export const visibleOneShotTabs = (eligible: boolean): Tab[] => eligible ? privateTabs : publicTabs;
-const tabIcons = { Queue: Globe2, Gallery: Grid2X2, 'Top 100': Trophy, 'My photos': Grid2X2, Market: ArrowUpDown, Account: UserRound };
-const tabLabelKeys: Record<Tab, string> = { Queue: 'tabs.live', Gallery: 'tabs.gallery', 'Top 100': 'tabs.top100', 'My photos': 'tabs.myShot', Market: 'tabs.market', Account: 'tabs.profile' };
+const tabIcons = { Queue: Globe2, Gallery: Grid2X2, 'Top 100': Trophy, Market: ArrowUpDown, Account: UserRound };
+const tabLabelKeys: Record<Tab, string> = { Queue: 'tabs.live', Gallery: 'tabs.gallery', 'Top 100': 'tabs.top100', Market: 'tabs.market', Account: 'tabs.me' };
 
 function formatDateTime(value: string | null, language: string): string {
   if (!value) return '—';
@@ -64,7 +69,7 @@ function Button({ title, onPress, disabled = false, variant = 'primary', icon: I
 }
 
 function Field({ label, value, onChangeText, placeholder, secure = false, showPasswordLabel, hidePasswordLabel, keyboardType, autoComplete, editable = true, accessibilityLabel, multiline = false, maxLength }: {
-  label: string; value: string; onChangeText: (value: string) => void; placeholder: string;
+  label?: string; value: string; onChangeText: (value: string) => void; placeholder: string;
   secure?: boolean; keyboardType?: 'phone-pad' | 'email-address' | 'number-pad';
   showPasswordLabel?: string; hidePasswordLabel?: string;
   autoComplete?: 'tel' | 'email' | 'current-password' | 'sms-otp'; editable?: boolean; accessibilityLabel: string;
@@ -83,7 +88,7 @@ function Field({ label, value, onChangeText, placeholder, secure = false, showPa
     secureTextEntry={secure && !passwordVisible} editable={editable} multiline={multiline} maxLength={maxLength} />;
   return (
     <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      {label ? <Text style={styles.fieldLabel}>{label}</Text> : null}
       {secure ? <View style={[styles.secureInputContainer, focused && styles.secureInputContainerFocused]}>
         {input}
         <Pressable accessibilityRole="button"
@@ -213,6 +218,16 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
   const [reportDetails, setReportDetails] = useState('');
   const [appealText, setAppealText] = useState('');
   const [blocks, setBlocks] = useState<OneShotBlock[] | null>(null);
+  const [gallerySort, setGallerySort] = useState<'latest' | 'votes'>('latest');
+  const [notifications, setNotifications] = useState<OneShotNotification[] | null>(null);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [top100, setTop100] = useState<OneShotTop100Entry[] | null>(null);
+  const [top100Period, setTop100Period] = useState<'all' | 'month' | 'week'>('all');
+  const [conversations, setConversations] = useState<OneShotConversation[] | null>(null);
+  const [activeConversation, setActiveConversation] = useState<OneShotConversation | null>(null);
+  const [messages, setMessages] = useState<OneShotMessage[] | null>(null);
+  const [messageInput, setMessageInput] = useState('');
+  const [chatOpen, setChatOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -297,18 +312,15 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
     }
     if (inFlight.current !== current) {
       inFlight.current = current;
-      const contentResult = tab === 'Gallery' ? getOneShotGallery('latest')
-        : tab === 'Top 100' ? getOneShotGallery('votes')
-        : tab === 'My photos' && userId ? getOneShotHistory()
+      const contentResult = tab === 'Gallery' ? getOneShotGallery(gallerySort)
+        : tab === 'Top 100' ? getOneShotTop100(top100Period)
           : tab === 'Market' ? getOneShotMarket() : Promise.resolve(null);
       work.push(contentResult.then((content) => {
         if (current !== request.current) return;
         setContentError(null);
         if (tab === 'Market') setListings((content ?? []) as OneShotListing[]);
-        if (tab === 'Gallery' || tab === 'Top 100' || tab === 'My photos') {
-          const nextPhotos = (content ?? []) as OneShotPhoto[];
-          setPhotos(nextPhotos);
-        }
+        if (tab === 'Gallery') setPhotos((content ?? []) as OneShotPhoto[]);
+        if (tab === 'Top 100') setTop100((content ?? []) as OneShotTop100Entry[]);
       }, (failure) => {
         if (current !== request.current) return;
         setContentError(oneShotErrorMessage(failure));
@@ -351,7 +363,7 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
     await Promise.allSettled(work);
     if (current !== request.current) return;
     setLoading(false);
-  }, [tab, userId]);
+  }, [tab, userId, gallerySort, top100Period]);
   const latestRefresh = useRef(refresh);
   latestRefresh.current = refresh;
 
@@ -516,36 +528,127 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
 
   const reasonLabel = (reason: OneShotReportReason) => t(`report.reasons.${reason}`);
 
+  async function openNotifications() {
+    setNotificationsOpen(true);
+    if (!userId) return;
+    try {
+      const result = await getOneShotNotifications();
+      setNotifications(result);
+    } catch {
+      setNotifications([]);
+    }
+  }
+
+  async function closeNotifications() {
+    setNotificationsOpen(false);
+    if (notifications?.some((item) => !item.read)) {
+      try { await markOneShotNotificationsRead(); } catch { /* best effort */ }
+    }
+  }
+
+  async function openChat() {
+    setChatOpen(true);
+    setActiveConversation(null);
+    setMessages(null);
+    if (!userId) return;
+    try {
+      const result = await getOneShotConversations();
+      setConversations(result);
+    } catch {
+      setConversations([]);
+    }
+  }
+
+  async function openConversation(conversation: OneShotConversation) {
+    setActiveConversation(conversation);
+    setMessages(null);
+    try {
+      const result = await getOneShotConversation(conversation.user_id);
+      setMessages(result);
+    } catch {
+      setMessages([]);
+    }
+  }
+
+  async function sendTextMessage() {
+    const body = messageInput.trim();
+    if (!body || !activeConversation || busyRef.current) return;
+    setMessageInput('');
+    await act(async () => {
+      await sendOneShotMessage(activeConversation.user_id, 'text', body);
+      const result = await getOneShotConversation(activeConversation.user_id);
+      setMessages(result);
+    });
+  }
+
+  async function sendImageMessage() {
+    if (!activeConversation || busyRef.current) return;
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) throw new Error(t('errors.permissionDenied'));
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+    if (result.canceled || !result.assets[0]) return;
+    await act(async () => {
+      await sendOneShotMessageImage(activeConversation.user_id, result.assets[0].uri);
+      const refreshed = await getOneShotConversation(activeConversation.user_id);
+      setMessages(refreshed);
+    });
+  }
+
+  function engage(photo: OneShotPhoto, action: 'like' | 'applause' | 'semel' | 'fire') {
+    if (!account?.eligible || photo.is_own) return;
+    const already = action === 'like' ? photo.has_liked
+      : action === 'applause' ? photo.has_applauded
+        : action === 'semel' ? photo.has_semel : photo.has_fired;
+    if (already) return;
+    void act(async () => { await engageOneShotPhoto(photo.id, action); });
+  }
+
+  function engagementChips(photo: OneShotPhoto) {
+    const chips: { action: 'like' | 'applause' | 'semel' | 'fire'; icon: React.ReactNode; count: number; given: boolean; label: string }[] = [
+      { action: 'like', icon: <Heart size={15} color={photo.has_liked ? colors.danger : colors.textMuted} />, count: photo.likes, given: photo.has_liked, label: t('engagement.likeGiven') },
+      { action: 'applause', icon: <Hand size={15} color={photo.has_applauded ? colors.accent : colors.textMuted} />, count: photo.applause, given: photo.has_applauded, label: t('engagement.applauseGiven') },
+      { action: 'semel', icon: <Croissant size={15} color={photo.has_semel ? colors.accent : colors.textMuted} />, count: photo.semel, given: photo.has_semel, label: t('engagement.semelGiven') },
+      { action: 'fire', icon: <Flame size={15} color={photo.has_fired ? colors.accent : colors.textMuted} />, count: photo.fire, given: photo.has_fired, label: t('engagement.fireGiven') },
+    ];
+    return <View style={styles.engagementRow}>
+      {chips.map((chip) => (
+        <Pressable key={chip.action} accessibilityRole="button" accessibilityLabel={chip.given ? chip.label : t('engagement.reactLive')}
+          disabled={busy || photo.is_own || chip.given}
+          onPress={() => engage(photo, chip.action)}
+          style={[styles.engagementChip, chip.given && styles.engagementChipGiven]}>
+          {chip.icon}<Text style={styles.engagementChipText}>{chip.count}</Text>
+        </Pressable>
+      ))}
+    </View>;
+  }
+
   function photoList() {
-    const visible = tab === 'My photos' ? photos : photos.filter((photo) => !isExpired(photo));
-    const feed = tab === 'Gallery' || tab === 'Top 100';
+    const visible = photos.filter((photo) => !isExpired(photo));
     return <>
       {visible.length === 0 && !loading && <Text style={styles.muted}>{t('photoCard.empty')}</Text>}
-      {visible.map((photo, index) => (
-        <View style={feed ? styles.feedItem : styles.card} key={photo.id}>
-          <Text style={styles.label}>{tab === 'Top 100' ? t('photoCard.rank', { rank: index + 1 }) : ''}{photo.is_own ? t('photoCard.own') : t('photoCard.oneShot')}</Text>
-          {photo.is_own && photo.moderation_status && photo.moderation_status !== 'visible'
-            && <Text style={styles.warning}>{t(`moderation.${photo.moderation_status}`)}</Text>}
-          {photo.moderation_status === 'removed' ? null : feed ? <View style={styles.feedMedia}>
-            <PhotoImage path={photo.storage_path} onPress={() => openPhoto(photo)} />
-            <Pressable accessibilityRole="button" accessibilityLabel={t(photo.is_own ? 'photoCard.ownShot'
-              : photo.has_voted ? 'photoCard.shotGiven'
-                : account?.eligible ? 'photoCard.shotAction' : 'photoCard.shotSignIn', { count: photo.votes })}
-              accessibilityState={{ disabled: busy || photo.is_own || photo.has_voted, selected: photo.has_voted }}
-              disabled={busy || photo.is_own || photo.has_voted}
-              onPress={() => account?.eligible
-                ? void act(async () => { await engageOneShotPhoto(photo.id, 'vote'); })
-                : setTab('Account')}
-              style={[styles.feedShot, photo.has_voted && styles.feedShotGiven]}>
-              <Aperture size={19} color={photo.has_voted ? colors.onAccent : '#FFFFFF'} />
-              <Text style={[styles.feedShotText, photo.has_voted && styles.feedShotTextGiven]}>{t('photoCard.shot')}  {photo.votes}</Text>
-            </Pressable>
-          </View> : <PhotoImage path={photo.storage_path} />}
-          {!feed && <Text style={styles.text}>{t('photoCard.votesViews', { votes: photo.votes, views: photo.views })}</Text>}
-          <Text style={styles.muted}>{isExpired(photo) ? t('photoCard.ended') : t('photoCard.visibleUntil', { date: formatDateTime(photo.visible_until, language) })}</Text>
-          {!feed && <Button title={t('photoCard.open')} disabled={busy} onPress={() => openPhoto(photo)} />}
-        </View>
-      ))}
+      <View style={styles.grid}>
+        {visible.map((photo) => (
+          <View style={styles.gridItem} key={photo.id}>
+            <View style={styles.feedMedia}>
+              <PhotoImage path={photo.storage_path} onPress={() => openPhoto(photo)} />
+              <Pressable accessibilityRole="button" accessibilityLabel={t(photo.is_own ? 'photoCard.ownShot'
+                : photo.has_voted ? 'photoCard.shotGiven'
+                  : account?.eligible ? 'photoCard.shotAction' : 'photoCard.shotSignIn', { count: photo.votes })}
+                accessibilityState={{ disabled: busy || photo.is_own || photo.has_voted, selected: photo.has_voted }}
+                disabled={busy || photo.is_own || photo.has_voted}
+                onPress={() => account?.eligible
+                  ? void act(async () => { await engageOneShotPhoto(photo.id, 'vote'); })
+                  : setTab('Account')}
+                style={[styles.feedShot, photo.has_voted && styles.feedShotGiven]}>
+                <Aperture size={19} color={photo.has_voted ? colors.onAccent : '#FFFFFF'} />
+                <Text style={[styles.feedShotText, photo.has_voted && styles.feedShotTextGiven]}>{t('photoCard.shot')}  {photo.votes}</Text>
+              </Pressable>
+            </View>
+            {engagementChips(photo)}
+            <Text style={styles.muted}>{isExpired(photo) ? t('photoCard.ended') : t('photoCard.visibleUntil', { date: formatDateTime(photo.visible_until, language) })}</Text>
+          </View>
+        ))}
+      </View>
     </>;
   }
 
@@ -553,9 +656,15 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
     <SafeAreaView style={styles.container}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <View style={styles.header}>
-        <Text numberOfLines={1} style={styles.heading}>one shot<Text style={styles.brandDot}>.</Text></Text>
+        <Text numberOfLines={1} style={styles.heading}>{t('header.brand')}</Text>
         <View style={styles.headerActions}>
-          <View style={styles.worldLabel}><Globe2 size={15} color={colors.textMuted} /><Text numberOfLines={1} style={[styles.caption, styles.shrink]}>{t('header.worldwide')}</Text></View>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('chat.title')} onPress={() => void openChat()} style={styles.profileButton}>
+            <MessageCircle size={21} color={colors.text} strokeWidth={1.8} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('header.notifications')} onPress={() => void openNotifications()} style={styles.profileButton}>
+            <Bell size={21} color={colors.text} strokeWidth={1.8} />
+            {notifications?.some((item) => !item.read) && <View style={styles.notificationDot} />}
+          </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={t('header.openProfile')} onPress={() => setTab('Account')} style={styles.profileButton}>
             <UserRound size={21} color={tab === 'Account' ? colors.accent : colors.text} strokeWidth={1.8} />
           </Pressable>
@@ -572,7 +681,29 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
         {notice && <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text>}
         {busy && <ActivityIndicator accessibilityLabel={t('app.working')} color={colors.accent} />}
 
-        {tab === 'Gallery' && <Text style={styles.muted}>{t('gallery.latestInfo')}</Text>}
+        {tab === 'Gallery' && <>
+          <View style={styles.pillRow}>
+            <View style={styles.livePill}><View style={styles.liveDot} /><Text style={styles.livePillText}>{t('gallery.last24h')}</Text></View>
+          </View>
+          <Text style={styles.title}>{t('gallery.latestTitle')}</Text>
+          <View style={styles.filterRow}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('gallery.latest')} onPress={() => setGallerySort('latest')} style={[styles.filterPill, gallerySort === 'latest' && styles.filterPillActive]}>
+              <Text style={[styles.filterPillText, gallerySort === 'latest' && styles.filterPillTextActive]}>{t('gallery.latest')}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('gallery.popular')} onPress={() => setGallerySort('votes')} style={[styles.filterPill, gallerySort === 'votes' && styles.filterPillActive]}>
+              <Flame size={14} color={gallerySort === 'votes' ? colors.onPop : colors.textMuted} /><Text style={[styles.filterPillText, gallerySort === 'votes' && styles.filterPillTextActive]}>{t('gallery.popular')}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('gallery.highlights')} style={styles.filterPill}>
+              <Star size={14} color={colors.textMuted} /><Text style={styles.filterPillText}>{t('gallery.highlights')}</Text>
+            </Pressable>
+          </View>
+          {brandBroadcast && <View style={styles.card}><Text style={styles.label}>{t('gallery.liveStudio')}</Text></View>}
+          {photoList()}
+          {photos.length > 0 && !loading && <View style={styles.card}>
+            <Text style={styles.text}>{t('gallery.upToDate')}</Text>
+            {account?.eligible && entry?.status === 'active' && !entry.is_ad && <Button title={t('gallery.sharePhoto')} disabled={busy} onPress={() => void act(() => choosePhoto(false))} />}
+          </View>}
+        </>}
 
         {account?.eligible && tab === 'Queue' && <>
           <LiveMoment state={state} brandBroadcast={brandBroadcast}
@@ -607,20 +738,37 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
             })} />}
         </>}
 
-        {tab === 'Gallery' && <>
-          <Text style={styles.title}>{t('gallery.latestTitle')}</Text>
-          {photoList()}
-        </>}
         {tab === 'Top 100' && <>
-          <Text style={styles.title}>{t('top100.title')}</Text>
-          <Text style={styles.muted}>{t('top100.info')}</Text>
-          {photoList()}
-        </>}
-        {account?.eligible && tab === 'My photos' && <>
-          <Text style={styles.title}>{t('myPhotos.title')}</Text>
-          <Text style={styles.muted}>{t('myPhotos.info1')}</Text>
-          <Text style={styles.muted}>{t('myPhotos.info2')}</Text>
-          {!userId ? <Button title={t('myPhotos.signIn')} onPress={() => setTab('Account')} /> : photoList()}
+          <View style={styles.pillRow}><View style={styles.hallBadge}><Text style={styles.hallBadgeText}>{t('hallOfFame.badge')}</Text></View></View>
+          <Text style={styles.title}>{t('hallOfFame.title')}</Text>
+          <Text style={styles.muted}>{t('hallOfFame.subtitle')}</Text>
+          <View style={styles.filterRow}>
+            {([['all', 'hallOfFame.all'], ['month', 'hallOfFame.month'], ['week', 'hallOfFame.week']] as const).map(([period, key]) => (
+              <Pressable key={period} accessibilityRole="button" accessibilityLabel={t(key)} onPress={() => setTop100Period(period)} style={[styles.filterPill, top100Period === period && styles.filterPillActive]}>
+                <Text style={[styles.filterPillText, top100Period === period && styles.filterPillTextActive]}>{t(key)}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {top100 == null && !loading && <Text style={styles.muted}>{t('photoCard.empty')}</Text>}
+          {top100?.map((item) => (
+            <View style={styles.card} key={item.photo.id}>
+              <Text style={styles.label}>{t('hallOfFame.place', { rank: item.rank })}{item.rank === 1 ? ` ${t('hallOfFame.gold')}` : item.rank === 2 ? ` ${t('hallOfFame.silver')}` : item.rank === 3 ? ` ${t('hallOfFame.bronze')}` : ''}</Text>
+              <PhotoImage path={item.photo.storage_path} onPress={() => openPhoto(item.photo)} />
+              <Text style={styles.text}>{item.handle ? `@${item.handle}` : t('photoCard.oneShot')}</Text>
+              <View style={styles.engagementRow}>
+                <View style={styles.engagementChip}><Heart size={14} color={colors.danger} /><Text style={styles.engagementChipText}>{item.photo.likes}</Text></View>
+                <View style={styles.engagementChip}><Aperture size={14} color={colors.textMuted} /><Text style={styles.engagementChipText}>{item.photo.votes}</Text></View>
+              </View>
+            </View>
+          ))}
+          {top100 && top100.length > 0 && <View style={styles.card}>
+            <Text style={styles.label}>{t('hallOfFame.risers')}</Text>
+            <Text style={styles.muted}>{t('hallOfFame.liveTicker')}</Text>
+          </View>}
+          <View style={styles.card}>
+            <Text style={styles.label}>{t('ranking.bestSpot')}</Text>
+            {entry ? <Text style={styles.text}>{t('hallOfFame.place', { rank: entry.position })}</Text> : <Text style={styles.muted}>{t('ranking.notPlaced')}</Text>}
+          </View>
         </>}
         {account?.eligible && tab === 'Market' && account.kind === 'business' && <>
           <Text style={styles.title}>{t('adMarket.title')}</Text>
@@ -671,6 +819,21 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
           </View>)}
         </>}
         {tab === 'Account' && <>
+          {userId && <View style={styles.card}>
+            <View style={styles.profileRow}>
+              <View style={styles.profileAvatar}><UserRound size={26} color={colors.accent} /></View>
+              <View style={styles.profileMeta}>
+                <Text style={styles.title}>{userIdentity ?? t('account.signedIn')}</Text>
+                {account?.kind === 'business' && <Text style={styles.label}>{t('account.business')}</Text>}
+              </View>
+            </View>
+          </View>}
+          {userId && entry && <View style={styles.card}>
+            <Text style={styles.label}>{t('me.title')}</Text>
+            <Text style={styles.muted}>{t('me.active', { count: 1, total: 1 })}</Text>
+            {entry.status === 'active' && <Text style={styles.label}>{t('me.rank', { rank: entry.position })}</Text>}
+            <Text style={styles.text}>{t('me.yourShot')}</Text>
+          </View>}
           {account?.suspended && account.suspension && <View style={[styles.card, styles.alertCard]}>
             <Text style={styles.title}>{t('suspension.title')}</Text>
             <Text style={styles.muted}>{t('suspension.info')}</Text>
@@ -870,6 +1033,7 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
               ? <PhotoImage path={detail.storage_path} large />
               : <Text style={styles.warning}>{detail.moderation_status === 'removed' ? t('moderation.removed') : t('detail.expired')}</Text>}
             <Text style={styles.text}>{t('detail.votesViews', { votes: detail.votes, views: detail.views })}</Text>
+            {engagementChips(detail)}
             <Text style={styles.muted}>{t('detail.publishedAt', { date: formatDateTime(detail.created_at, language) })}</Text>
             <Text style={styles.muted}>{isExpired(detail) ? t('detail.votingClosed') : t('detail.votingCloses', { date: formatDateTime(detail.visible_until, language) })}</Text>
             {error && <Text accessibilityRole="alert" style={styles.warning}>{error}</Text>}
@@ -930,6 +1094,62 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
                 })} />
               </View>
             </View>}
+          </>}
+        </ScrollView></SafeAreaView>
+      </Modal>
+      <Modal visible={notificationsOpen} animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={() => void closeNotifications()}>
+        <SafeAreaView style={styles.container}><ScrollView contentContainerStyle={styles.content}>
+          <View style={styles.modalHeaderRow}>
+            <Text style={styles.title}>{t('notifications.title')}</Text>
+            <Button title={t('notifications.markRead')} variant="secondary" disabled={busy} onPress={() => void closeNotifications()} />
+          </View>
+          {notifications == null && <ActivityIndicator accessibilityLabel={t('app.working')} color={colors.accent} />}
+          {notifications?.length === 0 && <Text style={styles.muted}>{t('notifications.empty')}</Text>}
+          {notifications?.map((item) => (
+            <View style={styles.card} key={item.id}>
+              <Text style={styles.text}>{t(`notifications.${item.kind}`, { handle: item.actor_handle ?? '—' })}</Text>
+              <Text style={styles.muted}>{formatDateTime(item.created_at, language)}</Text>
+              {item.photo && item.photo.moderation_status !== 'removed' && <PhotoImage path={item.photo.storage_path} onPress={() => { void closeNotifications(); openPhoto(item.photo!); }} />}
+            </View>
+          ))}
+        </ScrollView></SafeAreaView>
+      </Modal>
+      <Modal visible={chatOpen} animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={() => setChatOpen(false)}>
+        <SafeAreaView style={styles.container}><ScrollView contentContainerStyle={styles.content}>
+          <View style={styles.modalHeaderRow}>
+            <Text style={styles.title}>{t('chat.title')}</Text>
+            <Button title={t('detail.close')} variant="secondary" onPress={() => setChatOpen(false)} />
+          </View>
+          {!activeConversation && <>
+            {conversations == null && <ActivityIndicator accessibilityLabel={t('app.working')} color={colors.accent} />}
+            {conversations?.length === 0 && <Text style={styles.muted}>{t('chat.empty')}</Text>}
+            {conversations?.map((conversation) => (
+              <Pressable key={conversation.user_id} accessibilityRole="button" accessibilityLabel={conversation.handle ? `@${conversation.handle}` : t('chat.title')}
+                onPress={() => void openConversation(conversation)} style={styles.card}>
+                <Text style={styles.text}>{conversation.handle ? `@${conversation.handle}` : t('photoCard.oneShot')}</Text>
+                <Text style={styles.muted}>{formatDateTime(conversation.last_at, language)}</Text>
+              </Pressable>
+            ))}
+          </>}
+          {activeConversation && <>
+            <Button title={t('detail.close')} variant="secondary" onPress={() => { setActiveConversation(null); setMessages(null); }} />
+            {messages?.map((message) => (
+              <View key={message.id} style={[styles.card, message.is_own && styles.messageOwn]}>
+                {message.kind === 'image' && message.storage_path
+                  ? <PhotoImage path={message.storage_path} />
+                  : <Text style={styles.text}>{message.body ?? ''}</Text>}
+                <Text style={styles.muted}>{formatDateTime(message.created_at, language)}</Text>
+              </View>
+            ))}
+            <View style={styles.chatInputRow}>
+              <Field value={messageInput} onChangeText={setMessageInput} placeholder={t('chat.placeholder')} accessibilityLabel={t('chat.placeholder')} />
+              <Pressable accessibilityRole="button" accessibilityLabel={t('chat.image')} onPress={() => void act(() => sendImageMessage())} style={styles.profileButton}>
+                <ImagePlus size={20} color={colors.text} />
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('chat.send')} disabled={busy || messageInput.trim() === ''} onPress={() => void sendTextMessage()} style={styles.profileButton}>
+                <Send size={20} color={colors.text} />
+              </Pressable>
+            </View>
           </>}
         </ScrollView></SafeAreaView>
       </Modal>
@@ -1056,4 +1276,28 @@ const getStyles = themedStyles((colors: ThemeColors) => StyleSheet.create({
   modalTitle: { color: colors.text, fontSize: 22, lineHeight: 26, fontFamily: fonts.display },
   modalText: { color: colors.textMuted, fontSize: 14, lineHeight: 21, fontFamily: fonts.body },
   modalActions: { flexDirection: 'row', gap: 10 },
+  modalHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  pillRow: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
+  livePill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.liveSoft },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.live },
+  livePillText: { color: colors.live, fontSize: 13, fontFamily: fonts.bodySemiBold },
+  hallBadge: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.accentSoft },
+  hallBadgeText: { color: colors.accentPressed, fontSize: 13, fontFamily: fonts.bodyBold, letterSpacing: 1, textTransform: 'uppercase' },
+  filterRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  filterPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  filterPillActive: { backgroundColor: colors.live, borderColor: colors.live },
+  filterPillText: { color: colors.textMuted, fontSize: 13, fontFamily: fonts.bodySemiBold },
+  filterPillTextActive: { color: '#FFFFFF' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginHorizontal: -6 },
+  gridItem: { width: '48%', gap: 8 },
+  engagementRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  engagementChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
+  engagementChipGiven: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
+  engagementChipText: { color: colors.text, fontSize: 12, fontFamily: fonts.bodySemiBold },
+  notificationDot: { position: 'absolute', top: 8, right: 8, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger, borderWidth: 2, borderColor: colors.surface },
+  messageOwn: { alignSelf: 'flex-end', maxWidth: '80%' },
+  chatInputRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  profileRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  profileAvatar: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
+  profileMeta: { flex: 1, gap: 2 },
 }));

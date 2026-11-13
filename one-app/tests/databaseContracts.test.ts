@@ -23,7 +23,8 @@ describe('global database/mobile contracts', () => {
     + readFileSync('supabase/migrations/20261020010000_one_shot_business_phone_verification.sql', 'utf8')
     + readFileSync('supabase/migrations/20261020020000_one_shot_phone_free_beta.sql', 'utf8')
     + readFileSync('supabase/migrations/20261106000000_pause_public_launch.sql', 'utf8')
-    + readFileSync('supabase/migrations/20261106010000_one_shot_handles.sql', 'utf8');
+    + readFileSync('supabase/migrations/20261106010000_one_shot_handles.sql', 'utf8')
+    + readFileSync('supabase/migrations/20261106020000_one_shot_engagement_and_messaging.sql', 'utf8');
   const service = readFileSync('src/lib/oneShot.ts', 'utf8');
 
   it('keeps public handles separate from private login and filters user discovery', () => {

@@ -1,6 +1,7 @@
 type Config = { url: string; anonKey: string; serviceKey: string };
 const photoPathPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/;
 const brandMediaPathPattern = /^brand\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|mp4)$/;
+const messagePathPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/messages\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/;
 const headers = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
@@ -20,10 +21,11 @@ export function createImageHandler(config: Config, requestFetch: typeof fetch = 
       if (text.length > 256) return response(400, { error: 'Invalid image request' });
       const input = JSON.parse(text);
       if (!input || Object.keys(input).length !== 1 || typeof input.path !== 'string'
-        || (!photoPathPattern.test(input.path) && !brandMediaPathPattern.test(input.path))) {
+        || (!photoPathPattern.test(input.path) && !brandMediaPathPattern.test(input.path) && !messagePathPattern.test(input.path))) {
         return response(400, { error: 'Invalid image request' });
       }
       const isBrandMedia = brandMediaPathPattern.test(input.path);
+      const isMessage = messagePathPattern.test(input.path);
       let userId: string | null = null;
       const authorization = request.headers.get('authorization');
       if (authorization && authorization !== ['Bearer', config.anonKey].join(' ')) {
@@ -41,8 +43,8 @@ export function createImageHandler(config: Config, requestFetch: typeof fetch = 
         apikey: config.serviceKey, Authorization: ['Bearer', config.serviceKey].join(' '), 'Content-Type': 'application/json',
       };
       const started = Date.now();
-      const bucket = isBrandMedia ? 'one-shot-brand-media' : 'one-shot-photos';
-      const resolver = isBrandMedia ? 'resolve_one_shot_brand_media' : 'resolve_one_shot_image';
+      const bucket = isMessage ? 'one-shot-messages' : isBrandMedia ? 'one-shot-brand-media' : 'one-shot-photos';
+      const resolver = isMessage ? 'resolve_one_shot_message_image' : isBrandMedia ? 'resolve_one_shot_brand_media' : 'resolve_one_shot_image';
       const lookup = await requestFetch(`${config.url}/rest/v1/rpc/${resolver}`, {
         method: 'POST', headers: serviceHeaders, body: JSON.stringify({ p_path: input.path, p_user_id: userId }),
         signal: AbortSignal.timeout(10_000),

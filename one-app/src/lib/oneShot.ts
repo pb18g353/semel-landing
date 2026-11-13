@@ -55,12 +55,54 @@ export type OneShotPhoto = {
   visible_until: string;
   votes: number;
   views: number;
+  likes: number;
+  applause: number;
+  semel: number;
+  fire: number;
   is_own: boolean;
   has_voted: boolean;
+  has_liked: boolean;
+  has_applauded: boolean;
+  has_semel: boolean;
+  has_fired: boolean;
   has_reported?: boolean;
   moderation_status?: 'visible' | 'hidden' | 'removed';
   moderation_reason?: OneShotReportReason | null;
   appeal_status?: OneShotDecisionStatus | null;
+};
+
+export type OneShotEngagementAction = 'view' | 'vote' | 'like' | 'applause' | 'semel' | 'fire';
+
+export type OneShotNotification = {
+  id: string;
+  kind: 'like' | 'applause' | 'semel' | 'fire';
+  photo_id: string | null;
+  read: boolean;
+  created_at: string;
+  actor_handle: string | null;
+  photo: OneShotPhoto | null;
+};
+
+export type OneShotConversation = {
+  user_id: string;
+  handle: string | null;
+  last_at: string;
+  last_kind: 'text' | 'image';
+};
+
+export type OneShotMessage = {
+  id: string;
+  kind: 'text' | 'image';
+  body: string | null;
+  storage_path: string | null;
+  is_own: boolean;
+  created_at: string;
+};
+
+export type OneShotTop100Entry = {
+  rank: number;
+  photo: OneShotPhoto;
+  handle: string | null;
 };
 
 export type OneShotBlock = { id: string; created_at: string };
@@ -390,9 +432,46 @@ export function getOneShotGallery(sort: 'latest' | 'votes') {
   return rpc<OneShotPhoto[]>('one_shot_gallery', { p_sort: sort });
 }
 
-export function engageOneShotPhoto(photoId: string, action: 'view' | 'vote') {
-  if (action !== 'view' && action !== 'vote') throw new Error('Unsupported photo action');
+export function engageOneShotPhoto(photoId: string, action: OneShotEngagementAction) {
+  if (!['view', 'vote', 'like', 'applause', 'semel', 'fire'].includes(action)) {
+    throw new Error('Unsupported photo action');
+  }
   return rpc<void>('engage_one_shot_photo', { p_photo_id: photoId, p_action: action });
+}
+
+export const getOneShotNotifications = () => rpc<OneShotNotification[]>('one_shot_notifications');
+export const markOneShotNotificationsRead = () => rpc<void>('mark_one_shot_notifications_read');
+export const getOneShotConversations = () => rpc<OneShotConversation[]>('one_shot_conversations');
+export const getOneShotConversation = (userId: string) =>
+  rpc<OneShotMessage[]>('one_shot_conversation', { p_user_id: userId });
+export const sendOneShotMessage = (userId: string, kind: 'text' | 'image', body: string) =>
+  rpc<{ id: string }>('send_one_shot_message', { p_user_id: userId, p_kind: kind, p_body: body });
+export const getOneShotTop100 = (period: 'all' | 'month' | 'week' = 'all') =>
+  rpc<OneShotTop100Entry[]>('one_shot_top100', { p_period: period });
+
+function newMessageId(): string {
+  const bytes = new Uint8Array(16);
+  for (let index = 0; index < bytes.length; index += 1) bytes[index] = Math.floor(Math.random() * 256);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+export async function sendOneShotMessageImage(userId: string, uri: string): Promise<void> {
+  const image = await ImageManipulator.manipulateAsync(
+    uri, [{ resize: { width: 1080 } }],
+    { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+  );
+  if (!image.base64) throw new Error(i18n.t('errors.prepareFailed'));
+  const session = await restoreOneShotSession();
+  if (!session?.user) throw new Error(i18n.t('errors.signInRequired'));
+  const path = `${session.user.id}/messages/${newMessageId()}.jpg`;
+  const { error } = await withNetworkDeadline(supabase.storage.from('one-shot-messages').upload(
+    path, decode(image.base64), { contentType: 'image/jpeg', upsert: false },
+  ));
+  if (error) throw error;
+  await sendOneShotMessage(userId, 'image', path);
 }
 
 export function remainingSeconds(until: string | null, now = Date.now(), serverOffset = 0): number {

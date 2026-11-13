@@ -89,7 +89,7 @@ vi.mock('../src/ThemeContext', async () => {
 vi.mock('lucide-react-native', () => Object.fromEntries([
   'Aperture', 'Globe2', 'Grid2X2', 'Trophy', 'UserRound', 'ArrowUpDown', 'Search', 'Eye', 'EyeOff', 'Circle', 'X', 'ArrowRight', 'ArrowUpRight',
   'Camera', 'ChevronDown', 'Clock3', 'Eye', 'Heart', 'ImagePlus', 'LogOut', 'Users', 'Check', 'RefreshCw', 'Trash2', 'Video',
-  'Pause', 'Play', 'Volume2', 'VolumeX',
+  'Pause', 'Play', 'Volume2', 'VolumeX', 'Bell', 'Croissant', 'Flame', 'Hand', 'MessageCircle', 'Send', 'Star',
 ].map((name) => [name, name])));
 import OneShotScreen, { visibleOneShotTabs } from '../src/screens/OneShotScreen';
 import en from '../src/i18n/en';
@@ -145,7 +145,7 @@ describe('global one-shot mobile service', () => {
 
   it('shows only Gallery and Top 100 until server eligibility is granted', () => {
     expect(visibleOneShotTabs(false)).toEqual(['Gallery', 'Top 100']);
-    expect(visibleOneShotTabs(true)).toEqual(['Queue', 'Gallery', 'Top 100', 'My photos', 'Market']);
+    expect(visibleOneShotTabs(true)).toEqual(['Queue', 'Gallery', 'Top 100', 'Market', 'Account']);
   });
 
   it('surfaces startup errors for retry rather than anonymous fallback', async () => {
@@ -403,7 +403,8 @@ describe('global one-shot mobile service', () => {
     const a: OneShotPhoto = {
       id: 'photo-a', storage_path: 'a.jpg', created_at: new Date().toISOString(),
       visible_until: new Date(Date.now() + 86_400_000).toISOString(),
-      votes: 0, views: 0, is_own: false, has_voted: false,
+      votes: 0, views: 0, likes: 0, applause: 0, semel: 0, fire: 0,
+      is_own: false, has_voted: false, has_liked: false, has_applauded: false, has_semel: false, has_fired: false,
     };
     const galleryPhoto = { ...a, id: 'gallery-photo' };
     const b = { ...a, id: 'photo-b', storage_path: 'b.jpg' };
@@ -445,7 +446,7 @@ describe('global one-shot mobile service', () => {
       }
       await vi.advanceTimersByTimeAsync(0);
       expect(nodes(render()).filter((node) => node.type === 'Modal').map((node) => node.props?.animationType))
-        .toEqual(['none', 'none', 'none', 'none']);
+        .toEqual(['none', 'none', 'none', 'none', 'none', 'none']);
       const galleryShot = nodes(render()).find((node) => node.props?.accessibilityLabel === 'Give a shot. Total so far: 0');
       expect(galleryShot?.props?.disabled).toBe(false);
       mocks.rpc.mockClear();

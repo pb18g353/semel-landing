@@ -1,5 +1,24 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Design-Redesign nach Screenshots + Engagement, Ranking, Chat und Benachrichtigungen - 14.11.2026
+
+- Nutzer hat 5 Screenshots (Live, Galerie, Top 100, Market, Ich) als Layout-Vorgabe geliefert; Farben spaeter anpassbar. Umsetzung in `one-app/src/screens/OneShotScreen.tsx` (minimal-invasiv, bestehende Komponenten/Styles/Theme-System beibehalten):
+  - **Tabs:** 5 Reiter `Queue / Gallery / Top 100 / Market / Account` (frueher `My photos` in `Account`/`Ich` uebernommen); oeffentlich weiterhin nur `Gallery / Top 100`.
+  - **Header:** `semel.`-Wortmarke, Chat-Button (MessageCircle), Glocke mit Benachrichtigungs-Punkt, Profil-Button.
+  - **Galerie:** Live-Pill "Die letzten 24 Stunden", Filter-Pills (Neueste / Beliebteste / Highlights), Live-Studio-Karte, 2-Spalten-Foto-Grid, "up to date"-Karte mit Teilen-Button.
+  - **Top 100:** HALL-OF-FAME-Badge, Zeitraum-Umschalter (Ewig/Monat/Woche), Rangliste mit Gold/Silber/Bronze, Risers-Karte, "Dein bester Spot"-Karte.
+  - **Ich/Account:** Profil-Karte (Avatar, Handle, Pro-Badge, Teilen) und "Dein One Shot"-Karte (Foto, Rang, Aufgenommen-am, Likes) ueber den bestehenden Sektionen (Konto-Status, Benutzername, Sprache, Darstellung, Blockierte Personen, Abmelden).
+- **Engagement-Buttons** (Like, Applaus, Semel, Fire) als Chips in Galerie-Grid, Detail-Modal und Top-100-Liste; Zustand `has_liked/has_applauded/has_semel/has_fired` + Zaehler `likes/applause/semel/fire` pro Foto.
+- **Benachrichtigungen:** Glocke oeffnet Bottom-Sheet mit Like-/Applaus-/Semel-/Fire-Meldungen (inkl. Foto-Vorschau), "Alle als gelesen markieren".
+- **Chat:** Chat-Button oeffnet Konversationsliste; Detailansicht mit Text- und Bildnachrichten (Bild-Upload ueber `expo-image-picker` + `expo-image-manipulator`, bestehende Pfade).
+- **Backend:** neue Migration `supabase/migrations/20261106020000_one_shot_engagement_and_messaging.sql` (additiv): Foto-Zaehler, erweiterte `engage_one_shot_photo` (4 neue Aktionen + Benachrichtigung), Tabellen `one_shot_notifications` / `one_shot_messages`, Storage-Bucket `one-shot-messages` mit RLS, 7 neue RPCs (`one_shot_notifications`, `one_shot_top100`, `one_shot_conversations`, `one_shot_conversation`, `send_one_shot_message`, `send_one_shot_message_image`, `resolve_one_shot_message_image`), `e2e_cleanup` erweitert, Grants.
+- **Edge-Function `one-shot-image`:** dritter Pfad-Zweig fuer `one-shot-messages` (Pattern `<user>/messages/<uuid>.jpg`, Resolver `resolve_one_shot_message_image`).
+- **Frontend-Service `src/lib/oneShot.ts`:** neue Typen (`OneShotNotification`, `OneShotConversation`, `OneShotMessage`, `OneShotTop100Entry`, Engagement-Felder in `OneShotPhoto`) und RPC-Wrapper; `newMessageId()` als reine JS-UUID-Helfer (kein neues Paket).
+- **i18n:** neue Sektionen in `de.ts`/`en.ts` (engagement, notifications, chat, ranking, hallOfFame, me, gallery-Filter).
+- **Tests:** `tests/oneShot.test.ts` (Tabs-Erwartung, lucide-Mocks, 6 Modals, Fixture um 8 neue Foto-Felder) und `tests/databaseContracts.test.ts` (neue Migration in den Kontrakt aufgenommen) angepasst.
+- **Verifikation:** `npm run typecheck` gruen, `npm test` 108/108, `npm run test:db` 16 bestanden (1 Skip).
+- **Annahmen (mit Nutzer abgleichen):** (1) Die 4 Buttons heissen gemass Nutzertext Like/Applaus/Semel/Fire; Screenshot 2 zeigt stattdessen Applaus/Semel/Hype/Kaffee - Icons/Labels spaeter anpassbar. (2) Ranking bleibt stimmungsbasiert (Votes); neue Buttons sind additiv und beeinflussen den Rang noch nicht. (3) Chat ist ueber den Header-Button erreichbar (kein eigener Tab). (4) Farben werden gemass Nutzerwunsch spaeter angepasst.
+
 ## Backlog: Naechste Ausbaupunkte - 12.11.2026
 
 Vom Nutzer festgelegt; Reihenfolge: **zuerst Design**, danach die uebrigen Punkte.
