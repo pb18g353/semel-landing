@@ -5,7 +5,7 @@
 Vom Nutzer festgelegt; Reihenfolge: **zuerst Design**, danach die uebrigen Punkte.
 
 1. **Design ueberarbeiten** (gestartet 12.11.2026). Ausgangslage: Der One-Shot-Client nutzte `oneShotColors` in `one-app/src/theme.ts` (Pearl-Milk/Periwinkle, DM Sans); daneben existierten noch die alten Neo-Brutalism-Tokens (`colors`) und die Semel-Markenfarben Orange `#D9542A` / Beige `#E8E4DD` aus den Logo-Konzepten. Ziel: ein einziges, namensunabhaengiges Designsystem (Tokens, Typografie, Komponenten) fuer App, Web-App und Landingpage. Richtungsentwuerfe: `One APP/design/DESIGN-RICHTUNGEN.html` (A Warm Editorial, B Spotlight/dunkel, C Soft Pop; je Live, Dein Turn, Galerie, Tumbler). **Entscheid Nutzer 12.11.2026: C Soft Pop, plus Dark Mode.** Umgesetzt: Tokens `lightColors`/`darkColors` in `theme.ts` (Pfirsich `#FFF6EC`, Tinte `#2A1F1A`, Orange `#F2602F`, Lila `#CFC3FF`, Limette `#D7F27A`; dunkel `#1A1411`), Fonts Fredoka + Nunito, `ThemeContext` mit Wahl System/Hell/Dunkel im Profil (AsyncStorage `one_app_theme`), `app.json` auf `userInterfaceStyle: automatic` und Splash hell/dunkel; `expo-system-ui` installiert, sonst ignoriert Android `userInterfaceStyle`. Alle Textfarben auf WCAG AA geprueft (Tinte statt Weiss auf Orange). Offen: App-Icon, Splash-Grafik, Favicon und Wortmarke im neuen Stil.
-2. **Tumbler (faire Vorregistrierung).** Nutzer koennen sich z. B. einen Monat vor Launch registrieren. Beim Launch werden alle Registrierungen zufaellig gemischt, damit Frueh-Registrierte keinen Vorteil haben. Technische Leitplanken (noch nicht umgesetzt):
+2. **Tumbler (faire Vorregistrierung) - NICHT umgesetzt (Nutzerentscheid 13.11.2026).** Die nachfolgenden Leitplanken bleiben als dokumentierte Entscheidung erhalten, werden aber nicht realisiert. Nutzer koennen sich z. B. einen Monat vor Launch registrieren. Beim Launch werden alle Registrierungen zufaellig gemischt, damit Frueh-Registrierte keinen Vorteil haben. Technische Leitplanken (noch nicht umgesetzt):
    - Serverseitig in PostgreSQL, eigene Migration; Mischen per kryptografisch sicherem Zufall, einmalig und atomar beim Launch, Ergebnis unveraenderlich.
    - Nachvollziehbarkeit: Commit-Reveal (Hash des Seeds vor Registrierungsschluss veroeffentlichen, Seed nach dem Mischen offenlegen), damit niemand die Reihenfolge nachtraeglich beeinflussen kann.
    - Ein Los pro Person: Registrierung erst nach Bestaetigung (E-Mail + SMS-Nummer), Mehrfachkonten ueber `phone_claims` ausschliessen; Registrierungszeitpunkt darf nicht in die Reihenfolge einfliessen.
@@ -19,11 +19,18 @@ Vom Nutzer festgelegt; Reihenfolge: **zuerst Design**, danach die uebrigen Punkt
    - **Groesste variable Kosten liegen ausserhalb**: SMS-Verifikation (Twilio, pro Nutzer), Sightengine-Bildpruefung, Stripe-Gebuehren sowie Apple (99 USD/Jahr) und Google Play (25 USD einmalig). Grobe Fixkosten zum Start: ca. 55-75 USD/Monat (Supabase Pro + Prod-Compute + EAS Starter).
    - Empfehlung: Bei Supabase + Expo bleiben; Domain/DNS bei Infomaniak, Web-App inkl. Landingpage auf EAS Hosting (Starter). Kein zusaetzlicher Server noetig.
 
+## Checkpoint: Stabilitaetsverifikation und Preview-APK abgelegt - 13.11.2026
+
+- Uebernahme-Stabilitaetscheck auf `master` (Commit `20dcfce`, Working Tree clean): Typecheck (`tsc --noEmit`) gruen, 108 App-Tests bestanden, 16 DB-Vertraege bestanden (1 Skip), keine IDE-Diagnosen, keine offenen TODOs in `src/`.
+- EAS-Preview-Build `f57019b4` (Stand `6cc2ead`) ist fertiggestellt (12.11.2026 19:40:51). APK heruntergeladen und lokal unter `one-app/dist/ONE-SHOT-2026-11-12-preview.apk` abgelegt (115,85 MB, gitignoriert); SHA-256 `FEDE464A8BB15184F1846268DAB42413573C2513ACC86F74A2F97609496CD001`.
+- Tumbler (Backlog-Punkt 2) wird gemass Nutzerentscheid vom 13.11.2026 nicht umgesetzt; der Punkt bleibt als dokumentierte Entscheidung im Backlog.
+- Offen: native Geraeteabnahme der Preview-APK (Dark Mode, Splash hell/dunkel, Fonts) - in dieser Umgebung ist kein Android-Geraet angeschlossen.
+
 ## Checkpoint: Soft Pop live in der Web-Vorschau, Preview-APK in Arbeit - 12.11.2026
 
 - Commits `6cc2ead` (Soft Pop + Dark Mode, `expo-system-ui`) und `c4fddca` (Darstellungswahl meldet die Auswahl per `aria-checked` auch im Web; react-native-web ignoriert `accessibilityState`) auf `origin/master` gepusht.
 - Web-Vorschau https://one-shot-worldwide.expo.app mit Bundle `index-a809868b4bc18833e2d7b4ac107017f5.js` (Stand `c4fddca`) veroeffentlicht und im Browser geprueft: Dark Mode folgt dem System, Wechsel auf Hell und zurueck funktioniert, Auswahl ist fuer Screenreader markiert.
-- Android-Preview-APK: [EAS-Build `f57019b4`](https://expo.dev/accounts/enaff/projects/one-app/builds/f57019b4-17fb-4be0-82bd-dfb2df04b76b) mit Stand `6cc2ead` gestartet (der Web-Fix `c4fddca` betrifft Android nicht). Stand 16:20 noch in der Gratis-Warteschlange. **Offen:** nach Abschluss APK von der Build-Seite installieren bzw. lokal unter `one-app/dist/ONE-SHOT-2026-11-12-preview.apk` ablegen, SHA-256 hier nachtragen; native Geraeteabnahme (Dark Mode, Splash hell/dunkel, Fonts).
+- Android-Preview-APK: [EAS-Build `f57019b4`](https://expo.dev/accounts/enaff/projects/one-app/builds/f57019b4-17fb-4be0-82bd-dfb2df04b76b) mit Stand `6cc2ead` gestartet (der Web-Fix `c4fddca` betrifft Android nicht). **Abgeschlossen 12.11.2026 19:40:51**; APK lokal unter `one-app/dist/ONE-SHOT-2026-11-12-preview.apk` (115,85 MB), SHA-256 `FEDE464A8BB15184F1846268DAB42413573C2513ACC86F74A2F97609496CD001`. **Offen:** native Geraeteabnahme (Dark Mode, Splash hell/dunkel, Fonts).
 - `expo-doctor`: 9 Expo-Pakete haben neuere Patch-Versionen (u. a. `expo` 57.0.22 statt ~57.0.33); bewusst nicht aktualisiert. Der Hinweis zu `app.config.js` ist ein Fehlalarm (die Datei laedt `app.json` per `require`).
 - `npm run test:all`: 108 App-Tests, 16 DB-Vertraege, 1 Skip, Typecheck gruen.
 
@@ -1119,4 +1126,4 @@ Die folgenden Abschnitte dokumentieren den vorherigen regionalen Sponsor-Stand u
 
 ---
 
-Zuletzt aktualisiert: 14.09.2026
+Zuletzt aktualisiert: 13.11.2026
