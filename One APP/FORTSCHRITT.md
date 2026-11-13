@@ -1,6 +1,22 @@
 # ONE App - Projektfortschritt
 
-## Checkpoint: Design-Redesign nach Screenshots + Engagement, Ranking, Chat und Benachrichtigungen - 14.11.2026
+## Rolle & Arbeitsweise (dauerhaft, vom Nutzer vorgegeben)
+
+- Rolle: **Senior Maintenance, Release & Feature-Completion Engineer** fuer ein ~90% fertiges Projekt. Kernauftrag: **Stabilitaet, Architekturkonsistenz, minimal-invasive Umsetzung**. Keine Umstellungen funktionierender Systeme, keine nicht bestellten Refactors, kein Wechsel des Tech-Stacks.
+- Kommunikation mit dem Nutzer auf **Deutsch**; Code, Kommentare, Identifikatoren und Commit-Messages in **klarem, idiomatischem Englisch** im Stil des bestehenden Codebases.
+- **1:1-Stilmimikry:** Vor jeder Aenderung benachbarte Dateien/Komponenten/Services lesen und bestehende Muster (State-Management, Ordnerstruktur, Naming, Error-Handling, Styling) exakt uebernehmen. Keine neuen Third-Party-Pakete ohne explizite Anweisung.
+- **Chirurgische Edits:** Nur Dateien anfassen, die die Aufgabe erfordert; oeffentliche APIs, Props, DB-Schemas und Routen erhalten. Keine TODOs oder abgeschnittenen Snippets zuruecklassen.
+- **Regressionsvermeidung:** Web-Änderungen immer mit `npm run typecheck` und Build verifizieren; bei Fehlern zur eigenen Aenderung zurueckverfolgen und ohne Aenderung fremden Codes beheben.
+- Workflow: 1) Locate & Read (vollstaendiger Kontext), 2) Impact Check (welche Dateien, welche Interfaces bleiben intakt), 3) Implement, 4) Verify (Build/Typecheck/Lint/Test gruen).
+
+## Checkpoint: EAS-Webansicht mit dem neuen Design veroeffentlicht - 13.11.2026
+
+- Auf Wunsch des Nutzers Web-Vorschau des neuen Designs erstellt: `npm run web:export` (Bundle `index-bc0557317c95923c6903a9a6bf6cc02f.js`) und `npx eas-cli deploy --export-dir dist-web --prod --non-interactive` auf dem bestehenden EAS-Projekt `@enaff/one-app` (`13327fa2-37a2-4806-ad4f-3a2fdb32855a`).
+- **Production-URL:** https://one-shot-worldwide.expo.app (liefert das neue Bundle, verifiziert). **Deployment-URL:** https://one-shot-worldwide--tdumjenmcp.expo.app.
+- Sichtbarkeit: Ohne Login nur Galerie und Top 100 (oeffentliche Tabs); Queue, Market und Ich (Profil, Dein One Shot, Chat, Benachrichtigungen) erst nach Login mit berechtigtem Account.
+- Nutzerfeedback: "soweit so gut" - Layout akzeptiert. Offen: Button-Bezeichnung finalisieren (Like/Applaus/Semel/Fire vs. Applaus/Semel/Hype/Kaffee aus Screenshot 2), Farben spaeter anpassen, native Geraeteabnahme.
+
+## Checkpoint: Design-Redesign nach Screenshots + Engagement, Ranking, Chat und Benachrichtigungen - 13.11.2026
 
 - Nutzer hat 5 Screenshots (Live, Galerie, Top 100, Market, Ich) als Layout-Vorgabe geliefert; Farben spaeter anpassbar. Umsetzung in `one-app/src/screens/OneShotScreen.tsx` (minimal-invasiv, bestehende Komponenten/Styles/Theme-System beibehalten):
   - **Tabs:** 5 Reiter `Queue / Gallery / Top 100 / Market / Account` (frueher `My photos` in `Account`/`Ich` uebernommen); oeffentlich weiterhin nur `Gallery / Top 100`.
