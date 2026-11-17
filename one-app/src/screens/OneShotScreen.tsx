@@ -32,7 +32,7 @@ import { oneShotFonts as fonts, themedStyles, type ThemeColors } from '../theme'
 import { useTheme, THEME_PREFERENCES } from '../ThemeContext';
 
 type Tab = 'Queue' | 'Gallery' | 'Top 100' | 'Market' | 'Account';
-const privateTabs: Tab[] = ['Queue', 'Gallery', 'Top 100', 'Market', 'Account'];
+const privateTabs: Tab[] = ['Queue', 'Gallery', 'Top 100', 'Market'];
 const publicTabs: Tab[] = ['Gallery', 'Top 100'];
 export const visibleOneShotTabs = (eligible: boolean): Tab[] => eligible ? privateTabs : publicTabs;
 const tabIcons = { Queue: Globe2, Gallery: Grid2X2, 'Top 100': Trophy, Market: ArrowUpDown, Account: UserRound };
@@ -416,6 +416,8 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
   const account = state?.account;
   const tabs = visibleOneShotTabs(!!account?.eligible);
   useEffect(() => {
+    // "Account" is no longer a bottom-bar tab but stays reachable via the
+    // header profile button, so it must not be reset by this guard.
     if (tab !== 'Account' && !tabs.includes(tab)) setTab('Gallery');
   }, [tab, tabs]);
   const until = entry?.deadline ?? null;

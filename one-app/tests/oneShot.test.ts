@@ -145,7 +145,7 @@ describe('global one-shot mobile service', () => {
 
   it('shows only Gallery and Top 100 until server eligibility is granted', () => {
     expect(visibleOneShotTabs(false)).toEqual(['Gallery', 'Top 100']);
-    expect(visibleOneShotTabs(true)).toEqual(['Queue', 'Gallery', 'Top 100', 'Market', 'Account']);
+    expect(visibleOneShotTabs(true)).toEqual(['Queue', 'Gallery', 'Top 100', 'Market']);
   });
 
   it('surfaces startup errors for retry rather than anonymous fallback', async () => {
