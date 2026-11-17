@@ -190,6 +190,8 @@ const de = {
     popular: 'Beliebteste',
     highlights: 'Highlights',
     last24h: 'Die letzten 24 Stunden',
+    today: 'Heute',
+    todayCount: 'Heute • {{count}} Fotos',
     liveStudio: 'Live-Backstube aktiv',
     upToDate: 'Du bist auf dem neuesten Stand!',
     sharePhoto: 'Eigenes Foto teilen',

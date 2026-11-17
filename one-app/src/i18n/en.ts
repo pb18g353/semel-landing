@@ -190,6 +190,8 @@ const en = {
     popular: 'Popular',
     highlights: 'Highlights',
     last24h: 'The last 24 hours',
+    today: 'Today',
+    todayCount: 'Today • {{count}} photos',
     liveStudio: 'Live backstage active',
     upToDate: "You're all caught up!",
     sharePhoto: 'Share your own photo',

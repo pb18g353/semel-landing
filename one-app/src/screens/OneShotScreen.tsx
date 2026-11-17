@@ -691,6 +691,11 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
         {tab === 'Gallery' && <>
           <View style={styles.pillRow}>
             <View style={styles.livePill}><View style={styles.liveDot} /><Text style={styles.livePillText}>{t('gallery.last24h')}</Text></View>
+            {(() => {
+              const today = new Date().toDateString();
+              const todayCount = photos.filter((photo) => new Date(photo.created_at).toDateString() === today).length;
+              return todayCount > 0 ? <View style={styles.livePill}><Text style={styles.livePillText}>{t('gallery.todayCount', { count: todayCount })}</Text></View> : null;
+            })()}
           </View>
           <Text style={styles.title}>{t('gallery.latestTitle')}</Text>
           <View style={styles.filterRow}>
