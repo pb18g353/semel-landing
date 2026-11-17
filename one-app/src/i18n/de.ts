@@ -77,6 +77,7 @@ const de = {
     bronze: 'Bronze',
     risers: 'Aufsteiger #4 bis #10',
     liveTicker: 'Live-Ticker',
+    respect: 'RESPEKT',
   },
   me: {
     title: 'Dein One Shot',
@@ -252,6 +253,10 @@ const de = {
     yes: 'ja',
     no: 'nein',
     signOut: 'Abmelden zu öffentlichem Stöbern',
+    signOutShort: 'Abmelden',
+    newEntry: 'Neuer Eintrag',
+    settingsTitle: 'Einstellungen',
+    settingsNotifications: 'Benachrichtigungen',
     handleTitle: 'Benutzername',
     handleUnset: 'Noch kein öffentlicher Benutzername. E-Mail und Telefon bleiben privat.',
     handleLabel: 'Dein @Benutzername',

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Aperture, ArrowRight, ArrowUpRight, Camera, ChevronDown, Clock3, Eye, Globe2, ImagePlus, LogOut, Users } from 'lucide-react-native';
+import { Aperture, ArrowRight, ArrowUpRight, Camera, ChevronDown, Clock3, Eye, Globe2, Heart, ImagePlus, LogOut, Users } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import type { OneShotBrandBroadcast, OneShotPhoto, OneShotState } from '../lib/oneShot';
 import { canJoinOneShot } from '../lib/oneShot';
@@ -48,6 +48,7 @@ type Props = {
   onUpload: () => void;
   onOpen: () => void;
   onVote: () => void;
+  onLike: () => void;
 };
 
 export default function LiveMoment(props: Props) {
@@ -64,6 +65,7 @@ export default function LiveMoment(props: Props) {
   const consumed = account?.kind === 'private' && account.consumed;
   const eligible = canJoinOneShot(account ?? null);
   const canVote = !!account?.eligible && !!photo && !photo.is_own && !photo.has_voted && props.visibleSeconds > 0;
+  const canLike = !!account?.eligible && !!photo && !photo.is_own && !photo.has_liked;
   const beforeLaunch = props.launchSeconds > 0;
   const remaining = props.visibleSeconds >= 3600
     ? t('live.hoursLeft', { count: Math.ceil(props.visibleSeconds / 3600) })
@@ -141,9 +143,17 @@ export default function LiveMoment(props: Props) {
       <View style={styles.inline}><Globe2 size={14} color={colors.textMuted} /><Text style={styles.small}>{t('live.worldwide')}</Text></View>
     </View>
     {props.brandBroadcast ? props.brandMedia : photo ? <View>
-      <Pressable accessibilityRole="button" accessibilityLabel={t('live.openLatest')} disabled={busy} onPress={props.onOpen}>
-        {props.image}
-      </Pressable>
+      <View style={styles.photoFrame}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('live.openLatest')} disabled={busy} onPress={props.onOpen}>
+          {props.image}
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={photo.has_liked ? t('engagement.likeGiven') : t('engagement.reactLive')}
+          accessibilityState={{ disabled: busy || !canLike, selected: photo.has_liked }}
+          disabled={busy || !canLike} onPress={props.onLike}
+          style={[styles.likeOverlay, photo.has_liked && styles.likeOverlayGiven]}>
+          <Heart size={20} color={photo.has_liked ? colors.danger : colors.text} fill={photo.has_liked ? colors.danger : 'transparent'} />
+        </Pressable>
+      </View>
       <View style={styles.photoActions}>
         <View style={styles.inline}>
           <Pressable accessibilityRole="button" accessibilityLabel={photo.is_own ? t('live.yourPhoto') : photo.has_voted ? t('live.alreadyLiked') : t('live.likePhoto')}
@@ -183,23 +193,26 @@ const getStyles = themedStyles((colors: ThemeColors) => StyleSheet.create({
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent },
   small: { color: colors.textMuted, fontSize: 12, lineHeight: 18, fontFamily: fonts.body },
   muted: { color: colors.textMuted, fontSize: 14, lineHeight: 21, fontFamily: fonts.body },
-  queue: { padding: 20, gap: 12, borderRadius: 26, backgroundColor: colors.surface, elevation: 3, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } },
+  queue: { padding: 20, gap: 12, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, elevation: 3, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 4, height: 4 } },
   queueTitle: { color: colors.text, fontSize: 28, lineHeight: 32, fontFamily: fonts.display },
   activeHeader: { gap: 6 },
   timerRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  position: { fontSize: 44, fontFamily: fonts.displayBold, color: colors.onPop, backgroundColor: colors.lime, borderRadius: 999, overflow: 'hidden', paddingHorizontal: 16, paddingVertical: 4, maxWidth: '45%' },
+  position: { fontSize: 44, fontFamily: fonts.displayBold, color: colors.onPop, backgroundColor: colors.lime, borderRadius: 999, overflow: 'hidden', paddingHorizontal: 16, paddingVertical: 4, maxWidth: '45%', borderWidth: 2, borderColor: colors.border, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 3, height: 3 }, elevation: 3 },
   captureActions: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
-  capture: { minWidth: 120, flex: 1, minHeight: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: colors.accent, borderRadius: 999 },
-  action: { backgroundColor: colors.inverse, minHeight: 54, borderRadius: 999, paddingVertical: 14, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  capture: { minWidth: 120, flex: 1, minHeight: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: colors.accent, borderRadius: 999, borderWidth: 2, borderColor: colors.border, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 4, height: 4 }, elevation: 3 },
+  action: { backgroundColor: colors.inverse, minHeight: 54, borderRadius: 999, paddingVertical: 14, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, borderWidth: 2, borderColor: colors.border, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 4, height: 4 }, elevation: 3 },
   actionText: { color: colors.onAccent, fontSize: 16, fontFamily: fonts.display, flexShrink: 1 },
   actionInverseText: { color: colors.onInverse, fontSize: 16, fontFamily: fonts.display, flexShrink: 1 },
-  secondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  secondary: { backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 4, height: 4 }, elevation: 3 },
   secondaryText: { color: colors.text, fontSize: 15, fontFamily: fonts.bodySemiBold },
   dim: { opacity: 0.45 },
   leave: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   rulesToggle: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', minHeight: 44, gap: 6 },
   rotated: { transform: [{ rotate: '180deg' }] },
   rules: { gap: 10 },
+  photoFrame: { position: 'relative' },
+  likeOverlay: { position: 'absolute', top: 12, right: 12, width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 3, height: 3 }, elevation: 3 },
+  likeOverlayGiven: { backgroundColor: colors.accentSoft, borderColor: colors.danger },
   photoActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 60 },
   iconAction: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, minWidth: 44, justifyContent: 'center' },
   count: { color: colors.text, fontFamily: fonts.bodySemiBold, fontSize: 14, fontVariant: ['tabular-nums'] },
@@ -209,8 +222,8 @@ const getStyles = themedStyles((colors: ThemeColors) => StyleSheet.create({
   launch: { color: colors.accentPressed, fontSize: 14, fontFamily: fonts.bodySemiBold },
   launchBlock: { gap: 3 },
   launchCountdown: { color: colors.text, fontSize: 32, fontFamily: fonts.displayBold, fontVariant: ['tabular-nums'] },
-  empty: { aspectRatio: 1.15, minHeight: 230, justifyContent: 'center', alignItems: 'center', gap: 12, backgroundColor: colors.lilac, borderRadius: 26, padding: 28 },
-  emptyFrame: { width: 76, height: 88, borderRadius: 18, justifyContent: 'center', alignItems: 'center', transform: [{ rotate: '-7deg' }], marginBottom: 10, backgroundColor: colors.surface },
+  empty: { aspectRatio: 1.15, minHeight: 230, justifyContent: 'center', alignItems: 'center', gap: 12, backgroundColor: colors.lilac, borderRadius: 24, padding: 28, borderWidth: 2, borderColor: colors.border, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 5, height: 5 }, elevation: 4 },
+  emptyFrame: { width: 76, height: 88, borderRadius: 18, justifyContent: 'center', alignItems: 'center', transform: [{ rotate: '-7deg' }], marginBottom: 10, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 3, height: 3 }, elevation: 3 },
   emptyTitle: { fontSize: 24, fontFamily: fonts.display, textAlign: 'center', color: colors.onPop, lineHeight: 29 },
   emptyText: { fontSize: 13, textAlign: 'center', color: colors.onPop, fontFamily: fonts.body },
   footer: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 6 },

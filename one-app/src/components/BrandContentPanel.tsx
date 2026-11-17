@@ -165,20 +165,20 @@ export default function BrandContentPanel({ entry, disabled = false, onChanged }
 }
 
 const getStyles = themedStyles((colors: ThemeColors) => StyleSheet.create({
-  section: { gap: 12, paddingVertical: 18, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border },
+  section: { gap: 12, paddingVertical: 18, borderTopWidth: 2, borderBottomWidth: 2, borderColor: colors.border },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   title: { color: colors.text, fontSize: 24, lineHeight: 28, fontFamily: fonts.display, flexShrink: 1 },
   refresh: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   muted: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   action: { minHeight: 44, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
-    backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 999, flexGrow: 1 },
+    backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 2, borderRadius: 999, flexGrow: 1, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 3, height: 3 }, elevation: 3 },
   actionText: { color: colors.text, fontSize: 13, fontFamily: fonts.bodySemiBold, flexShrink: 1, textAlign: 'center' },
   dangerAction: { borderColor: colors.danger },
   dangerText: { color: colors.danger },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.45 },
-  asset: { gap: 8, padding: 14, borderWidth: 1, borderColor: colors.border, borderRadius: 20, backgroundColor: colors.surface },
+  asset: { gap: 8, padding: 14, borderWidth: 2, borderColor: colors.border, borderRadius: 20, backgroundColor: colors.surface, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 3, height: 3 }, elevation: 3 },
   assetHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
   assetTitle: { color: colors.text, fontSize: 14, fontFamily: fonts.bodySemiBold },
   status: { color: colors.accentPressed, fontSize: 12, fontFamily: fonts.bodySemiBold },

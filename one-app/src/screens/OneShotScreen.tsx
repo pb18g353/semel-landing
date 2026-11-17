@@ -62,7 +62,7 @@ function Button({ title, onPress, disabled = false, variant = 'primary', icon: I
         pressed && !disabled && (isPrimary ? styles.buttonPressed : styles.buttonSecondaryPressed),
         disabled && styles.disabled,
       ]}>
-      {Icon ? <Icon size={18} color={isPrimary ? colors.onInverse : colors.text} /> : null}
+      {Icon ? <Icon size={18} color={isPrimary ? colors.onAccent : colors.text} /> : null}
       <Text style={[styles.buttonText, !isPrimary && styles.buttonTextSecondary]}>{title}</Text>
     </Pressable>
   );
@@ -631,6 +631,13 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
           <View style={styles.gridItem} key={photo.id}>
             <View style={styles.feedMedia}>
               <PhotoImage path={photo.storage_path} onPress={() => openPhoto(photo)} />
+              <Pressable accessibilityRole="button" accessibilityLabel={photo.has_liked ? t('engagement.likeGiven') : t('engagement.reactLive')}
+                accessibilityState={{ disabled: busy || photo.is_own || photo.has_liked, selected: photo.has_liked }}
+                disabled={busy || photo.is_own || photo.has_liked}
+                onPress={() => engage(photo, 'like')}
+                style={[styles.likeButton, photo.has_liked && styles.likeButtonGiven]}>
+                <Heart size={18} color={photo.has_liked ? colors.danger : colors.text} fill={photo.has_liked ? colors.danger : 'transparent'} />
+              </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel={t(photo.is_own ? 'photoCard.ownShot'
                 : photo.has_voted ? 'photoCard.shotGiven'
                   : account?.eligible ? 'photoCard.shotAction' : 'photoCard.shotSignIn', { count: photo.votes })}
@@ -640,7 +647,7 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
                   ? void act(async () => { await engageOneShotPhoto(photo.id, 'vote'); })
                   : setTab('Account')}
                 style={[styles.feedShot, photo.has_voted && styles.feedShotGiven]}>
-                <Aperture size={19} color={photo.has_voted ? colors.onAccent : '#FFFFFF'} />
+                <Aperture size={19} color={photo.has_voted ? colors.onAccent : colors.onInverse} />
                 <Text style={[styles.feedShotText, photo.has_voted && styles.feedShotTextGiven]}>{t('photoCard.shot')}  {photo.votes}</Text>
               </Pressable>
             </View>
@@ -723,6 +730,7 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
             onUpload={() => void act(() => choosePhoto(false))}
             onOpen={() => { if (latestPhoto) openPhoto(latestPhoto); }}
             onVote={() => void act(async () => { if (latestPhoto) await engageOneShotPhoto(latestPhoto.id, 'vote'); })}
+            onLike={() => void act(async () => { if (latestPhoto) await engageOneShotPhoto(latestPhoto.id, 'like'); })}
           />
           {pendingEntry && <View style={styles.card}>
             <Text style={styles.muted}>{t('queue.retryPublishInfo')}</Text>
@@ -756,14 +764,33 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
               <PhotoImage path={item.photo.storage_path} onPress={() => openPhoto(item.photo)} />
               <Text style={styles.text}>{item.handle ? `@${item.handle}` : t('photoCard.oneShot')}</Text>
               <View style={styles.engagementRow}>
-                <View style={styles.engagementChip}><Heart size={14} color={colors.danger} /><Text style={styles.engagementChipText}>{item.photo.likes}</Text></View>
+                <Pressable accessibilityRole="button" accessibilityLabel={item.photo.has_liked ? t('engagement.likeGiven') : t('engagement.reactLive')}
+                  accessibilityState={{ disabled: busy || item.photo.is_own || item.photo.has_liked, selected: item.photo.has_liked }}
+                  disabled={busy || item.photo.is_own || item.photo.has_liked}
+                  onPress={() => engage(item.photo, 'like')}
+                  style={[styles.engagementChip, item.photo.has_liked && styles.engagementChipGiven]}>
+                  <Heart size={14} color={item.photo.has_liked ? colors.danger : colors.textMuted} fill={item.photo.has_liked ? colors.danger : 'transparent'} /><Text style={styles.engagementChipText}>{item.photo.likes}</Text>
+                </Pressable>
                 <View style={styles.engagementChip}><Aperture size={14} color={colors.textMuted} /><Text style={styles.engagementChipText}>{item.photo.votes}</Text></View>
               </View>
+              {item.rank === 1 && <Button icon={Heart} title={t('hallOfFame.respect')} disabled={busy || item.photo.is_own || item.photo.has_liked} onPress={() => engage(item.photo, 'like')} />}
             </View>
           ))}
           {top100 && top100.length > 0 && <View style={styles.card}>
             <Text style={styles.label}>{t('hallOfFame.risers')}</Text>
-            <Text style={styles.muted}>{t('hallOfFame.liveTicker')}</Text>
+            {top100.filter((item) => item.rank >= 4 && item.rank <= 10).map((item) => (
+              <View style={styles.riserRow} key={item.photo.id}>
+                <Text style={styles.riserRank}>{t('hallOfFame.place', { rank: item.rank })}</Text>
+                <Text style={styles.riserHandle}>{item.handle ? `@${item.handle}` : t('photoCard.oneShot')}</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={item.photo.has_liked ? t('engagement.likeGiven') : t('engagement.reactLive')}
+                  accessibilityState={{ disabled: busy || item.photo.is_own || item.photo.has_liked, selected: item.photo.has_liked }}
+                  disabled={busy || item.photo.is_own || item.photo.has_liked}
+                  onPress={() => engage(item.photo, 'like')}
+                  style={[styles.engagementChip, item.photo.has_liked && styles.engagementChipGiven]}>
+                  <Heart size={14} color={item.photo.has_liked ? colors.danger : colors.textMuted} fill={item.photo.has_liked ? colors.danger : 'transparent'} /><Text style={styles.engagementChipText}>{item.photo.likes}</Text>
+                </Pressable>
+              </View>
+            ))}
           </View>}
           <View style={styles.card}>
             <Text style={styles.label}>{t('ranking.bestSpot')}</Text>
@@ -833,6 +860,7 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
             <Text style={styles.muted}>{t('me.active', { count: 1, total: 1 })}</Text>
             {entry.status === 'active' && <Text style={styles.label}>{t('me.rank', { rank: entry.position })}</Text>}
             <Text style={styles.text}>{t('me.yourShot')}</Text>
+            {account?.eligible && entry.status === 'active' && !entry.is_ad && <Button icon={ImagePlus} title={t('account.newEntry')} disabled={busy} onPress={() => void act(() => choosePhoto(true))} />}
           </View>}
           {account?.suspended && account.suspension && <View style={[styles.card, styles.alertCard]}>
             <Text style={styles.title}>{t('suspension.title')}</Text>
@@ -866,6 +894,23 @@ export default function OneShotScreen({ userId, userIdentity, userEmail = null, 
             })}</Text>}
             {userId && <Button title={t('account.signOut')} disabled={busy} onPress={() => void act(signOutOneShot)} />}
           </View>
+          {userId && <View style={styles.card}>
+            <Text style={styles.title}>{t('account.settingsTitle')}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('account.settingsNotifications')}
+              disabled={busy} onPress={() => void openNotifications()}
+              style={({ pressed }) => [styles.settingsRow, pressed && !busy && styles.settingsRowPressed]}>
+              <Bell size={18} color={colors.text} />
+              <Text style={styles.settingsRowText}>{t('account.settingsNotifications')}</Text>
+              <ArrowRight size={18} color={colors.textMuted} />
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('account.signOutShort')}
+              disabled={busy} onPress={() => void act(signOutOneShot)}
+              style={({ pressed }) => [styles.settingsRow, pressed && !busy && styles.settingsRowPressed]}>
+              <LogOut size={18} color={colors.danger} />
+              <Text style={[styles.settingsRowText, styles.settingsRowTextDanger]}>{t('account.signOutShort')}</Text>
+              <ArrowRight size={18} color={colors.textMuted} />
+            </Pressable>
+          </View>}
           {account?.kind === 'business' && !account.suspended &&
             <BrandContentPanel entry={entry ?? null} disabled={busy} onChanged={() => { void refresh(); }} />}
           {userId && <View style={styles.card}>
@@ -1208,22 +1253,22 @@ const getStyles = themedStyles((colors: ThemeColors) => StyleSheet.create({
   brandDot: { color: colors.text },
   headerActions: { flexDirection: 'row', gap: 12, alignItems: 'center', flexShrink: 1 },
   worldLabel: { flexDirection: 'row', gap: 6, alignItems: 'center', flexShrink: 1 },
-  profileButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 2 },
+  profileButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 3, height: 3 }, elevation: 3 },
   shrink: { flexShrink: 1 },
   caption: { color: colors.textMuted, fontSize: 10, fontFamily: fonts.bodySemiBold, letterSpacing: 1, textTransform: 'uppercase' },
   subtitle: { color: colors.textMuted, paddingHorizontal: 20, paddingBottom: 12 },
-  tabs: { flexDirection: 'row', backgroundColor: colors.tabBar, borderRadius: 999, marginHorizontal: 14, marginBottom: 14, paddingHorizontal: 6, paddingVertical: 4 },
+  tabs: { flexDirection: 'row', backgroundColor: colors.tabBar, borderRadius: 999, marginHorizontal: 14, marginBottom: 14, paddingHorizontal: 6, paddingVertical: 4, borderWidth: 2, borderColor: colors.border, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 3, height: 3 }, elevation: 3 },
   tab: { flex: 1, minWidth: 0, minHeight: 58, justifyContent: 'center', alignItems: 'center', gap: 4 },
   activeTab: {},
   tabText: { color: colors.tabInactive, fontSize: 11, fontFamily: fonts.bodySemiBold },
   selectedText: { color: colors.tabActive, fontFamily: fonts.bodyBold },
   content: { padding: 20, gap: 16, paddingBottom: 28, width: '100%', maxWidth: 620, alignSelf: 'center' },
-  card: { backgroundColor: colors.surface, borderRadius: 26, padding: 18, gap: 12, elevation: 3, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } },
+  card: { backgroundColor: colors.surface, borderRadius: 24, padding: 18, gap: 12, borderWidth: 2, borderColor: colors.border, elevation: 3, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 4, height: 4 } },
   feedItem: { gap: 10, paddingBottom: 18, borderBottomWidth: 1, borderBottomColor: colors.border },
-  feedMedia: { position: 'relative', aspectRatio: 1, justifyContent: 'center', backgroundColor: colors.surface, borderRadius: 22, overflow: 'hidden' },
-  feedShot: { position: 'absolute', right: 12, bottom: 12, minHeight: 44, paddingHorizontal: 16, borderRadius: 999, flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: 'rgba(42,31,26,0.82)' },
+  feedMedia: { position: 'relative', aspectRatio: 1, justifyContent: 'center', backgroundColor: colors.surface, borderRadius: 22, overflow: 'hidden', borderWidth: 2, borderColor: colors.border },
+  feedShot: { position: 'absolute', right: 12, bottom: 12, minHeight: 44, paddingHorizontal: 16, borderRadius: 999, flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: colors.inverse, borderWidth: 2, borderColor: colors.border, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 3, height: 3 }, elevation: 3 },
   feedShotGiven: { backgroundColor: colors.accent },
-  feedShotText: { color: '#FFFFFF', fontSize: 14, fontFamily: fonts.bodyBold },
+  feedShotText: { color: colors.onInverse, fontSize: 14, fontFamily: fonts.bodyBold },
   feedShotTextGiven: { color: colors.onAccent },
   title: { color: colors.text, fontSize: 26, lineHeight: 30, fontFamily: fonts.display },
   label: { color: colors.accentPressed, fontSize: 16, fontFamily: fonts.bodyBold },
@@ -1231,73 +1276,82 @@ const getStyles = themedStyles((colors: ThemeColors) => StyleSheet.create({
   muted: { color: colors.textMuted, fontSize: 14, lineHeight: 21, fontFamily: fonts.body },
   warning: { color: colors.danger, fontSize: 14, lineHeight: 22, fontFamily: fonts.body },
   notice: { color: colors.accentPressed, fontSize: 14, lineHeight: 22, fontFamily: fonts.body },
-  disabledNotice: { backgroundColor: colors.surface, borderRadius: 16, padding: 12, borderWidth: 1, borderColor: colors.border },
+  disabledNotice: { backgroundColor: colors.surface, borderRadius: 16, padding: 12, borderWidth: 2, borderColor: colors.border },
   disabledNoticeText: { color: colors.textMuted, fontSize: 13, lineHeight: 19, fontFamily: fonts.bodySemiBold },
-  button: { backgroundColor: colors.inverse, paddingVertical: 15, paddingHorizontal: 20, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  button: { backgroundColor: colors.accent, paddingVertical: 15, paddingHorizontal: 20, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 2, borderColor: colors.border, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 4, height: 4 }, elevation: 3 },
   buttonFlex: { flex: 1 },
-  buttonSecondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  buttonPressed: { opacity: 0.82 },
-  buttonSecondaryPressed: { backgroundColor: colors.accentSoft },
-  buttonText: { color: colors.onInverse, textAlign: 'center', fontSize: 16, fontFamily: fonts.display },
+  buttonSecondary: { backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 4, height: 4 }, elevation: 3 },
+  buttonPressed: { shadowOpacity: 0, shadowOffset: { width: 0, height: 0 }, transform: [{ translateX: 3 }, { translateY: 3 }], elevation: 0 },
+  buttonSecondaryPressed: { backgroundColor: colors.accentSoft, shadowOpacity: 0, shadowOffset: { width: 0, height: 0 }, transform: [{ translateX: 3 }, { translateY: 3 }], elevation: 0 },
+  buttonText: { color: colors.onAccent, textAlign: 'center', fontSize: 16, fontFamily: fonts.display },
   buttonTextSecondary: { color: colors.text },
   disabled: { opacity: 0.45 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  languageOption: { flex: 1, minHeight: 44, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
+  languageOption: { flex: 1, minHeight: 44, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: colors.background, borderWidth: 2, borderColor: colors.border },
   languageOptionSelected: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   languageOptionText: { color: colors.textMuted, fontSize: 14, fontFamily: fonts.bodySemiBold },
   languageOptionTextSelected: { color: colors.accentPressed },
   countdown: { color: colors.accent, fontSize: 52, fontFamily: fonts.displayBold, letterSpacing: -1 },
   field: { gap: 6 },
   fieldLabel: { color: colors.text, fontSize: 13, fontFamily: fonts.bodySemiBold },
-  input: { color: colors.text, fontFamily: fonts.body, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 14, fontSize: 16 },
+  input: { color: colors.text, fontFamily: fonts.body, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, borderRadius: 16, padding: 14, fontSize: 16 },
   cameraScreen: { flex: 1, backgroundColor: '#000000' },
   cameraPreview: { ...StyleSheet.absoluteFill },
   cameraOverlay: { flex: 1, justifyContent: 'space-between', padding: 20 },
   cameraTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   cameraClose: { alignSelf: 'flex-end', width: 48, height: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 24 },
-  cameraShutter: { width: 76, height: 76, alignSelf: 'center', borderRadius: 38, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: '#FFFFFF', marginBottom: 12 },
+  cameraShutter: { width: 76, height: 76, alignSelf: 'center', borderRadius: 38, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: colors.onAccent, marginBottom: 12 },
   cameraTimer: { color: '#FFFFFF', fontSize: 20, fontFamily: fonts.displayBold, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.45)' },
-  secureInputContainer: { minHeight: 52, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16 },
+  secureInputContainer: { minHeight: 52, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, borderRadius: 16 },
   secureInputContainerFocused: { borderColor: colors.accent, borderWidth: 2 },
   secureInput: { flex: 1, color: colors.text, padding: 14, fontSize: 16, fontFamily: fonts.body },
   passwordToggle: { width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   inputMultiline: { minHeight: 96, textAlignVertical: 'top' },
-  alertCard: { backgroundColor: colors.surface, borderRadius: 22, padding: 16, gap: 12, borderWidth: 1, borderColor: colors.dangerSoft },
-  reasonOption: { minHeight: 44, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
+  alertCard: { backgroundColor: colors.surface, borderRadius: 22, padding: 16, gap: 12, borderWidth: 2, borderColor: colors.danger },
+  reasonOption: { minHeight: 44, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: colors.background, borderWidth: 2, borderColor: colors.border },
   blockRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   blockText: { flex: 1 },
   inputFocused: { borderColor: colors.accent, borderWidth: 2, padding: 13 },
-  photo: { width: '100%', aspectRatio: 1, backgroundColor: colors.surface, borderRadius: 22 },
+  photo: { width: '100%', aspectRatio: 1, backgroundColor: colors.surface, borderRadius: 22, borderWidth: 2, borderColor: colors.border },
   largePhoto: { aspectRatio: 0.8 },
-  testTradeNotice: { backgroundColor: colors.accentSoft, borderRadius: 16, padding: 12, borderWidth: 1, borderColor: colors.accent },
+  testTradeNotice: { backgroundColor: colors.accentSoft, borderRadius: 16, padding: 12, borderWidth: 2, borderColor: colors.accent },
   testTradeNoticeText: { color: colors.accentPressed, fontSize: 13, lineHeight: 19, fontFamily: fonts.bodySemiBold },
   modalBackdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', alignItems: 'center', padding: 24 },
-  modalCard: { backgroundColor: colors.surface, borderRadius: 26, padding: 22, gap: 14, width: '100%', maxWidth: 420 },
+  modalCard: { backgroundColor: colors.surface, borderRadius: 24, padding: 22, gap: 14, width: '100%', maxWidth: 420, borderWidth: 2, borderColor: colors.border, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 5, height: 5 }, elevation: 4 },
   modalTitle: { color: colors.text, fontSize: 22, lineHeight: 26, fontFamily: fonts.display },
   modalText: { color: colors.textMuted, fontSize: 14, lineHeight: 21, fontFamily: fonts.body },
   modalActions: { flexDirection: 'row', gap: 10 },
   modalHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   pillRow: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
-  livePill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.liveSoft },
+  livePill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.liveSoft, borderWidth: 2, borderColor: colors.border },
   liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.live },
   livePillText: { color: colors.live, fontSize: 13, fontFamily: fonts.bodySemiBold },
-  hallBadge: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.accentSoft },
+  hallBadge: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.accentSoft, borderWidth: 2, borderColor: colors.border, transform: [{ rotate: '-2deg' }] },
   hallBadgeText: { color: colors.accentPressed, fontSize: 13, fontFamily: fonts.bodyBold, letterSpacing: 1, textTransform: 'uppercase' },
   filterRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  filterPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  filterPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border },
   filterPillActive: { backgroundColor: colors.live, borderColor: colors.live },
   filterPillText: { color: colors.textMuted, fontSize: 13, fontFamily: fonts.bodySemiBold },
   filterPillTextActive: { color: '#FFFFFF' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginHorizontal: -6 },
   gridItem: { width: '48%', gap: 8 },
   engagementRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
-  engagementChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
+  engagementChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.background, borderWidth: 2, borderColor: colors.border },
   engagementChipGiven: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
   engagementChipText: { color: colors.text, fontSize: 12, fontFamily: fonts.bodySemiBold },
   notificationDot: { position: 'absolute', top: 8, right: 8, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger, borderWidth: 2, borderColor: colors.surface },
   messageOwn: { alignSelf: 'flex-end', maxWidth: '80%' },
   chatInputRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   profileRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  profileAvatar: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
+  profileAvatar: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft, borderWidth: 2, borderColor: colors.border },
   profileMeta: { flex: 1, gap: 2 },
+  likeButton: { position: 'absolute', top: 12, right: 12, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, shadowColor: colors.shadow, shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 3, height: 3 }, elevation: 3 },
+  likeButtonGiven: { backgroundColor: colors.accentSoft, borderColor: colors.danger },
+  riserRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  riserRank: { color: colors.accentPressed, fontSize: 13, fontFamily: fonts.bodyBold, minWidth: 84 },
+  riserHandle: { flex: 1, color: colors.text, fontSize: 14, fontFamily: fonts.bodySemiBold },
+  settingsRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.background, borderWidth: 2, borderColor: colors.border },
+  settingsRowPressed: { backgroundColor: colors.accentSoft, transform: [{ translateX: 2 }, { translateY: 2 }] },
+  settingsRowText: { flex: 1, color: colors.text, fontSize: 15, fontFamily: fonts.bodySemiBold },
+  settingsRowTextDanger: { color: colors.danger },
 }));

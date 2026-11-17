@@ -82,8 +82,8 @@ export default function BrandMomentMedia({ broadcast }: { broadcast: OneShotBran
 const getStyles = themedStyles((colors: ThemeColors) => StyleSheet.create({
   container: { gap: 10 },
   label: { color: colors.accentPressed, fontSize: 12, fontFamily: fonts.bodyBold },
-  photo: { width: '100%', aspectRatio: 1.15, backgroundColor: colors.surface, borderRadius: 22 },
-  videoFrame: { width: '100%', maxWidth: 360, aspectRatio: 9 / 16, alignSelf: 'center', backgroundColor: '#101114', borderRadius: 22, overflow: 'hidden' },
+  photo: { width: '100%', aspectRatio: 1.15, backgroundColor: colors.surface, borderRadius: 22, borderWidth: 2, borderColor: colors.border },
+  videoFrame: { width: '100%', maxWidth: 360, aspectRatio: 9 / 16, alignSelf: 'center', backgroundColor: '#101114', borderRadius: 22, overflow: 'hidden', borderWidth: 2, borderColor: colors.border },
   video: { width: '100%', height: '100%' },
   controls: { position: 'absolute', left: 12, right: 12, bottom: 12, flexDirection: 'row', justifyContent: 'space-between' },
   control: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.62)' },

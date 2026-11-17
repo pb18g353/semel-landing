@@ -77,6 +77,7 @@ const en = {
     bronze: 'Bronze',
     risers: 'Risers #4 to #10',
     liveTicker: 'Live ticker',
+    respect: 'RESPECT',
   },
   me: {
     title: 'Your One Shot',
@@ -252,6 +253,10 @@ const en = {
     yes: 'yes',
     no: 'no',
     signOut: 'Sign out to public browsing',
+    signOutShort: 'Sign out',
+    newEntry: 'New entry',
+    settingsTitle: 'Settings',
+    settingsNotifications: 'Notifications',
     handleTitle: 'Username',
     handleUnset: 'No public username yet. Your email and phone stay private.',
     handleLabel: 'Your @username',
