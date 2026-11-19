@@ -1,5 +1,18 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Settings-Design auf dem Profil-Screen ergaenzt - 19.11.2026
+
+- **Aenderung (nur Preview-Site, kein App-Code):** Der Profil/Account-Screen (`account.html`) zeigte bisher nur die "Notifications"-Zeile. Jetzt sind alle Settings-Sektionen der echten App im bestehenden semel.-Design (Light Mode, harte Schatten, Teal-Akzente) vorhanden:
+  - **Settings:** "Notifications" + neue "Sign out"-Zeile (rote Danger-Farbe #BA1A1A).
+  - **Username:** Info-Zeile, @username-Feld, "Save username"-Button (Teal), Suchfeld + "Search"-Button.
+  - **Language:** Pills English / Deutsch (English aktiv).
+  - **Appearance:** Pills System / Light / Dark (Light aktiv).
+  - **Blocked users:** Info + "You have not blocked anyone."
+- **Layout:** Content ist jetzt scrollbar (`.content` mit `overflow-y:auto`, Bottom-Padding 150px damit die fixierte Bottom-Nav nichts ueberlappt); `.phone` als Flex-Column mit fixer Hoehe 844px.
+- **Verifiziert:** Alle 5 Screens + kompletter Account-Screen per Playwright (390x844, deviceScaleFactor 2) erfasst; kein Nav-Overlap, Live/Market unveraendert.
+- **Farben:** Vom Nutzer als "gut" bestaetigt; konkrete Farbanpassungen sind noch offen (Nutzer soll Bereiche festlegen).
+- **Naechster Schritt:** Farben anpassen (Bereiche vom Nutzer waehlen), danach ggf. erneut commit/push.
+
 ## Checkpoint: semel.-Preview-Site mit klickbarer Navigation - 19.11.2026
 
 - **Entscheid Nutzer 19.11.2026: Weiterarbeiten OHNE Stitch.** Die Stitch-Screens werden nicht mehr als Arbeitsgrundlage verwendet; die lokale Preview-Site ist der neue Referenzstand fuer Design und Farben.
