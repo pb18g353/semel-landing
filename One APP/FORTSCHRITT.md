@@ -1,5 +1,27 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Live-Screen-Redesign + neue Markenfarben auf allen Screens - 20.11.2026
+
+- **Live-Screen-Redesign (nur Preview-Site, kein App-Code):** `live.html` zeigt jetzt den neuen Live-Auftritt mit 6 Funktionen, die im Referenz-Screenshot gefehlt haben:
+  - **Countdown** wie lange der momentane Liveauftritt noch laeuft (Pill "0:27 MIN.").
+  - **Name des Users** eingeblendet + Standort wenn freigegeben ("@LENA · LISSABON, ALFAMA" + gruenes Freigabe-Punkt).
+  - **Meine aktuelle Position** (teal Positionskarte "#1'284").
+  - **Wie viele warten noch** ("18'902 WARTEN NOCH").
+  - **Wie lange warte ich noch** ("CA. 3 TAGE WARTESCHLANGE").
+  - **Countdown-Balken** (orange Fortschrittsbalken 75% + "STAGE ENTRANCE").
+  - Top-Header (Logo + 3 Icon-Buttons) und Bottom-Nav bleiben unveraendert.
+- **Neue Markenfarben (vom Nutzer als Swatches geliefert, per Pixel-Extraktion exakt ermittelt):**
+  - Teal `#0D9488` -> `#00B2A9`
+  - Orange `#F59E0B` -> `#FFA500`
+  - Dark Teal `#115E59` -> `#00857F`
+  - Light Teal `#CCFBF1` -> `#CCF5F3`
+  - Neutral `#111` -> `#121214`
+- **Konsistenz:** Die neuen Markenfarben wurden auf ALLE 6 Screens (Live, Galerie, Top 100, Market, Profil, Index) angewendet - reine Farbtoken-Aenderung, kein Layout-Change. Design (Light Mode, Creme-Hintergrund #FAF6EC, weisse Karten, schwarze Rander, harte Schatten) bleibt identisch.
+- **Baseline:** Vor der Farbveraenderung wurde `baseline-live.png` (Live-Screen im alten Zustand) als Referenz gespeichert.
+- **Verifiziert:** Alle 5 Screens + kompletter Account-Screen per Playwright (390x844, deviceScaleFactor 2) neu erfasst; 0 alte Farbcodes verbleiben.
+- **Offen:** Gold `#B28E4C` (4. Swatch) ist noch keinem UI-Element zugeordnet - Einsatzort (z.B. Top-100-Raenge) vom Nutzer festlegen. Shot-Card-Gradient-Stops (#FDE68A/#EA580C/#7C2D12) evtl. an #FFA500 anpassen.
+- **Naechster Schritt:** Nutzer prueft die Screens; danach ggf. Gold-Einsatz + weitere Farbtuening.
+
 ## Checkpoint: Settings-Design auf dem Profil-Screen ergaenzt - 19.11.2026
 
 - **Aenderung (nur Preview-Site, kein App-Code):** Der Profil/Account-Screen (`account.html`) zeigte bisher nur die "Notifications"-Zeile. Jetzt sind alle Settings-Sektionen der echten App im bestehenden semel.-Design (Light Mode, harte Schatten, Teal-Akzente) vorhanden:
