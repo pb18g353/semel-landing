@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>semel. â€” gallery</title>
+<title>semel. — gallery</title>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 
@@ -17,27 +17,28 @@ body { width:390px; height:844px; background:#FAF6EC; font-family:'DM Sans',sans
 .icon-btn { width:40px; height:40px; border-radius:50%; background:#fff; border:2px solid #121214; box-shadow:3px 3px 0 #121214; display:flex; align-items:center; justify-content:center; }
 .icon-btn svg { width:18px; height:18px; stroke:#121214; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .content { padding:6px 16px 0; }
-.chips { display:flex; gap:8px; margin-bottom:14px; }
-.chip { display:inline-flex; align-items:center; gap:6px; background:#fff; border:2px solid #121214; border-radius:999px; padding:7px 13px; font-size:12px; font-weight:600; }
-.dot { width:8px; height:8px; border-radius:50%; background:#121214; }
-.heading { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:24px; margin-bottom:12px; }
+.counter-pill { display:inline-flex; align-items:center; gap:8px; background:#FFA500; border:2px solid #121214; border-radius:999px; padding:8px 14px; font-size:12px; font-weight:800; letter-spacing:0.4px; box-shadow:3px 3px 0 #121214; margin-bottom:14px; }
+.counter-dot { width:9px; height:9px; border-radius:50%; background:#EF4444; }
 .tabs { display:flex; gap:8px; margin-bottom:16px; }
 .tab-pill { border:2px solid #121214; border-radius:999px; padding:8px 15px; font-size:13px; font-weight:700; background:#fff; display:flex; align-items:center; gap:6px; }
 .tab-pill.active { background:#00857F; color:#fff; box-shadow:3px 3px 0 #121214; }
+.tab-pill .star { color:#B28E4C; }
 .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
 .shot { background:#fff; border:2px solid #121214; border-radius:18px; box-shadow:4px 4px 0 #121214; overflow:hidden; }
-.shot-img { height:150px; position:relative; }
-.img-137 { background:linear-gradient(135deg,#F9A8D4 0%,#4ADE80 100%); }
-.img-154 { background:linear-gradient(135deg,#60A5FA 0%,#A78BFA 100%); }
-.img-171 { background:linear-gradient(135deg,#34D399 0%,#00B2A9 100%); }
-.img-188 { background:linear-gradient(135deg,#FBBF24 0%,#4ADE80 100%); }
-.shot-badge { position:absolute; top:10px; left:10px; background:#00B2A9; color:#fff; border:2px solid #121214; border-radius:999px; padding:3px 9px; font-size:10px; font-weight:700; }
-.shot-info { padding:10px 12px 12px; }
-.shot-name { font-family:'Hanken Grotesk',sans-serif; font-weight:700; font-size:14px; margin-bottom:8px; }
-.shot-stats { display:flex; gap:10px; font-size:11px; font-weight:600; color:#374151; flex-wrap:wrap; }
-.s { display:flex; align-items:center; gap:3px; }
-.s svg { width:13px; height:13px; stroke:#374151; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-.s.liked svg { stroke:#EF4444; fill:#EF4444; }
+.shot-img { height:168px; position:relative; }
+.shot-img img { width:100%; height:100%; object-fit:cover; display:block; }
+.time-badge { position:absolute; top:10px; left:10px; background:#fff; border:2px solid #121214; border-radius:999px; padding:3px 9px; font-size:10px; font-weight:700; }
+.like-btn { position:absolute; top:10px; right:10px; width:34px; height:34px; border-radius:50%; background:#fff; border:2px solid #121214; display:flex; align-items:center; justify-content:center; }
+.like-btn svg { width:16px; height:16px; stroke:#121214; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.like-btn.liked svg { stroke:#EF4444; fill:#EF4444; }
+.shot-info { display:flex; align-items:center; gap:8px; padding:10px 12px 12px; }
+.avatar { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:12px; color:#fff; flex-shrink:0; }
+.av-m { background:#00B2A9; }
+.av-j { background:#FFA500; }
+.av-a { background:#B28E4C; }
+.av-n { background:#00857F; }
+.shot-user { font-size:13px; font-weight:600; }
+.shot-likes { margin-left:auto; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:13px; }
 .footnote { margin-top:16px; font-size:11px; color:#6B7280; text-align:center; }
 .bottom-nav { position:absolute; bottom:18px; left:16px; right:16px; background:#121214; border-radius:999px; display:flex; padding:11px 8px; }
 .tab { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; color:#9CA3AF; font-size:10px; font-weight:600; }
@@ -58,60 +59,28 @@ body { width:390px; height:844px; background:#FAF6EC; font-family:'DM Sans',sans
     </div>
   </div>
   <div class="content">
-    <div class="chips">
-      <div class="chip"><span class="dot"></span>The last 24 hours</div>
-      <div class="chip">Today • 10 photos</div>
-    </div>
-    <div class="heading">Latest gallery</div>
+    <div class="counter-pill"><span class="counter-dot"></span>HEUTE · 1'440 FOTOS</div>
     <div class="tabs">
-      <div class="tab-pill active">Latest</div>
-      <div class="tab-pill">🔥 Popular</div>
-      <div class="tab-pill">☆ Highlights</div>
+      <div class="tab-pill active">✦ Neueste</div>
+      <div class="tab-pill">🔥 Beliebteste</div>
+      <div class="tab-pill"><span class="star">★</span> Highlights</div>
     </div>
     <div class="grid">
       <div class="shot">
-        <div class="shot-img img-137"></div>
-        <div class="shot-info">
-          <div class="shot-name">Shot 137</div>
-          <div class="shot-stats">
-            <div class="s"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>79</div>
-            <div class="s"><svg viewBox="0 0 24 24"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>29</div>
-            <div class="s"><svg viewBox="0 0 24 24"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>7</div>
-            <div class="s">🔥3</div>
-          </div>
-        </div>
+        <div class="shot-img"><img src="gallery-1.jpg" alt="Brot"><div class="time-badge">12:04</div><div class="like-btn liked"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div></div>
+        <div class="shot-info"><div class="avatar av-m">M</div><div class="shot-user">@mika</div><div class="shot-likes">142</div></div>
       </div>
       <div class="shot">
-        <div class="shot-img img-154"></div>
-        <div class="shot-info">
-          <div class="shot-name">Shot 154</div>
-          <div class="shot-stats">
-            <div class="s liked"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>88</div>
-            <div class="s"><svg viewBox="0 0 24 24"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>33</div>
-            <div class="s"><svg viewBox="0 0 24 24"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>8</div>
-            <div class="s">🔥4</div>
-          </div>
-        </div>
+        <div class="shot-img"><img src="gallery-2.jpg" alt="Brot"><div class="time-badge">11:47</div><div class="like-btn"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div></div>
+        <div class="shot-info"><div class="avatar av-j">J</div><div class="shot-user">@jules</div><div class="shot-likes">98</div></div>
       </div>
       <div class="shot">
-        <div class="shot-img img-171"><div class="shot-badge">NEW</div></div>
-        <div class="shot-info">
-          <div class="shot-name">Shot 171</div>
-          <div class="shot-stats">
-            <div class="s"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>97</div>
-            <div class="s"><svg viewBox="0 0 24 24"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>37</div>
-          </div>
-        </div>
+        <div class="shot-img"><img src="gallery-3.jpg" alt="Brot"><div class="time-badge">11:32</div><div class="like-btn liked"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div></div>
+        <div class="shot-info"><div class="avatar av-a">A</div><div class="shot-user">@aya</div><div class="shot-likes">215</div></div>
       </div>
       <div class="shot">
-        <div class="shot-img img-188"></div>
-        <div class="shot-info">
-          <div class="shot-name">Shot 188</div>
-          <div class="shot-stats">
-            <div class="s liked"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>106</div>
-            <div class="s"><svg viewBox="0 0 24 24"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>41</div>
-          </div>
-        </div>
+        <div class="shot-img"><img src="gallery-4.jpg" alt="Brot"><div class="time-badge">10:58</div><div class="like-btn"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div></div>
+        <div class="shot-info"><div class="avatar av-n">N</div><div class="shot-user">@noah</div><div class="shot-likes">76</div></div>
       </div>
     </div>
     <div class="footnote">Visible to everyone until Nov 19, 2026, 9:07 AM</div>

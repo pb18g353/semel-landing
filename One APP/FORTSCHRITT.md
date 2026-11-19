@@ -1,5 +1,21 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Galerie-Screen-Redesign mit echten Fotos - 19.11.2026
+
+- **Galerie-Screen-Redesign (nur Preview-Site, kein App-Code):** `gallery.html` wurde nach dem Referenz-Screenshot des Nutzers neu aufgebaut, mit dem Live-Screen als Design-Vorlage:
+  - **24h-Counter-Pill** oben: orange `#FFA500` mit rotem Punkt - "HEUTE · 1'440 FOTOS" (Anzahl der in den laufenden 24h hochgeladenen Fotos).
+  - **3 Sortier-Pills:** "✦ Neueste" (aktiv, dunkles Teal `#00857F` + weisser Text + harter Schatten), "🔥 Beliebteste" (weiss), "★ Highlights" (weiss, goldener Stern `#B28E4C`).
+  - **2-Spalten-Grid** mit 4 echten Brot-Fotos (lokal gespeichert: `gallery-1.jpg` bis `gallery-4.jpg`), jeweils mit:
+    - Zeit-Badge oben links (weisse Pill, schwarzer Rand: 12:04 / 11:47 / 11:32 / 10:58).
+    - Like-Button oben rechts (weisser Kreis, rotes gefuelltes Herz wenn geliked, sonst Kontur).
+    - Info-Zeile unten: farbiger Avatar-Kreis (M/J/A/N) + @Username + rechtsbuendige Like-Zahl (142 / 98 / 215 / 76).
+  - Top-Header (Logo + 3 Icon-Buttons) und Bottom-Nav (Live/Gallery/Top 100/Market) bleiben unveraendert.
+- **Farben:** exakt uebernommen wie vom Live-Screen (Teal `#00B2A9`, Orange `#FFA500`, Dark Teal `#00857F`, harte Schatten `3px 3px 0 #121214`, Creme-Hintergrund `#FAF6EC`).
+- **Gold `#B28E4C`:** erstmals im UI eingesetzt - Stern der "Highlights"-Pill.
+- **Baseline:** Vor der Aenderung wurde `baseline-gallery.png` (Galerie im alten Zustand) als Referenz gespeichert.
+- **Verifiziert:** `screen-gallery.png` per Playwright (390x844, deviceScaleFactor 2) neu erfasst und visuell gegen das Referenzbild geprueft.
+- **Naechster Schritt:** Nutzer prueft den neuen Galerie-Screen; danach ggf. weitere Screens (Top 100, Market) im gleichen Stil anpassen.
+
 ## Checkpoint: Live-Screen-Redesign + neue Markenfarben auf allen Screens - 20.11.2026
 
 - **Live-Screen-Redesign (nur Preview-Site, kein App-Code):** `live.html` zeigt jetzt den neuen Live-Auftritt mit 6 Funktionen, die im Referenz-Screenshot gefehlt haben:
