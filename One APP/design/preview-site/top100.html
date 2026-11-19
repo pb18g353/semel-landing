@@ -3,42 +3,76 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>semel. â€” top100</title>
+<title>semel. — top100</title>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 
 * { margin:0; padding:0; box-sizing:border-box; }
-body { width:390px; height:844px; background:#FAF6EC; font-family:'DM Sans',sans-serif; color:#121214; overflow:hidden; }
+body { width:390px; background:#FAF6EC; font-family:'DM Sans',sans-serif; color:#121214; }
 
-.phone { width:390px; height:844px; position:relative; overflow:hidden; }
+.phone { width:390px; position:relative; }
 .header { display:flex; justify-content:space-between; align-items:center; padding:22px 16px 10px; }
 .logo { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:27px; color:#00B2A9; letter-spacing:-0.5px; }
 .header-icons { display:flex; gap:10px; }
 .icon-btn { width:40px; height:40px; border-radius:50%; background:#fff; border:2px solid #121214; box-shadow:3px 3px 0 #121214; display:flex; align-items:center; justify-content:center; }
 .icon-btn svg { width:18px; height:18px; stroke:#121214; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .content { padding:6px 16px 0; }
-.chip { display:inline-flex; align-items:center; gap:6px; background:#fff; border:2px solid #121214; border-radius:999px; padding:7px 13px; font-size:12px; font-weight:600; margin-bottom:14px; }
-.dot { width:8px; height:8px; border-radius:50%; background:#121214; }
-.heading { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:24px; margin-bottom:4px; }
-.subheading { font-size:13px; color:#6B7280; font-weight:500; margin-bottom:14px; }
+
+.hof-pill { display:inline-flex; align-items:center; gap:7px; background:#FFA500; border:2px solid #121214; border-radius:999px; padding:8px 15px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:13px; letter-spacing:0.5px; box-shadow:3px 3px 0 #121214; margin-bottom:16px; }
+
 .tabs { display:flex; gap:8px; margin-bottom:18px; }
-.tab-pill { border:2px solid #121214; border-radius:999px; padding:8px 15px; font-size:13px; font-weight:700; background:#fff; }
+.tab-pill { border:2px solid #121214; border-radius:999px; padding:9px 15px; font-size:13px; font-weight:700; background:#fff; display:flex; align-items:center; gap:7px; }
 .tab-pill.active { background:#00857F; color:#fff; box-shadow:3px 3px 0 #121214; }
-.place-card { background:#fff; border:2px solid #121214; border-radius:20px; box-shadow:5px 5px 0 #121214; overflow:hidden; }
-.place-label { display:flex; align-items:center; gap:8px; padding:14px 16px 10px; }
-.place-rank { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:15px; }
-.place-tag { background:#00B2A9; color:#fff; border:2px solid #121214; border-radius:999px; padding:3px 10px; font-size:10px; font-weight:700; letter-spacing:0.5px; }
-.place-img { height:230px; margin:0 16px; border:2px solid #121214; border-radius:14px; background:linear-gradient(135deg,#4ADE80 0%,#00B2A9 100%); position:relative; }
-.place-body { width:390px; height:844px; background:#FAF6EC; font-family:'DM Sans',sans-serif; color:#121214; overflow:hidden; }
-.place-user { font-family:'Hanken Grotesk',sans-serif; font-weight:700; font-size:16px; margin-bottom:12px; }
-.place-stats { display:flex; gap:12px; margin-bottom:14px; }
-.pstat { display:flex; align-items:center; gap:6px; font-size:14px; font-weight:700; border:2px solid #00B2A9; color:#00B2A9; border-radius:999px; padding:6px 13px; }
-.pstat svg { width:15px; height:15px; stroke:#00B2A9; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-.pstat.plain { border-color:#121214; color:#121214; }
-.pstat.plain svg { stroke:#121214; }
-.respect-btn { width:100%; background:#00B2A9; color:#fff; border:2px solid #121214; border-radius:14px; box-shadow:4px 4px 0 #121214; padding:13px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:14px; letter-spacing:1px; display:flex; align-items:center; justify-content:center; gap:8px; }
-.respect-btn svg { width:16px; height:16px; stroke:#fff; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-.bottom-nav { position:absolute; bottom:18px; left:16px; right:16px; background:#121214; border-radius:999px; display:flex; padding:11px 8px; }
+.tab-pill .dot { width:8px; height:8px; border-radius:50%; background:#fff; }
+
+.goat-card { background:#fff; border:2px solid #121214; border-radius:20px; box-shadow:5px 5px 0 #121214; padding:14px; margin-bottom:16px; }
+.goat-pill { display:inline-flex; align-items:center; gap:7px; background:#FFA500; border:2px solid #121214; border-radius:999px; padding:6px 13px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:12px; letter-spacing:0.5px; margin-bottom:12px; }
+.goat-img { height:260px; border:2px solid #121214; border-radius:14px; overflow:hidden; position:relative; background:#E5E7EB; }
+.goat-img img { width:100%; height:100%; object-fit:cover; display:block; }
+.goat-like { position:absolute; right:10px; bottom:10px; background:#fff; border:2px solid #121214; border-radius:999px; padding:6px 12px; display:flex; align-items:center; gap:6px; font-weight:700; font-size:13px; }
+.goat-like svg { width:14px; height:14px; fill:#FFA500; stroke:#121214; stroke-width:1.5; stroke-linejoin:round; }
+.goat-user { display:flex; align-items:center; gap:10px; margin-top:12px; }
+.avatar { width:36px; height:36px; border-radius:50%; border:2px solid #121214; display:flex; align-items:center; justify-content:center; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:13px; flex-shrink:0; position:relative; }
+.avatar.orange { background:#FFA500; }
+.avatar.teal { background:#00B2A9; }
+.avatar.white { background:#fff; }
+.online-dot { position:absolute; right:-2px; bottom:-2px; width:11px; height:11px; border-radius:50%; background:#00B2A9; border:2px solid #fff; }
+.goat-name { font-family:'Hanken Grotesk',sans-serif; font-weight:700; font-size:16px; display:flex; align-items:center; gap:6px; }
+.verified { width:16px; height:16px; flex-shrink:0; }
+.goat-sub { font-size:12px; color:#6B7280; font-weight:500; margin-top:2px; }
+
+.podium { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px; }
+.pod-card { background:#fff; border:2px solid #121214; border-radius:18px; box-shadow:4px 4px 0 #121214; padding:12px; }
+.rank-pill { display:inline-flex; align-items:center; gap:5px; border:2px solid #121214; border-radius:999px; padding:4px 10px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:10px; letter-spacing:0.5px; margin-bottom:10px; }
+.rank-pill.silver { background:#E5E7EB; }
+.rank-pill.bronze { background:#FFA500; }
+.pod-img { height:120px; border:2px solid #121214; border-radius:12px; overflow:hidden; position:relative; background:#E5E7EB; }
+.pod-img img { width:100%; height:100%; object-fit:cover; display:block; }
+.pod-badge { position:absolute; left:8px; bottom:8px; background:#fff; border:2px solid #121214; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700; }
+.pod-name { font-family:'Hanken Grotesk',sans-serif; font-weight:700; font-size:14px; margin-top:10px; }
+.pod-sub { font-size:11px; color:#6B7280; font-weight:500; margin-top:1px; }
+.pod-foot { display:flex; align-items:center; justify-content:space-between; margin-top:8px; }
+.pod-likes { font-weight:700; font-size:13px; }
+.heart-btn { width:32px; height:32px; border-radius:50%; border:2px solid #121214; background:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.heart-btn svg { width:15px; height:15px; fill:none; stroke:#121214; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+.section-head { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+.section-title { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:18px; letter-spacing:0.5px; }
+.range-pill { background:#00857F; color:#fff; border:2px solid #121214; border-radius:999px; padding:4px 10px; font-size:11px; font-weight:700; }
+.trending { margin-left:auto; color:#00857F; font-weight:700; font-size:12px; letter-spacing:0.5px; display:flex; align-items:center; gap:4px; }
+
+.row { display:flex; align-items:center; gap:10px; background:#fff; border:2px solid #121214; border-radius:16px; box-shadow:3px 3px 0 #121214; padding:10px 12px; margin-bottom:10px; }
+.row-rank { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:14px; width:26px; flex-shrink:0; }
+.row-info { flex:1; min-width:0; }
+.row-user { font-weight:700; font-size:13px; }
+.row-bread { font-size:12px; color:#6B7280; font-weight:500; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.row-stats { text-align:right; flex-shrink:0; }
+.row-likes { font-weight:700; font-size:13px; }
+.row-change { font-size:11px; font-weight:700; margin-top:1px; }
+.row-change.up { color:#00857F; }
+.row-change.same { color:#9CA3AF; }
+
+.bottom-nav { position:relative; margin:8px 0 18px; background:#121214; border-radius:999px; display:flex; padding:11px 8px; }
 .tab { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; color:#9CA3AF; font-size:10px; font-weight:600; }
 .tab svg { width:19px; height:19px; stroke:#9CA3AF; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .tab.active { color:#fff; }
@@ -48,7 +82,7 @@ body { width:390px; height:844px; background:#FAF6EC; font-family:'DM Sans',sans
 </head>
 <body>
 <div class="phone">
-<div class="header">
+  <div class="header">
     <div class="logo">semel.</div>
     <div class="header-icons">
       <div class="icon-btn"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div>
@@ -57,28 +91,123 @@ body { width:390px; height:844px; background:#FAF6EC; font-family:'DM Sans',sans
     </div>
   </div>
   <div class="content">
-    <div class="chip"><span class="dot"></span>HALL OF FAME</div>
-    <div class="heading">Top 100 of all time</div>
-    <div class="subheading">The best shots ever</div>
+    <div class="hof-pill">🏆 HALL OF FAME</div>
     <div class="tabs">
-      <div class="tab-pill active">All time</div>
-      <div class="tab-pill">This month</div>
-      <div class="tab-pill">This week</div>
+      <div class="tab-pill active">EWIG <span class="dot"></span></div>
+      <div class="tab-pill">DIESER MONAT</div>
+      <div class="tab-pill">DIESE WOCHE</div>
     </div>
-    <div class="place-card">
-      <div class="place-label">
-        <div class="place-rank">PLACE #1</div>
-        <div class="place-tag">MASTERPIECE</div>
+    <div class="goat-card">
+      <div class="goat-pill">🏆 THE GOAT</div>
+      <div class="goat-img">
+        <img src="top100-goat.jpg" alt="The Goat">
+        <div class="goat-like"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>48.2k</div>
       </div>
-      <div class="place-img"></div>
-      <div class="place-body">
-        <div class="place-user">@anna</div>
-        <div class="place-stats">
-          <div class="pstat"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>320</div>
-          <div class="pstat plain"><svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>520</div>
+      <div class="goat-user">
+        <div class="avatar orange">EL</div>
+        <div>
+          <div class="goat-name">@elena <svg class="verified" viewBox="0 0 24 24" fill="#00B2A9"><path d="M12 2l2.4 2.4 3.4-.5.5 3.4L21 9.6 19.6 12 21 14.4l-2.7 2.3-.5 3.4-3.4-.5L12 22l-2.4-2.4-3.4.5-.5-3.4L3 14.4 4.4 12 3 9.6l2.7-2.3.5-3.4 3.4.5z"/><path d="M9.5 12.2l1.8 1.8 3.4-3.6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="goat-sub">✨ Goldene semel. 2024</div>
         </div>
-        <div class="respect-btn"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>RESPECT</div>
       </div>
+    </div>
+    <div class="podium">
+      <div class="pod-card">
+        <div class="rank-pill silver">🥈 #2 SILBER</div>
+        <div class="pod-img">
+          <img src="gallery-4.jpg" alt="Krustenzauber">
+          <div class="pod-badge">@jullan</div>
+        </div>
+        <div class="pod-name">Krustenzauber</div>
+        <div class="pod-sub">Sauerteig Pur</div>
+        <div class="pod-foot">
+          <div class="pod-likes">36.4k</div>
+          <div class="heart-btn"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+        </div>
+      </div>
+      <div class="pod-card">
+        <div class="rank-pill bronze">🥉 #3 BRONZE</div>
+        <div class="pod-img">
+          <img src="top100-bronze.jpg" alt="Kaiser-Krone">
+          <div class="pod-badge">@sophie</div>
+        </div>
+        <div class="pod-name">Kaiser-Krone</div>
+        <div class="pod-sub">Mohn-Twist</div>
+        <div class="pod-foot">
+          <div class="pod-likes">29.8k</div>
+          <div class="heart-btn"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+        </div>
+      </div>
+    </div>
+    <div class="section-head">
+      <div class="section-title">AUFSTEIGER</div>
+      <div class="range-pill">#4 – #10</div>
+      <div class="trending">LIVE TRENDING 📈</div>
+    </div>
+    <div class="row">
+      <div class="row-rank">#4</div>
+      <div class="avatar orange">FX<span class="online-dot"></span></div>
+      <div class="row-info">
+        <div class="row-user">@felix</div>
+        <div class="row-bread">Roggenglück Extra-Dark</div>
+      </div>
+      <div class="row-stats">
+        <div class="row-likes">21.4k</div>
+        <div class="row-change up">+4 Plätze</div>
+      </div>
+      <div class="heart-btn"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+    </div>
+    <div class="row">
+      <div class="row-rank">#5</div>
+      <div class="avatar orange">MY</div>
+      <div class="row-info">
+        <div class="row-user">@maya</div>
+        <div class="row-bread">Brioche Wolke #7</div>
+      </div>
+      <div class="row-stats">
+        <div class="row-likes">19.1k</div>
+        <div class="row-change up">+2 Plätze</div>
+      </div>
+      <div class="heart-btn"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+    </div>
+    <div class="row">
+      <div class="row-rank">#6</div>
+      <div class="avatar teal">KI</div>
+      <div class="row-info">
+        <div class="row-user">@kai</div>
+        <div class="row-bread">Oliven-Ciabatta Crunch</div>
+      </div>
+      <div class="row-stats">
+        <div class="row-likes">16.8k</div>
+        <div class="row-change same">= Gleich</div>
+      </div>
+      <div class="heart-btn"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+    </div>
+    <div class="row">
+      <div class="row-rank">#7</div>
+      <div class="avatar white">LE</div>
+      <div class="row-info">
+        <div class="row-user">@leonie</div>
+        <div class="row-bread">Walnuss-Dinkel Laib</div>
+      </div>
+      <div class="row-stats">
+        <div class="row-likes">14.3k</div>
+        <div class="row-change up">+1 Platz</div>
+      </div>
+      <div class="heart-btn"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+    </div>
+    <div class="row">
+      <div class="row-rank">#8</div>
+      <div class="avatar white">BA</div>
+      <div class="row-info">
+        <div class="row-user">@basti</div>
+        <div class="row-bread">Brezen-semel. Laugenhit</div>
+      </div>
+      <div class="row-stats">
+        <div class="row-likes">12.9k</div>
+        <div class="row-change up">+5 Plätze</div>
+      </div>
+      <div class="heart-btn"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
     </div>
   </div>
   <div class="bottom-nav">

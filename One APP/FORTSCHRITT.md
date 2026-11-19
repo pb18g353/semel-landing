@@ -1,5 +1,20 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Top-100-Screen-Redesign nach Referenz-Screenshot - 19.11.2026
+
+- **Top-100-Screen-Redesign (nur Preview-Site, kein App-Code):** `top100.html` wurde nach dem Referenz-Screenshot des Nutzers neu aufgebaut, mit dem Live-Screen als Design-Vorlage. Der Screen ist jetzt ein **Vollbild-Design** (Inhalt ~1105px hoch, wie das Referenzbild 353x1105px) - Bottom-Nav fliesst am Ende des Inhalts, Screenshot per `fullPage: true` (`screen-top100-full.png`).
+  - **Orange "HALL OF FAME" Pill** (`#FFA500`, schwarzer Rand, harter Schatten) + Sortier-Pills: "EWIG" (aktiv, dunkles Teal `#00857F` + weisser Punkt), "DIESER MONAT", "DIESE WOCHE".
+  - **"THE GOAT" Card** (#1): orange Pill, echtes Brotfoto (`top100-goat.jpg`, Sauerteig-Boule), Like-Badge "48.2k" (Herz) unten rechts, @elena mit orange Avatar + teal Verifiziert-Badge + "Goldene semel. 2024".
+  - **Podium 2 Spalten:** #2 SILBER (@jullan, "Krustenzauber / Sauerteig Pur", 36.4k, Foto `gallery-4.jpg`) und #3 BRONZE (@sophie, "Kaiser-Krone / Mohn-Twist", 29.8k, Foto `top100-bronze.jpg`), jeweils mit Rang-Pill, @Badge ueber dem Foto und Like-Button.
+  - **AUFSTEIGER #4-#8:** Zeilen-Karten mit Rang, Avatar (FX/MY/KI/LE/BA, orange/teal/weiss), @User + Brot-Name, Like-Zahl + Platz-Aenderung (+4 Plaetze teal, = Gleich grau) und Like-Button.
+  - **Alle Like-Buttons sind jetzt Herzen** (Referenz zeigte gemischt Herz/Daumen - nach Nutzerwunsch nur Herz).
+  - Top-Header (Logo + 3 Icon-Buttons) und Bottom-Nav (Live/Gallery/Top 100 aktiv/Market) bleiben unveraendert.
+- **Farben:** exakt uebernommen wie vom Live-Screen (Teal `#00B2A9`, Orange `#FFA500`, Dark Teal `#00857F`, harte Schatten, Creme-Hintergrund `#FAF6EC`).
+- **Baseline:** Vor der Aenderung wurde `baseline-top100.png` (Top 100 im alten Zustand) als Referenz gespeichert.
+- **Verifiziert:** `screen-top100.png` + `screen-top100-full.png` per Playwright (390px, deviceScaleFactor 2) neu erfasst und visuell gegen das Referenzbild geprueft.
+- **Offen:** Nutzer hatte "Heute" geschrieben, Referenz-Screenshot zeigt "DIESE WOCHE" - Screenshot-Variante umgesetzt, vom Nutzer bestaetigen lassen.
+- **Naechster Schritt:** Nutzer prueft den Top-100-Screen; danach ggf. Market-Screen im gleichen Stil anpassen.
+
 ## Checkpoint: Galerie-Screen-Redesign mit echten Fotos - 19.11.2026
 
 - **Galerie-Screen-Redesign (nur Preview-Site, kein App-Code):** `gallery.html` wurde nach dem Referenz-Screenshot des Nutzers neu aufgebaut, mit dem Live-Screen als Design-Vorlage:
