@@ -1,5 +1,16 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: semel.-Preview-Site mit klickbarer Navigation - 19.11.2026
+
+- **Entscheid Nutzer 19.11.2026: Weiterarbeiten OHNE Stitch.** Die Stitch-Screens werden nicht mehr als Arbeitsgrundlage verwendet; die lokale Preview-Site ist der neue Referenzstand fuer Design und Farben.
+- **Vergleich gestern vs. heute (Tabs):** Alle 5 Screens (Live, Galerie, Top 100, Market, Profil) sind inhaltlich byte-identisch zwischen der gestrigen Stitch-Version und der heutigen Preview-Site (whitespace-normalisiert verglichen). Farben und Design unveraendert. Einziger Unterschied: Die Preview-Site hatte eine zusaetzliche Tab-Leiste OBERHALB des Screens (eigene Vorschau-Navigation) - nicht Teil des App-Designs.
+- **Aenderung (nur Preview-Site, kein App-Code):**
+  - Tab-Leiste oberhalb des Screens in `index.html` entfernt; Vorschau zeigt jetzt nur noch den Screen.
+  - Neue `nav.js`: In-Screen-Navigation wie in der echten App - untere Tab-Leiste (Live/Gallery/Top 100/Market) wechselt den Screen, Profil-Icon oben rechts fuehrt zum Profil-Screen (ersetzt den frueheren "Me"-Tab), Logo "semel." fuehrt zurueck zu Live.
+  - `<script src="nav.js">` in allen 5 Screen-Dateien eingebunden.
+- **Ablage:** `One APP/design/preview-site/` (index.html, live.html, gallery.html, top100.html, market.html, account.html, nav.js, server.mjs). Start: `node server.mjs` -> http://127.0.0.1:8765 (echtes 390px-Mobile-Format, Light Mode).
+- **Naechster Schritt (vom Nutzer festgelegt):** Settings-Design und Farben anpassen.
+
 ## Rolle & Arbeitsweise (dauerhaft, vom Nutzer vorgegeben)
 
 - Rolle: **Senior Maintenance, Release & Feature-Completion Engineer** fuer ein ~90% fertiges Projekt. Kernauftrag: **Stabilitaet, Architekturkonsistenz, minimal-invasive Umsetzung**. Keine Umstellungen funktionierender Systeme, keine nicht bestellten Refactors, kein Wechsel des Tech-Stacks.

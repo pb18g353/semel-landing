@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>semel. â€” market</title>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+
+* { margin:0; padding:0; box-sizing:border-box; }
+body { width:390px; height:844px; background:#FAF6EC; font-family:'DM Sans',sans-serif; color:#111; overflow:hidden; }
+
+.phone { width:390px; height:844px; position:relative; overflow:hidden; }
+.header { display:flex; justify-content:space-between; align-items:center; padding:22px 16px 10px; }
+.logo { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:27px; color:#0D9488; letter-spacing:-0.5px; }
+.header-icons { display:flex; gap:10px; }
+.icon-btn { width:40px; height:40px; border-radius:50%; background:#fff; border:2px solid #111; box-shadow:3px 3px 0 #111; display:flex; align-items:center; justify-content:center; }
+.icon-btn svg { width:18px; height:18px; stroke:#111; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.content { padding:6px 16px 0; }
+.heading { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:24px; margin-bottom:14px; }
+.info-box { background:#CCFBF1; border:2px solid #111; border-radius:14px; box-shadow:4px 4px 0 #111; padding:13px 15px; font-size:13px; font-weight:600; color:#115E59; margin-bottom:16px; }
+.rules { font-size:13px; line-height:1.55; color:#374151; margin-bottom:18px; }
+.field-label { font-size:12px; font-weight:700; letter-spacing:0.5px; color:#6B7280; margin-bottom:8px; }
+.price-input { background:#fff; border:2px solid #111; border-radius:14px; box-shadow:4px 4px 0 #111; padding:14px 15px; font-size:15px; font-weight:600; color:#9CA3AF; margin-bottom:8px; }
+.fee-note { font-size:11px; color:#6B7280; margin-bottom:16px; }
+.list-btn { width:100%; background:#D1D5DB; color:#6B7280; border:2px solid #111; border-radius:14px; box-shadow:4px 4px 0 #111; padding:14px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:14px; letter-spacing:0.5px; text-align:center; margin-bottom:20px; }
+.listed-card { background:#fff; border:2px solid #111; border-radius:18px; box-shadow:5px 5px 0 #111; padding:16px; }
+.listed-row { display:flex; justify-content:space-between; font-size:13px; font-weight:600; margin-bottom:6px; }
+.listed-row .k { color:#6B7280; }
+.listed-row .v { font-weight:700; }
+.listed-date { font-size:11px; color:#6B7280; margin-top:10px; }
+.bottom-nav { position:absolute; bottom:18px; left:16px; right:16px; background:#111; border-radius:999px; display:flex; padding:11px 8px; }
+.tab { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; color:#9CA3AF; font-size:10px; font-weight:600; }
+.tab svg { width:19px; height:19px; stroke:#9CA3AF; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.tab.active { color:#fff; }
+.tab.active svg { stroke:#F59E0B; }
+
+</style>
+</head>
+<body>
+<div class="phone">
+<div class="header">
+    <div class="logo">semel.</div>
+    <div class="header-icons">
+      <div class="icon-btn"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div>
+      <div class="icon-btn"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>
+      <div class="icon-btn"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+    </div>
+  </div>
+  <div class="content">
+    <div class="heading">Queue position market</div>
+    <div class="info-box">Test trade is active: simulated position swap. No payment, no price, no charge.</div>
+    <div class="rules">Swap your waiting position with other people. The first 10 positions are protected. Position 11 is the first tradable position. Buyers can buy repeatedly, but never sell after their first buy. Approved companies may buy and publish, but never list or sell.</div>
+    <div class="field-label">YOUR PRICE (CHF)</div>
+    <div class="price-input">e.g. 100</div>
+    <div class="fee-note">Minimum CHF 5.00 · platform fee 10% (deducted from your net).</div>
+    <div class="list-btn">List my waiting position</div>
+    <div class="listed-card">
+      <div class="listed-row"><span class="k">Position</span><span class="v">1</span></div>
+      <div class="listed-row"><span class="k">Price</span><span class="v">CHF 12.00</span></div>
+      <div class="listed-date">Listed Nov 19, 2026, 7:07 AM</div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <div class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>Live</div>
+    <div class="tab"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Gallery</div>
+    <div class="tab"><svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Top 100</div>
+    <div class="tab active"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 20l-4-4M7 20l4-4M17 20V4M17 4l-4 4M17 4l4 4"/></svg>Market</div>
+  </div>
+</div>
+<script src="nav.js"></script>
+</body>
+</html>

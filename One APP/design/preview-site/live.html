@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>semel. â€” live</title>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+
+* { margin:0; padding:0; box-sizing:border-box; }
+body { width:390px; height:844px; background:#FAF6EC; font-family:'DM Sans',sans-serif; color:#111; overflow:hidden; }
+
+.phone { width:390px; height:844px; position:relative; overflow:hidden; }
+.header { display:flex; justify-content:space-between; align-items:center; padding:22px 16px 10px; }
+.logo { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:27px; color:#0D9488; letter-spacing:-0.5px; }
+.header-icons { display:flex; gap:10px; }
+.icon-btn { width:40px; height:40px; border-radius:50%; background:#fff; border:2px solid #111; box-shadow:3px 3px 0 #111; display:flex; align-items:center; justify-content:center; }
+.icon-btn svg { width:18px; height:18px; stroke:#111; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.content { padding:6px 16px 0; }
+.chips { display:flex; gap:8px; margin-bottom:14px; }
+.chip { display:inline-flex; align-items:center; gap:6px; background:#fff; border:2px solid #111; border-radius:999px; padding:7px 13px; font-size:12px; font-weight:600; }
+.dot { width:8px; height:8px; border-radius:50%; background:#111; }
+.shot-card { position:relative; border:2px solid #111; border-radius:22px; box-shadow:5px 5px 0 #111; overflow:hidden; height:300px; background:linear-gradient(135deg,#0D9488 0%,#2563EB 100%); }
+.orb { position:absolute; top:36px; right:44px; width:110px; height:110px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#F9A8D4,#EC4899 70%); }
+.heart-btn { position:absolute; top:14px; right:14px; width:42px; height:42px; border-radius:50%; background:#fff; border:2px solid #111; box-shadow:3px 3px 0 #111; display:flex; align-items:center; justify-content:center; }
+.heart-btn svg { width:19px; height:19px; stroke:#111; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.stats-row { display:flex; justify-content:space-between; align-items:center; margin:14px 2px 12px; }
+.stats { display:flex; gap:16px; font-size:14px; font-weight:600; color:#374151; }
+.stat { display:flex; align-items:center; gap:5px; }
+.stat svg { width:16px; height:16px; stroke:#374151; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.arrow { font-size:20px; font-weight:700; }
+.tagline { font-family:'Hanken Grotesk',sans-serif; font-weight:700; font-size:19px; margin-bottom:4px; }
+.time-left { display:flex; align-items:center; gap:6px; font-size:13px; color:#6B7280; font-weight:500; margin-bottom:16px; }
+.time-left svg { width:14px; height:14px; stroke:#6B7280; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.turn-card { position:relative; background:#fff; border:2px solid #111; border-radius:18px; box-shadow:5px 5px 0 #111; padding:20px; }
+.turn-label { font-size:11px; font-weight:700; letter-spacing:1.5px; color:#6B7280; margin-bottom:6px; }
+.turn-count { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:30px; margin-bottom:8px; }
+.turn-text { font-size:14px; font-weight:600; margin-bottom:3px; }
+.turn-sub { font-size:12px; color:#6B7280; }
+.rank-badge { position:absolute; top:18px; right:18px; width:52px; height:52px; border-radius:50%; background:#C9A227; border:2px solid #111; box-shadow:3px 3px 0 #111; display:flex; align-items:center; justify-content:center; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:18px; }
+.bottom-nav { position:absolute; bottom:18px; left:16px; right:16px; background:#111; border-radius:999px; display:flex; padding:11px 8px; }
+.tab { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; color:#9CA3AF; font-size:10px; font-weight:600; }
+.tab svg { width:19px; height:19px; stroke:#9CA3AF; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.tab.active { color:#fff; }
+.tab.active svg { stroke:#F59E0B; }
+
+</style>
+</head>
+<body>
+<div class="phone">
+<div class="header">
+    <div class="logo">semel.</div>
+    <div class="header-icons">
+      <div class="icon-btn"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div>
+      <div class="icon-btn"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>
+      <div class="icon-btn"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+    </div>
+  </div>
+  <div class="content">
+    <div class="chips">
+      <div class="chip"><span class="dot"></span>THE LATEST MOMENT</div>
+      <div class="chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>Worldwide</div>
+    </div>
+    <div class="shot-card">
+      <div class="orb"></div>
+      <div class="heart-btn"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+    </div>
+    <div class="stats-row">
+      <div class="stats">
+        <div class="stat"><svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>48</div>
+        <div class="stat"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>210</div>
+      </div>
+      <div class="arrow">→</div>
+    </div>
+    <div class="tagline">One person. One shot.</div>
+    <div class="time-left"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>30m left</div>
+    <div class="turn-card">
+      <div class="turn-label">YOUR TURN</div>
+      <div class="turn-count">12 waiting</div>
+      <div class="turn-text">Your moment is coming.</div>
+      <div class="turn-sub">We will notify you when you are next.</div>
+      <div class="rank-badge">#3</div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <div class="tab active"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>Live</div>
+    <div class="tab"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Gallery</div>
+    <div class="tab"><svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>Top 100</div>
+    <div class="tab"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 20l-4-4M7 20l4-4M17 20V4M17 4l-4 4M17 4l4 4"/></svg>Market</div>
+  </div>
+</div>
+<script src="nav.js"></script>
+</body>
+</html>
