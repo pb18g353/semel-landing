@@ -1,5 +1,21 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Market-Screen-Redesign nach Referenz-Screenshot - 19.11.2026
+
+- **Market-Screen-Redesign (nur Preview-Site, kein App-Code):** `market.html` wurde nach dem Referenz-Screenshot des Nutzers neu aufgebaut, mit dem Live-Screen als Design-Vorlage. Der Screen ist ein **Vollbild-Design** (Inhalt ~982px hoch, wie das Referenzbild 361x982px) - Bottom-Nav fliesst am Ende des Inhalts, Screenshot per `fullPage: true` (`screen-market-full.png`).
+  - **Orange "LIVE MARKTPLATZ" Pill** (`#FFA500`, Einkaufswagen-Icon, schwarzer Rand, harter Schatten).
+  - **Grosse Teal-Card** (`#00B2A9`): weisse "DEIN AKTUELLER BESITZ" Pill (Personen-Icon), "QUEUE POSITION" Label (dunkel `#121214`), grosse Zahl "#1'284" (dunkel), weisse "GESCHÄTZTER MARKTWERT" Box mit "~€ 45.00" (dunkel) + orange "+14.2%" Pill, orange "VERKAUFEN" Button.
+  - **3 Stat-Cards:** TOP 500 / € 120.00 (dunkel), 24H VOLUMEN / 142 Spots (Teal `#00B2A9`), LIQUIDITÄT / Sehr Hoch (Orange `#FFA500`).
+  - **2 Filter-Pills:** "VERFÜGBAR (28)" (aktiv, dunkel `#121214` + weisser Text) und "MEINE ANGEBOTE (1)" (weiss + dunkler Text).
+  - **"DIREKTKAUF" Section** mit Teal-Punkt + "SORTIERT: RANG" Pill (dunkel, weisser Text).
+  - **3 Spot-Cards:** SPOT #42 (tealer Avatar "L", orange "HEISS" Badge, "von @lukas · ⚡ Blitzübertrag" mit Teal-Link, € 180, "Endet in 14 Min"), SPOT #189 (oranger Avatar "S", dunkles "VERIFIZIERT" Badge, "von @sophia", € 75), SPOT #512 (weisser Avatar "T", teal "TOP 500" Badge, "von @tim", € 38) - jeweils mit teal "SOFORT KAUFEN →" Button.
+  - **Währung:** Euro (€) wie im Referenzbild (Entwurf hatte CHF - korrigiert).
+  - Top-Header (Logo + 3 Icon-Buttons) und Bottom-Nav (Live/Gallery/Top 100/Market aktiv) bleiben unveraendert.
+- **Farben:** exakt uebernommen wie vom Live-Screen (Teal `#00B2A9`, Orange `#FFA500`, harte Schatten, Creme-Hintergrund `#FAF6EC`); Text-Farben per Pixel-Scan des Referenzbilds verifiziert (dunkel `#141416`, graue Labels `#4F4F51`).
+- **Baseline:** Vor der Aenderung wurde `baseline-market.png` (Market im alten Zustand) als Referenz gespeichert.
+- **Verifiziert:** `screen-market.png` + `screen-market-full.png` per Playwright (390px, deviceScaleFactor 2) neu erfasst und visuell gegen das Referenzbild geprueft.
+- **Naechster Schritt:** Nutzer prueft den Market-Screen; danach ggf. Account-Screen im gleichen Stil anpassen.
+
 ## Checkpoint: Top-100-Screen-Redesign nach Referenz-Screenshot - 19.11.2026
 
 - **Top-100-Screen-Redesign (nur Preview-Site, kein App-Code):** `top100.html` wurde nach dem Referenz-Screenshot des Nutzers neu aufgebaut, mit dem Live-Screen als Design-Vorlage. Der Screen ist jetzt ein **Vollbild-Design** (Inhalt ~1105px hoch, wie das Referenzbild 353x1105px) - Bottom-Nav fliesst am Ende des Inhalts, Screenshot per `fullPage: true` (`screen-top100-full.png`).

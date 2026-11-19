@@ -3,33 +3,78 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>semel. â€” market</title>
+<title>semel. — market</title>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 
 * { margin:0; padding:0; box-sizing:border-box; }
-body { width:390px; height:844px; background:#FAF6EC; font-family:'DM Sans',sans-serif; color:#121214; overflow:hidden; }
+body { width:390px; background:#FAF6EC; font-family:'DM Sans',sans-serif; color:#121214; }
 
-.phone { width:390px; height:844px; position:relative; overflow:hidden; }
+.phone { width:390px; position:relative; }
 .header { display:flex; justify-content:space-between; align-items:center; padding:22px 16px 10px; }
 .logo { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:27px; color:#00B2A9; letter-spacing:-0.5px; }
 .header-icons { display:flex; gap:10px; }
 .icon-btn { width:40px; height:40px; border-radius:50%; background:#fff; border:2px solid #121214; box-shadow:3px 3px 0 #121214; display:flex; align-items:center; justify-content:center; }
 .icon-btn svg { width:18px; height:18px; stroke:#121214; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .content { padding:6px 16px 0; }
-.heading { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:24px; margin-bottom:14px; }
-.info-box { background:#CCF5F3; border:2px solid #121214; border-radius:14px; box-shadow:4px 4px 0 #121214; padding:13px 15px; font-size:13px; font-weight:600; color:#00857F; margin-bottom:16px; }
-.rules { font-size:13px; line-height:1.55; color:#374151; margin-bottom:18px; }
-.field-label { font-size:12px; font-weight:700; letter-spacing:0.5px; color:#6B7280; margin-bottom:8px; }
-.price-input { background:#fff; border:2px solid #121214; border-radius:14px; box-shadow:4px 4px 0 #121214; padding:14px 15px; font-size:15px; font-weight:600; color:#9CA3AF; margin-bottom:8px; }
-.fee-note { font-size:11px; color:#6B7280; margin-bottom:16px; }
-.list-btn { width:100%; background:#D1D5DB; color:#6B7280; border:2px solid #121214; border-radius:14px; box-shadow:4px 4px 0 #121214; padding:14px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:14px; letter-spacing:0.5px; text-align:center; margin-bottom:20px; }
-.listed-card { background:#fff; border:2px solid #121214; border-radius:18px; box-shadow:5px 5px 0 #121214; padding:16px; }
-.listed-row { display:flex; justify-content:space-between; font-size:13px; font-weight:600; margin-bottom:6px; }
-.listed-row .k { color:#6B7280; }
-.listed-row .v { font-weight:700; }
-.listed-date { font-size:11px; color:#6B7280; margin-top:10px; }
-.bottom-nav { position:absolute; bottom:18px; left:16px; right:16px; background:#121214; border-radius:999px; display:flex; padding:11px 8px; }
+
+.mkt-pill { display:inline-flex; align-items:center; gap:7px; background:#FFA500; border:2px solid #121214; border-radius:999px; padding:8px 15px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:13px; letter-spacing:0.5px; box-shadow:3px 3px 0 #121214; margin-bottom:16px; }
+.mkt-pill svg { width:15px; height:15px; stroke:#121214; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+.hold-card { background:#00B2A9; border:2px solid #121214; border-radius:20px; box-shadow:5px 5px 0 #121214; padding:16px; margin-bottom:16px; }
+.hold-tag { display:inline-flex; align-items:center; gap:7px; background:#fff; border:2px solid #121214; border-radius:999px; padding:6px 13px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:11px; letter-spacing:0.5px; margin-bottom:14px; }
+.hold-tag svg { width:14px; height:14px; stroke:#121214; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.queue-label { font-size:11px; font-weight:700; letter-spacing:1px; color:#121214; margin-bottom:2px; }
+.queue-num { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:40px; letter-spacing:-1px; color:#121214; line-height:1.05; margin-bottom:14px; }
+.wert-box { background:#fff; border:2px solid #121214; border-radius:14px; box-shadow:3px 3px 0 #121214; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+.wert-label { font-size:10px; font-weight:700; letter-spacing:0.5px; color:#6B7280; margin-bottom:3px; }
+.wert-val { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:20px; letter-spacing:-0.5px; }
+.wert-chg { display:inline-flex; align-items:center; gap:5px; background:#FFA500; border:2px solid #121214; border-radius:999px; padding:6px 11px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:13px; }
+.wert-chg svg { width:14px; height:14px; stroke:#121214; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.sell-btn { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; background:#FFA500; border:2px solid #121214; border-radius:14px; box-shadow:3px 3px 0 #121214; padding:13px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:15px; letter-spacing:0.5px; }
+.sell-btn svg { width:16px; height:16px; stroke:#121214; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+.stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:16px; }
+.stat { background:#fff; border:2px solid #121214; border-radius:14px; box-shadow:3px 3px 0 #121214; padding:11px 8px; text-align:center; }
+.stat-label { font-size:9px; font-weight:700; letter-spacing:0.5px; color:#6B7280; margin-bottom:5px; }
+.stat-val { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:15px; letter-spacing:-0.3px; }
+.stat-val.teal { color:#00B2A9; }
+.stat-val.orange { color:#FFA500; }
+
+.tabs { display:flex; gap:10px; margin-bottom:18px; }
+.tab-pill { border:2px solid #121214; border-radius:999px; padding:10px 16px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:12px; letter-spacing:0.3px; background:#fff; }
+.tab-pill.active { background:#121214; color:#fff; box-shadow:3px 3px 0 rgba(18,18,20,0.25); }
+
+.section-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+.section-title { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:19px; letter-spacing:0.5px; display:flex; align-items:center; gap:7px; }
+.section-title .dot { width:9px; height:9px; border-radius:50%; background:#00B2A9; }
+.sort-pill { display:inline-flex; align-items:center; gap:6px; background:#121214; color:#fff; border:2px solid #121214; border-radius:999px; padding:7px 13px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:11px; letter-spacing:0.3px; }
+.sort-pill svg { width:13px; height:13px; stroke:#fff; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+
+.spot { background:#fff; border:2px solid #121214; border-radius:18px; box-shadow:4px 4px 0 #121214; padding:14px; margin-bottom:14px; }
+.spot-top { display:flex; align-items:flex-start; gap:11px; }
+.avatar { width:42px; height:42px; border-radius:50%; border:2px solid #121214; display:flex; align-items:center; justify-content:center; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:16px; flex-shrink:0; }
+.avatar.teal { background:#00B2A9; }
+.avatar.orange { background:#FFA500; }
+.avatar.white { background:#fff; }
+.spot-mid { flex:1; min-width:0; }
+.spot-id { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:16px; letter-spacing:-0.3px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.badge { display:inline-flex; align-items:center; border:2px solid #121214; border-radius:999px; padding:3px 9px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:9px; letter-spacing:0.5px; }
+.badge.heiss { background:#FFA500; }
+.badge.verif { background:#121214; color:#fff; }
+.badge.top500 { background:#00B2A9; }
+.spot-from { font-size:12px; font-weight:600; color:#6B7280; margin-top:4px; }
+.spot-from .bolt { color:#00B2A9; font-weight:700; }
+.spot-price { text-align:right; flex-shrink:0; }
+.price-label { font-size:9px; font-weight:700; letter-spacing:0.5px; color:#6B7280; margin-bottom:3px; }
+.price-val { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:19px; letter-spacing:-0.5px; }
+.spot-foot { display:flex; align-items:center; justify-content:space-between; margin-top:13px; }
+.spot-time { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:#6B7280; }
+.spot-time svg { width:14px; height:14px; stroke:#6B7280; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.buy-btn { display:inline-flex; align-items:center; gap:7px; background:#00B2A9; border:2px solid #121214; border-radius:999px; padding:9px 15px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:12px; letter-spacing:0.3px; box-shadow:3px 3px 0 #121214; }
+.buy-btn svg { width:14px; height:14px; stroke:#121214; fill:none; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+
+.bottom-nav { position:relative; margin:8px 0 18px; background:#121214; border-radius:999px; display:flex; padding:11px 8px; }
 .tab { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; color:#9CA3AF; font-size:10px; font-weight:600; }
 .tab svg { width:19px; height:19px; stroke:#9CA3AF; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .tab.active { color:#fff; }
@@ -39,7 +84,7 @@ body { width:390px; height:844px; background:#FAF6EC; font-family:'DM Sans',sans
 </head>
 <body>
 <div class="phone">
-<div class="header">
+  <div class="header">
     <div class="logo">semel.</div>
     <div class="header-icons">
       <div class="icon-btn"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div>
@@ -48,17 +93,99 @@ body { width:390px; height:844px; background:#FAF6EC; font-family:'DM Sans',sans
     </div>
   </div>
   <div class="content">
-    <div class="heading">Queue position market</div>
-    <div class="info-box">Test trade is active: simulated position swap. No payment, no price, no charge.</div>
-    <div class="rules">Swap your waiting position with other people. The first 10 positions are protected. Position 11 is the first tradable position. Buyers can buy repeatedly, but never sell after their first buy. Approved companies may buy and publish, but never list or sell.</div>
-    <div class="field-label">YOUR PRICE (CHF)</div>
-    <div class="price-input">e.g. 100</div>
-    <div class="fee-note">Minimum CHF 5.00 · platform fee 10% (deducted from your net).</div>
-    <div class="list-btn">List my waiting position</div>
-    <div class="listed-card">
-      <div class="listed-row"><span class="k">Position</span><span class="v">1</span></div>
-      <div class="listed-row"><span class="k">Price</span><span class="v">CHF 12.00</span></div>
-      <div class="listed-date">Listed Nov 19, 2026, 7:07 AM</div>
+    <div class="mkt-pill"><svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>LIVE MARKTPLATZ</div>
+
+    <div class="hold-card">
+      <div class="hold-tag"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>DEIN AKTUELLER BESITZ</div>
+      <div class="queue-label">QUEUE POSITION</div>
+      <div class="queue-num">#1'284</div>
+      <div class="wert-box">
+        <div>
+          <div class="wert-label">GESCHÄTZTER MARKTWERT</div>
+          <div class="wert-val">€ 45.00</div>
+        </div>
+        <div class="wert-chg"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 7-7"/><path d="M14 8h6v6"/></svg>+14.2%</div>
+      </div>
+      <div class="sell-btn"><svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg>VERKAUFEN</div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">TOP 500</div>
+        <div class="stat-val">€ 120.00</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">24H VOLUMEN</div>
+        <div class="stat-val teal">142 Spots</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">LIQUIDITÄT</div>
+        <div class="stat-val orange">Sehr Hoch</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab-pill active">VERFÜGBAR (28)</div>
+      <div class="tab-pill">MEINE ANGEBOTE (1)</div>
+    </div>
+
+    <div class="section-head">
+      <div class="section-title">DIREKTKAUF <span class="dot"></span></div>
+      <div class="sort-pill">SORTIERT: RANG <svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/></svg></div>
+    </div>
+
+    <div class="spot">
+      <div class="spot-top">
+        <div class="avatar teal">L</div>
+        <div class="spot-mid">
+          <div class="spot-id">SPOT #42 <span class="badge heiss">HEISS</span></div>
+          <div class="spot-from">von @lukas · <span class="bolt">⚡ Blitzübertrag</span></div>
+        </div>
+        <div class="spot-price">
+          <div class="price-label">FESTPREIS</div>
+          <div class="price-val">€ 180</div>
+        </div>
+      </div>
+      <div class="spot-foot">
+        <div class="spot-time"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Endet in 14 Min</div>
+        <div class="buy-btn">SOFORT KAUFEN <svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></div>
+      </div>
+    </div>
+
+    <div class="spot">
+      <div class="spot-top">
+        <div class="avatar orange">S</div>
+        <div class="spot-mid">
+          <div class="spot-id">SPOT #189 <span class="badge verif">VERIFIZIERT</span></div>
+          <div class="spot-from">von @sophia</div>
+        </div>
+        <div class="spot-price">
+          <div class="price-label">FESTPREIS</div>
+          <div class="price-val">€ 75</div>
+        </div>
+      </div>
+      <div class="spot-foot">
+        <div class="spot-time"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Vor 8 Min gelistet</div>
+        <div class="buy-btn">SOFORT KAUFEN <svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></div>
+      </div>
+    </div>
+
+    <div class="spot">
+      <div class="spot-top">
+        <div class="avatar white">T</div>
+        <div class="spot-mid">
+          <div class="spot-id">SPOT #512 <span class="badge top500">TOP 500</span></div>
+          <div class="spot-from">von @tim</div>
+        </div>
+        <div class="spot-price">
+          <div class="price-label">FESTPREIS</div>
+          <div class="price-val">€ 38</div>
+        </div>
+      </div>
+      <div class="spot-foot">
+        <div class="spot-time"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Vor 23 Min gelistet</div>
+        <div class="buy-btn">SOFORT KAUFEN <svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></div>
+      </div>
     </div>
   </div>
   <div class="bottom-nav">
