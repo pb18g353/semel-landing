@@ -1,5 +1,23 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Account-Screen-Redesign nach Referenz-Screenshot - 20.11.2026
+
+- **Account-Screen-Redesign (nur Preview-Site, kein App-Code):** `account.html` wurde nach dem Referenz-Screenshot des Nutzers (568x1002px) komplett neu aufgebaut, mit dem Live-Screen als Design-Vorlage. Der Screen ist ein **Vollbild-Design** (Inhalt ~1000px hoch) - Bottom-Nav fliesst am Ende des Inhalts, Screenshot per `fullPage: true` (`screen-account-full.png`).
+  - **Teal "★ FÜR IMMER MEINS" Pill** (`#00B2A9`, schwarzer Rand, harter Schatten).
+  - **Foto-Card** (weiss, schwarzer Rand, harter Schatten): Croissant-Foto (`gallery-1.jpg`), orange "🏆 #14 GLOBAL" Pill (oben links, `#FFA500`), weisser "♥ 482" Badge (unten rechts).
+  - **"KONTO-STATUS" Label** (grau) + weisse "Teilweise verifiziert 2/3" Pill.
+  - **Konto-Card** mit 4 Zeilen: E-MAIL ADRESSE (hallo@beispi... + teal "✓ BESTÄTIGT" Badge), PASSWORT (•••••••••••• + weisse "FESTGELEGT" Pill), **BENUTZERNAME** (@alexander + Stift-Button), MOBILFUNK (+49 170 3489210 + teal "JETZT PER SMS VERIFIZIEREN →" Button, volle Breite unter der Nummer).
+  - **Sprache-Pills:** "Deutsch" (aktiv, teal `#00B2A9` + weisser Haken) und "English" (weiss + Kreis).
+  - **Theme-Pills:** "Hell" (aktiv, teal + weisser Haken) und "Dunkel" (weiss + Kreis).
+  - **"Blockierte Personen" Row** (Icon + "3 Profile verwaltet" + Pfeil).
+  - **Orange "VOM KONTO ABMELDEN" Button** (`#FFA500`, Logout-Icon, harter Schatten).
+- **Zwei Nutzer-Anpassungen umgesetzt (rote Markierungen im Referenzbild):**
+  1. BENUTZERNAME-Feld zwischen PASSWORT und MOBILFUNK verschoben.
+  2. Theme-Auswahl (Hell/Dunkel) als kleine Pills im gleichen Stil wie Deutsch/English (statt Vorschau-Karten).
+- **Farben:** exakt uebernommen wie vom Live-Screen (Teal `#00B2A9`, Orange `#FFA500`, harte Schatten, Creme-Hintergrund `#FAF6EC`); Element-Farben per Pixel-Scan des Referenzbilds verifiziert.
+- Top-Header (Logo + 3 Icon-Buttons) und Bottom-Nav (Live/Gallery/Top 100/Market) bleiben unveraendert.
+- **Baseline:** Vor der Aenderung wurde `baseline-account.png` (Account im alten Zustand) als Referenz gespeichert.
+
 ## Checkpoint: Market-Screen-Redesign nach Referenz-Screenshot - 19.11.2026
 
 - **Market-Screen-Redesign (nur Preview-Site, kein App-Code):** `market.html` wurde nach dem Referenz-Screenshot des Nutzers neu aufgebaut, mit dem Live-Screen als Design-Vorlage. Der Screen ist ein **Vollbild-Design** (Inhalt ~982px hoch, wie das Referenzbild 361x982px) - Bottom-Nav fliesst am Ende des Inhalts, Screenshot per `fullPage: true` (`screen-market-full.png`).
