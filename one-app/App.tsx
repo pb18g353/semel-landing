@@ -9,7 +9,7 @@ import OneShotScreen from './src/screens/OneShotScreen';
 import { oneShotFonts as fonts, themedStyles, type ThemeColors } from './src/theme';
 import { ThemeProvider, useTheme } from './src/ThemeContext';
 import { useFonts, Rubik_700Bold, Rubik_800ExtraBold } from '@expo-google-fonts/rubik';
-import { PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans';
+import { PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans';
 import { initI18n } from './src/i18n';
 
 export default function App() {
@@ -38,7 +38,7 @@ function AppReady() {
   const { t } = useTranslation();
   const { colors, scheme } = useTheme();
   const styles = getStyles(colors);
-  const [fontsLoaded, fontError] = useFonts({ Rubik_700Bold, Rubik_800ExtraBold, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_700Bold });
+  const [fontsLoaded, fontError] = useFonts({ Rubik_700Bold, Rubik_800ExtraBold, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold });
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [userIdentity, setUserIdentity] = useState<string | null>(null);

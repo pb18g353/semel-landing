@@ -1,5 +1,15 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Phase 1 — Design-Tokens & Fonts im App-Code - 20.11.2026
+
+- **theme.ts (lightColors) auf das finale Design gebracht:** Cream-Hintergrund #FAF6EC, Weiss-Karten, schwarze Ränder #121214, Teal #00B2A9, Orange #FFA500, Gold #B28E4C, Rot #EF4444, Grün #10B981, Tab-Bar #121214 (aktiv #FFA500, inaktiv #9CA3AF).
+- **Wichtige Regel umgesetzt:** `onAccent` = #121214 (dunkler Text auf Teal, nie Weiss) — entspricht der Design-Regel "Teal-Elemente immer mit schwarzem Text".
+- **Neue Tokens:** `rowSeparator` (#F0EBE0 light / #303032 dark) für Zeilen-Trennlinien, `lightOrange` (#FFE8C2 light / #3A2A12 dark) für weiche Orange-Hintergründe.
+- **darkColors** konsistent gehalten (neue Keys ergänzt, Pop-Farben auf #FFA500/#B28E4C).
+- **Fonts:** Plus Jakarta Sans 600 (SemiBold) nachgeladen in App.tsx; `bodySemiBold` zeigt jetzt auf 600 statt 500 (Tab-Text, Labels, Captions — entspricht der Preview). Rubik 700/800 + PJS 400/500/700 waren bereits vorhanden.
+- **Validiert:** `npm run typecheck` ✓, `npm test` ✓ (108/108 Tests). Keine hartkodierten alten Farbwerte im Code gefunden.
+- **Nächster Schritt:** Phase 2 (gemeinsame Komponenten: Header, BottomNav, Pill, Card, Button).
+
 ## Checkpoint: Finaler Check aller 5 Screens (Phase 0 Punkt 2) - 20.11.2026
 
 - **Alle 8 Screenshots neu erzeugt und visuell geprüft** (5 Haupt-Screens + 3 Full-Page):
