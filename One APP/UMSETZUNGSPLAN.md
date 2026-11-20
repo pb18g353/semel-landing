@@ -7,7 +7,7 @@ Stand: 20.11.2026
 | Bereich | Zustand |
 |---|---|
 | Design (Preview-Site) | 5 Screens fertig: Live, Gallery, Top 100, Market, Account |
-| App-Code (`one-app/src/`) | Nur `OneShotScreen` vorhanden — neue Screens noch nicht implementiert |
+| App-Code (`one-app/src/`) | Phase 1–3 fertig: Design-Tokens, 10 Komponenten, 5 Screens (`src/screens/semel/`), `SemelApp` als aktiver Einstieg |
 | Design-System | Farben, Schriften, Schatten in der Preview-Site etabliert (siehe unten) |
 
 ### Design-System (aus der Preview-Site gelernt)
@@ -27,13 +27,13 @@ Stand: 20.11.2026
 2. **Finaler Check aller 5 Screens** (Farben, Schriften, Texte)
 3. **Design-Sign-off:** Preview-Site wird eingefroren (letzter Commit "Design final")
 
-## Phase 1: Design-System in den Code
+## Phase 1: Design-System in den Code ✅ (Commit c9484d0)
 
 - `theme.ts` erweitern: alle Farben, Schriften, Schatten, Radii als Tokens
 - Fonts laden (Expo: `@expo-google-fonts/rubik`, `@expo-google-fonts/plus-jakarta-sans`)
 - Like-Icon: Herz (bestehendes ❤️) — kein app-eigenes Emoji (entschieden 20.11.2026)
 
-## Phase 2: Gemeinsame Komponenten
+## Phase 2: Gemeinsame Komponenten ✅ (Commit 35eb2d5)
 
 - `Header` (Logo + 3 Icon-Buttons)
 - `BottomNav` (Live / Gallery / Top 100 / Market)
@@ -42,7 +42,7 @@ Stand: 20.11.2026
 - `Button` (Teal/Orange, harter Schatten)
 - `Avatar`, `Badge`, `StatCard`, `SpotCard`, `RowCard`
 
-## Phase 3: Screens umsetzen (Reihenfolge)
+## Phase 3: Screens umsetzen (Reihenfolge) ✅ (Commit 6a83b69)
 
 1. **Live** (Design-Vorlage — zuerst)
 2. **Gallery**
