@@ -1,5 +1,22 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Phase 2 — Gemeinsame Komponenten - 20.11.2026
+
+- **10 neue Komponenten in `one-app/src/components/`** (1:1 aus den finalen Preview-Screens, alle mit `themedStyles` + `useTheme`):
+  - **Header** — Brand-Wortmarke (Rubik 800, 27px, Teal) + 3 runde Icon-Buttons (Chat/Glocke/Profil, 40×40, Weiss, 2px Rand, 3px Hard-Shadow).
+  - **BottomNav** — schwebende dunkle Pillen-Nav mit 4 Tabs (Live/Gallery/Top 100/Market), exakte SVG-Icons aus der Preview; inaktiv #9CA3AF, aktiv Label Weiss + Icon #FFA500.
+  - **Pill** — runde Filter-Pille (Weiss, aktiv Teal mit dunklem Text), optional drückbar mit Shadow-Shift.
+  - **Card** — Weiss-Karte mit 2px schwarzem Rand, Radius 22, Hard-Shadow 5px 5px 0; optional drückbar, `tint` für Teal-Karten.
+  - **Button** — Vollbreiten-Button (Varianten teal/orange/dark), Rubik 800 Label, Hard-Shadow, Pressed-Shift, Disabled-State.
+  - **Avatar** — Kreis mit 2px Rand, Rubik 800 Initialen, Tints teal/orange/weiss, optional Online-Punkt.
+  - **Badge** — kleine Pille (Rubik 800, 9px, Letter-Spacing 0.5), Tints orange/teal/weiss/grau.
+  - **StatCard** — kompakte Statistik-Kachel (kleines graues Label + Rubik 800 Wert, optional Teal).
+  - **SpotCard** — Market-Angebot: Avatar, Spot-ID + Badge, Verkäufer, Festpreis, "Endet in …" + SOFORT-KAUFEN-Button.
+  - **RowCard** — Top-100-Zeile: Rang, User + Sub, Likes, Rang-Änderung (up = Teal, same = grau).
+- **Design-Regel eingehalten:** alle Teal-Flächen mit dunklem Text (`onAccent` #121214), Hard-Shadows via `shadowOpacity: 1, shadowRadius: 0`.
+- **Validiert:** `npm run typecheck` ✓, `npm test` ✓ (108/108 Tests).
+- **Nächster Schritt:** Phase 3 — Screens in Reihenfolge Live → Gallery → Top 100 → Market → Account (erst statisches Layout mit Mock-Daten 1:1 zu den Screenshots, dann Daten-Anbindung).
+
 ## Checkpoint: Phase 1 — Design-Tokens & Fonts im App-Code - 20.11.2026
 
 - **theme.ts (lightColors) auf das finale Design gebracht:** Cream-Hintergrund #FAF6EC, Weiss-Karten, schwarze Ränder #121214, Teal #00B2A9, Orange #FFA500, Gold #B28E4C, Rot #EF4444, Grün #10B981, Tab-Bar #121214 (aktiv #FFA500, inaktiv #9CA3AF).
