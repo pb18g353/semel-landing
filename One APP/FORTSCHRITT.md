@@ -1,5 +1,29 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Design fast final + Umsetzungsplan erstellt - 20.11.2026
+
+- **Teal-Text-Vereinheitlichung (alle Screens):** Alle Elemente mit Teal-Hintergrund `#00B2A9` haben jetzt durchgängig dunklen Text `#121214` statt Weiß:
+  - Gallery: `.tab-pill.active`, `.avatar`
+  - Top 100: `.tab-pill.active`, `.range-pill`, `.tab-pill .dot` (Punkt bei "EWIG")
+  - Account: `.choice-pill.active` + Haken-Markierung
+  - Bewusst beibehalten (schwarzer Hintergrund, nicht Teal): Bottom-Nav, Sort-Pills, "VERIFIZIERT"-Badge (vor Entfernung), Live-Wartepille.
+- **Market Screen – weitere Bereinigung:**
+  - "QUEUE POSITION" Label entfernt (nur noch die Zahl #1'284).
+  - "⚡ Blitzübertrag" entfernt (nur noch "von @lukas").
+  - "VERIFIZIERT" Badge bei SPOT #189 entfernt.
+  - Alle drei Spot-Zeitangaben vereinheitlicht auf Kauf-Endzeit: "Endet in 14 Min" / "Endet in 42 Min" / "Endet in 1 Std" (statt "Vor … Min gelistet").
+  - Tab "VERFÜGBAR (28)" entfernt (inkl. verwaistem CSS).
+- **Top 100 Screen:** "LIVE TRENDING 📈" entfernt (inkl. CSS); Range-Pill "#4 – #10" bleibt rechtsbündig.
+- **Umsetzungsplan erstellt:** Neue Datei `UMSETZUNGSPLAN.md` mit Phasenplan vom finalen Design zur App:
+  - Phase 0: Letzte Design-Entscheidungen (App-eigenes Emoji/Icon entwickeln, Final-Check, Design-Sign-off)
+  - Phase 1: Design-System in den Code (theme.ts Tokens, Fonts, SemelIcon)
+  - Phase 2: Gemeinsame Komponenten (Header, BottomNav, Pill, Card, Button, …)
+  - Phase 3: Screens umsetzen (Live → Gallery → Top 100 → Market → Account)
+  - Phase 4: Funktionen & Logik (Counter, Sortierung, Kauf-Flow, Verifizierung)
+  - Phase 5: Testen & Feinschliff (1:1-Vergleich, i18n, Beta-Checkliste)
+  - Offene Fragen: Dark Mode, Supabase-Tabellen, Zahlungsanbieter, Emoji-Stil.
+- **Nächster Schritt:** App-eigenes Emoji/Icon entwickeln (Konzept-Seite in der Preview-Site mit SVG-Vorschlägen).
+
 ## Checkpoint: Gallery-Bereinigung + Live-Positionskarte an Market angleichen + Market-Felder entfernen - 20.11.2026
 
 - **Gallery Screen (nur Preview-Site, kein App-Code):**
