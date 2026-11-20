@@ -21,9 +21,9 @@ Stand: 20.11.2026
 
 ## Phase 0: Letzte Design-Entscheidungen (vor Code)
 
-1. **App-eigenes Emoji/Icon entwickeln** (ersetzt u.a. das Herz):
-   - Konzept-Seite in der Preview-Site mit 3–4 SVG-Vorschlägen (z.B. stilisiertes "S", Funke/Blitz, Stern, Flamme) im semel.-Stil (2px schwarzer Rand, Teal/Orange)
-   - Auswahl durch Nutzer → Icon als SVG-Komponente festlegen
+1. ~~**App-eigenes Emoji/Icon entwickeln** (ersetzt u.a. das Herz)~~ — **ENTSCHIEDEN: Herz bleibt.**
+   - Konzept-Seiten mit SVG-Vorschlägen wurden erstellt (abstrakt, Affe, Gorilla) und verworfen.
+   - Das Like-Icon bleibt das Herz ❤️ — kein app-eigenes Emoji.
 2. **Finaler Check aller 5 Screens** (Farben, Schriften, Texte)
 3. **Design-Sign-off:** Preview-Site wird eingefroren (letzter Commit "Design final")
 
@@ -31,7 +31,7 @@ Stand: 20.11.2026
 
 - `theme.ts` erweitern: alle Farben, Schriften, Schatten, Radii als Tokens
 - Fonts laden (Expo: `@expo-google-fonts/rubik`, `@expo-google-fonts/plus-jakarta-sans`)
-- App-Emoji als SVG-Komponente (`components/SemelIcon.tsx`)
+- Like-Icon: Herz (bestehendes ❤️) — kein app-eigenes Emoji (entschieden 20.11.2026)
 
 ## Phase 2: Gemeinsame Komponenten
 
@@ -55,7 +55,7 @@ Pro Screen: erst statisches Layout mit Mock-Daten (1:1 zum Screenshot), dann Dat
 ## Phase 4: Funktionen & Logik
 
 - **Gallery:** 24h-Upload-Counter, Sortierung (Neueste / Beliebteste / Goats)
-- **Top 100:** Sortierung (Ewig / Dieser Monat / Heute), Like-Button mit App-Emoji
+- **Top 100:** Sortierung (Ewig / Dieser Monat / Heute), Like-Button mit Herz
 - **Market:** Kauf-Flow, Countdown "Endet in …", Queue-Position, Marktwert
 - **Account:** SMS-Verifizierung, Sprache/Theme, blockierte Personen, Abmelden
 - **Live:** Position, Warteliste, Stage-Status
@@ -73,4 +73,4 @@ Pro Screen: erst statisches Layout mit Mock-Daten (1:1 zum Screenshot), dann Dat
 1. **Dark Mode:** Account-Screen hat Theme-Auswahl (Hell/Dunkel) — soll Dark Mode implementiert werden oder nur Hell?
 2. **Daten:** Welche Supabase-Tabellen existieren bereits für Spots, Queue, Likes?
 3. **Kauf-Flow:** Welcher Zahlungsanbieter (Stripe/Apple Pay)?
-4. **App-Emoji:** Stil-Wunsch (abstrakt vs. figurativ, Teal vs. Orange)?
+4. ~~**App-Emoji:** Stil-Wunsch?~~ — **ENTSCHIEDEN: Herz bleibt, kein app-eigenes Emoji.**

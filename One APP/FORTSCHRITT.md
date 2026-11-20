@@ -1,5 +1,12 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Emoji-Entscheidung — Herz bleibt - 20.11.2026
+
+- **App-eigenes Emoji verworfen:** Konzept-Seiten mit SVG-Vorschlägen wurden erstellt und geprüft (abstrakt: Funke/Punkt/Blitz/S/Flamme; Affe: 5 Varianten; Gorilla: 10 Varianten aus dem Gemini-Anhang, Kopf + ganzer Gorilla in 5 Stilen).
+- **Entscheidung Nutzer:** Alle Affen-/Gorilla-Varianten abgelehnt — **das Like-Icon bleibt das Herz ❤️.**
+- **UMSETZUNGSPLAN.md aktualisiert:** Phase 0 Punkt 1 als entschieden markiert, Phase 1 (SemelIcon → Herz), Phase 4 (Like-Button mit Herz), offene Frage 4 als entschieden markiert.
+- **Nächster Schritt:** Finaler Check aller 5 Screens (Phase 0 Punkt 2) → Design-Sign-off → Phase 1 (Design-System in den Code).
+
 ## Checkpoint: Design fast final + Umsetzungsplan erstellt - 20.11.2026
 
 - **Teal-Text-Vereinheitlichung (alle Screens):** Alle Elemente mit Teal-Hintergrund `#00B2A9` haben jetzt durchgängig dunklen Text `#121214` statt Weiß:
