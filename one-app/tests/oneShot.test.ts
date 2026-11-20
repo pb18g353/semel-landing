@@ -762,7 +762,7 @@ describe('global one-shot mobile service', () => {
 
   it('keeps the active entry free of legacy regions, sponsors, and purchase screens', () => {
     const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
-    expect(app).toContain('OneShotScreen');
+    expect(app).toContain('SemelApp');
     expect(app).not.toMatch(/RegionProvider|RegionSelector|ShopScreen|CurrentScreen|signInAnonymously|RevenueCat/);
     // Payment/interest copy now lives in the English i18n bundle.
     const enBundle = readFileSync(new URL('../src/i18n/en.ts', import.meta.url), 'utf8');

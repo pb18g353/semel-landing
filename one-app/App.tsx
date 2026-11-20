@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
 import { supabase, supabaseConfigurationError } from './src/lib/supabase';
 import { oneShotErrorMessage, restoreOneShotSession } from './src/lib/oneShot';
-import OneShotScreen from './src/screens/OneShotScreen';
+import SemelApp from './src/screens/semel/SemelApp';
 import { oneShotFonts as fonts, themedStyles, type ThemeColors } from './src/theme';
 import { ThemeProvider, useTheme } from './src/ThemeContext';
 import { useFonts, Rubik_700Bold, Rubik_800ExtraBold } from '@expo-google-fonts/rubik';
@@ -91,8 +91,7 @@ function AppReady() {
             </>
           )}
         </View>
-      ) : <OneShotScreen key={userId ?? 'public'} userId={userId} userIdentity={userIdentity}
-        userEmail={userEmail} phoneVerified={phoneVerified} onPhoneVerified={() => setPhoneVerified(true)} />}
+      ) : <SemelApp key={userId ?? 'public'} />}
     </SafeAreaProvider>
   );
 }

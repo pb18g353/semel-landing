@@ -1,5 +1,19 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Phase 3 — Screens (Live, Gallery, Top 100, Market, Account) - 20.11.2026
+
+- **5 neue Screens in `one-app/src/screens/semel/`** (statisches Layout mit Mock-Daten 1:1 zu den finalen Preview-Screens, alle mit `themedStyles` + `useTheme`):
+  - **SemelApp** — Container: SafeAreaView + Header (Brand "semel.", Profil-Icon öffnet Account) + ScrollView mit aktivem Screen + schwebende BottomNav. `type ScreenView = TabId | 'account'`.
+  - **LiveScreen** — Status-Zeile (LIVE-Badge orange + Countdown-Pille "0:27 MIN."), Shot-Karte mit Overlays (User/Ort/Likes) + Teal-Positionskarte ("DEINE POSITION", "#1'284", Wartezeit, Fortschritt 75%, "STAGE ENTRANCE").
+  - **GalleryScreen** — Counter-Pille ("HEUTE · 1'440 FOTOS"), Sortier-Tabs (Neueste/Beliebteste), 2-Spalten-Grid mit Shot-Karten (Zeit-Badge, Like-Button mit Toggle, Avatar + User + Likes).
+  - **Top100Screen** — Hall-of-Fame-Pille, Range-Tabs (EWIG/DIESER MONAT/DIESE WOCHE), GOAT-Karte (verifiziert, 48.2k Likes), Silber/Bronze-Podium, AUFSTEIGER-Zeilen #4–#8 (via RowCard).
+  - **MarketScreen** — Live-Marktplatz-Pille, Teal-Besitz-Karte ("#1'284", Marktwert € 45.00, +14.2%, VERKAUFEN), Stat-Kacheln, DIREKTKAUF-Sektion mit SpotCards.
+  - **AccountScreen** — Forever-Pille, Foto-Karte (#14 GLOBAL, 482 Likes), Konto-Status, Account-Zeilen (E-Mail/Passwort/Benutzername/Mobilfunk + SMS-Verifizierung), Sprach- & Theme-Wahl (Deutsch/English, Hell/Dunkel), Blockierte-Personen, Abmelden-Button.
+- **Navigation verdrahtet:** `App.tsx` rendert jetzt `SemelApp` als aktiven Einstieg (Auth/i18n/Fonts-Setup bleibt unverändert); `OneShotScreen` bleibt als Datei erhalten und wird weiterhin direkt getestet.
+- **Design-Regel eingehalten:** alle Teal-Flächen mit dunklem Text (`onAccent` #121214), Hard-Shadows via `shadowOpacity: 1, shadowRadius: 0`.
+- **Validiert:** `npm run typecheck` ✓, `npm test` ✓ (108/108 Tests).
+- **Nächster Schritt:** Phase 4 — Features/Logik (Gallery 24h-Counter + Sortierung, Top 100 Sortierung + Like, Market Kauf-Flow + Countdown, Account SMS + Sprache/Theme + Blocks + Logout, Live Position + Warteschlange + Stage).
+
 ## Checkpoint: Phase 2 — Gemeinsame Komponenten - 20.11.2026
 
 - **10 neue Komponenten in `one-app/src/components/`** (1:1 aus den finalen Preview-Screens, alle mit `themedStyles` + `useTheme`):

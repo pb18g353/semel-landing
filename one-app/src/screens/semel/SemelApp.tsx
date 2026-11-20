@@ -1,0 +1,53 @@
+import React, { useState } from 'react';
+import { ScrollView, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { themedStyles, type ThemeColors } from '../../theme';
+import { useTheme } from '../../ThemeContext';
+import Header from '../../components/Header';
+import BottomNav, { type TabId } from '../../components/BottomNav';
+import LiveScreen from './LiveScreen';
+import GalleryScreen from './GalleryScreen';
+import Top100Screen from './Top100Screen';
+import MarketScreen from './MarketScreen';
+import AccountScreen from './AccountScreen';
+
+type ScreenView = TabId | 'account';
+
+const NAV_LABELS: Record<TabId, string> = {
+  live: 'Live',
+  gallery: 'Gallery',
+  top100: 'Top 100',
+  market: 'Market',
+};
+
+// Hosts the five semel. screens: a fixed header, the active screen in a
+// scroll view, and the floating bottom navigation. The profile icon opens
+// the account view (not part of the bottom nav).
+export default function SemelApp() {
+  const { colors } = useTheme();
+  const styles = getStyles(colors);
+  const [view, setView] = useState<ScreenView>('live');
+  const [navTab, setNavTab] = useState<TabId>('live');
+
+  const handleNav = (tab: TabId) => {
+    setNavTab(tab);
+    setView(tab);
+  };
+
+  return <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <Header brand="semel." onUser={() => setView('account')} />
+    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      {view === 'live' && <LiveScreen />}
+      {view === 'gallery' && <GalleryScreen />}
+      {view === 'top100' && <Top100Screen />}
+      {view === 'market' && <MarketScreen />}
+      {view === 'account' && <AccountScreen />}
+    </ScrollView>
+    <BottomNav active={navTab} onChange={handleNav} labels={NAV_LABELS} />
+  </SafeAreaView>;
+}
+
+const getStyles = themedStyles((colors: ThemeColors) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
+  content: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 120 },
+}));
