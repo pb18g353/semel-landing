@@ -1,5 +1,20 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Gallery-Bereinigung + Live-Positionskarte an Market angleichen + Market-Felder entfernen - 20.11.2026
+
+- **Gallery Screen (nur Preview-Site, kein App-Code):**
+  - Fußzeile "Visible to everyone until Nov 19, 2026, 9:07 AM" entfernt.
+  - "Highlights" Button (Tab-Pille mit Stern) entfernt – verbleibende Sortier-Pills: "Neueste" + "Beliebteste".
+  - Verwaistes CSS (`.footnote`, `.tab-pill .star`) bereinigt.
+- **Live Screen – Positionskarte farblich an Market-Screen angepasst:**
+  - Label, Nummer, "warten noch" und Stage-Text in der Positionskarte von Weiß auf dunkle Schrift `#121214` gesetzt (wie `.hold-card` im Market Screen).
+  - Schwarzer Hard-Shadow hinter der "PLATZ 12" Pille entfernt – Pille jetzt identisch zur "DEIN HOLD" Pille im Market Screen.
+- **Market Screen – Felder entfernt:**
+  - Stat "LIQUIDITÄT / Sehr Hoch" entfernt; Stats-Grid von 3 auf 2 Spalten umgestellt (TOP 500 / 24H VOLUMEN).
+  - Tab "MEINE ANGEBOTE (1)" entfernt – verbleibend: "VERFÜGBAR (28)".
+  - Verwaistes CSS (`.stat-val.orange`) bereinigt.
+- **Screenshots:** Alle 8 Screenshots neu erzeugt und visuell verifiziert (screen-live.png, screen-market.png, screen-gallery.png).
+
 ## Checkpoint: Schrift-Uniformierung (Rubik + Plus Jakarta Sans) + Farb-Vereinheitlichung - 20.11.2026
 
 - **Schrift-Uniformierung (nur Preview-Site, kein App-Code):** Alle 6 Screens (Live, Gallery, Top 100, Market, Account, Index) verwenden jetzt einheitlich die vereinbarten Schriften:
