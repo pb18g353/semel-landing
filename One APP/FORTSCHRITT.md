@@ -1,5 +1,16 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Schrift-Uniformierung (Rubik + Plus Jakarta Sans) + Farb-Vereinheitlichung - 20.11.2026
+
+- **Schrift-Uniformierung (nur Preview-Site, kein App-Code):** Alle 6 Screens (Live, Gallery, Top 100, Market, Account, Index) verwenden jetzt einheitlich die vereinbarten Schriften:
+  - **Headline/Label:** Rubik (Logo, Pills, Buttons, grosse Zahlen, Labels)
+  - **Body:** Plus Jakarta Sans (Fliess- und Wertetext)
+  - Google-Fonts-Link in allen 6 HTML-Dateien aktualisiert (`Rubik:wght@500;600;700;800` + `Plus+Jakarta+Sans:wght@400;500;600;700`); alte Fonts (Hanken Grotesk, DM Sans) komplett entfernt.
+- **Farb-Audit + Vereinheitlichung:** Alle Screens auf Brand-Farben geprüft. Ergebnis:
+  - **Aktive Pills vereinheitlicht auf Hell-Teal `#00B2A9`** (Brand-Primärfarbe): Gallery `.tab-pill.active` und Top 100 `.tab-pill.active`, `.range-pill`, `.trending`, `.row-change.up` sowie Gallery `.av-n` wurden von Dunkel-Teal `#00857F` auf `#00B2A9` gesetzt - damit tragen alle aktiven Pills exakt dieselbe Farbe wie im Account-Screen.
+  - Beibehalten (bewusst, semantische Farben): Rot `#EF4444` (Like-Herz/Counter in Gallery), Grün `#10B981` (online-Punkt in Live), Shot-Card-Gradient in Live.
+- **Screenshots:** Alle 8 Screenshots neu erzeugt und visuell verifiziert (neue Schriften + vereinheitlichte Pill-Farbe).
+
 ## Checkpoint: Account-Screen-Redesign nach Referenz-Screenshot - 20.11.2026
 
 - **Account-Screen-Redesign (nur Preview-Site, kein App-Code):** `account.html` wurde nach dem Referenz-Screenshot des Nutzers (568x1002px) komplett neu aufgebaut, mit dem Live-Screen als Design-Vorlage. Der Screen ist ein **Vollbild-Design** (Inhalt ~1000px hoch) - Bottom-Nav fliesst am Ende des Inhalts, Screenshot per `fullPage: true` (`screen-account-full.png`).

@@ -4,62 +4,62 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>semel. — market</title>
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 
 * { margin:0; padding:0; box-sizing:border-box; }
-body { width:390px; background:#FAF6EC; font-family:'DM Sans',sans-serif; color:#121214; }
+body { width:390px; background:#FAF6EC; font-family:'Plus Jakarta Sans',sans-serif; color:#121214; }
 
 .phone { width:390px; position:relative; }
 .header { display:flex; justify-content:space-between; align-items:center; padding:22px 16px 10px; }
-.logo { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:27px; color:#00B2A9; letter-spacing:-0.5px; }
+.logo { font-family:'Rubik',sans-serif; font-weight:800; font-size:27px; color:#00B2A9; letter-spacing:-0.5px; }
 .header-icons { display:flex; gap:10px; }
 .icon-btn { width:40px; height:40px; border-radius:50%; background:#fff; border:2px solid #121214; box-shadow:3px 3px 0 #121214; display:flex; align-items:center; justify-content:center; }
 .icon-btn svg { width:18px; height:18px; stroke:#121214; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .content { padding:6px 16px 0; }
 
-.mkt-pill { display:inline-flex; align-items:center; gap:7px; background:#FFA500; border:2px solid #121214; border-radius:999px; padding:8px 15px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:13px; letter-spacing:0.5px; box-shadow:3px 3px 0 #121214; margin-bottom:16px; }
+.mkt-pill { display:inline-flex; align-items:center; gap:7px; background:#FFA500; border:2px solid #121214; border-radius:999px; padding:8px 15px; font-family:'Rubik',sans-serif; font-weight:800; font-size:13px; letter-spacing:0.5px; box-shadow:3px 3px 0 #121214; margin-bottom:16px; }
 .mkt-pill svg { width:15px; height:15px; stroke:#121214; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
 .hold-card { background:#00B2A9; border:2px solid #121214; border-radius:20px; box-shadow:5px 5px 0 #121214; padding:16px; margin-bottom:16px; }
-.hold-tag { display:inline-flex; align-items:center; gap:7px; background:#fff; border:2px solid #121214; border-radius:999px; padding:6px 13px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:11px; letter-spacing:0.5px; margin-bottom:14px; }
+.hold-tag { display:inline-flex; align-items:center; gap:7px; background:#fff; border:2px solid #121214; border-radius:999px; padding:6px 13px; font-family:'Rubik',sans-serif; font-weight:800; font-size:11px; letter-spacing:0.5px; margin-bottom:14px; }
 .hold-tag svg { width:14px; height:14px; stroke:#121214; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .queue-label { font-size:11px; font-weight:700; letter-spacing:1px; color:#121214; margin-bottom:2px; }
-.queue-num { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:40px; letter-spacing:-1px; color:#121214; line-height:1.05; margin-bottom:14px; }
+.queue-num { font-family:'Rubik',sans-serif; font-weight:800; font-size:40px; letter-spacing:-1px; color:#121214; line-height:1.05; margin-bottom:14px; }
 .wert-box { background:#fff; border:2px solid #121214; border-radius:14px; box-shadow:3px 3px 0 #121214; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
 .wert-label { font-size:10px; font-weight:700; letter-spacing:0.5px; color:#6B7280; margin-bottom:3px; }
-.wert-val { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:20px; letter-spacing:-0.5px; }
-.wert-chg { display:inline-flex; align-items:center; gap:5px; background:#FFA500; border:2px solid #121214; border-radius:999px; padding:6px 11px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:13px; }
+.wert-val { font-family:'Rubik',sans-serif; font-weight:800; font-size:20px; letter-spacing:-0.5px; }
+.wert-chg { display:inline-flex; align-items:center; gap:5px; background:#FFA500; border:2px solid #121214; border-radius:999px; padding:6px 11px; font-family:'Rubik',sans-serif; font-weight:800; font-size:13px; }
 .wert-chg svg { width:14px; height:14px; stroke:#121214; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
-.sell-btn { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; background:#FFA500; border:2px solid #121214; border-radius:14px; box-shadow:3px 3px 0 #121214; padding:13px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:15px; letter-spacing:0.5px; }
+.sell-btn { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; background:#FFA500; border:2px solid #121214; border-radius:14px; box-shadow:3px 3px 0 #121214; padding:13px; font-family:'Rubik',sans-serif; font-weight:800; font-size:15px; letter-spacing:0.5px; }
 .sell-btn svg { width:16px; height:16px; stroke:#121214; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
 .stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:16px; }
 .stat { background:#fff; border:2px solid #121214; border-radius:14px; box-shadow:3px 3px 0 #121214; padding:11px 8px; text-align:center; }
 .stat-label { font-size:9px; font-weight:700; letter-spacing:0.5px; color:#6B7280; margin-bottom:5px; }
-.stat-val { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:15px; letter-spacing:-0.3px; }
+.stat-val { font-family:'Rubik',sans-serif; font-weight:800; font-size:15px; letter-spacing:-0.3px; }
 .stat-val.teal { color:#00B2A9; }
 .stat-val.orange { color:#FFA500; }
 
 .tabs { display:flex; gap:10px; margin-bottom:18px; }
-.tab-pill { border:2px solid #121214; border-radius:999px; padding:10px 16px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:12px; letter-spacing:0.3px; background:#fff; }
+.tab-pill { border:2px solid #121214; border-radius:999px; padding:10px 16px; font-family:'Rubik',sans-serif; font-weight:800; font-size:12px; letter-spacing:0.3px; background:#fff; }
 .tab-pill.active { background:#121214; color:#fff; box-shadow:3px 3px 0 rgba(18,18,20,0.25); }
 
 .section-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
-.section-title { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:19px; letter-spacing:0.5px; display:flex; align-items:center; gap:7px; }
+.section-title { font-family:'Rubik',sans-serif; font-weight:800; font-size:19px; letter-spacing:0.5px; display:flex; align-items:center; gap:7px; }
 .section-title .dot { width:9px; height:9px; border-radius:50%; background:#00B2A9; }
-.sort-pill { display:inline-flex; align-items:center; gap:6px; background:#121214; color:#fff; border:2px solid #121214; border-radius:999px; padding:7px 13px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:11px; letter-spacing:0.3px; }
+.sort-pill { display:inline-flex; align-items:center; gap:6px; background:#121214; color:#fff; border:2px solid #121214; border-radius:999px; padding:7px 13px; font-family:'Rubik',sans-serif; font-weight:800; font-size:11px; letter-spacing:0.3px; }
 .sort-pill svg { width:13px; height:13px; stroke:#fff; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
 
 .spot { background:#fff; border:2px solid #121214; border-radius:18px; box-shadow:4px 4px 0 #121214; padding:14px; margin-bottom:14px; }
 .spot-top { display:flex; align-items:flex-start; gap:11px; }
-.avatar { width:42px; height:42px; border-radius:50%; border:2px solid #121214; display:flex; align-items:center; justify-content:center; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:16px; flex-shrink:0; }
+.avatar { width:42px; height:42px; border-radius:50%; border:2px solid #121214; display:flex; align-items:center; justify-content:center; font-family:'Rubik',sans-serif; font-weight:800; font-size:16px; flex-shrink:0; }
 .avatar.teal { background:#00B2A9; }
 .avatar.orange { background:#FFA500; }
 .avatar.white { background:#fff; }
 .spot-mid { flex:1; min-width:0; }
-.spot-id { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:16px; letter-spacing:-0.3px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-.badge { display:inline-flex; align-items:center; border:2px solid #121214; border-radius:999px; padding:3px 9px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:9px; letter-spacing:0.5px; }
+.spot-id { font-family:'Rubik',sans-serif; font-weight:800; font-size:16px; letter-spacing:-0.3px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.badge { display:inline-flex; align-items:center; border:2px solid #121214; border-radius:999px; padding:3px 9px; font-family:'Rubik',sans-serif; font-weight:800; font-size:9px; letter-spacing:0.5px; }
 .badge.heiss { background:#FFA500; }
 .badge.verif { background:#121214; color:#fff; }
 .badge.top500 { background:#00B2A9; }
@@ -67,11 +67,11 @@ body { width:390px; background:#FAF6EC; font-family:'DM Sans',sans-serif; color:
 .spot-from .bolt { color:#00B2A9; font-weight:700; }
 .spot-price { text-align:right; flex-shrink:0; }
 .price-label { font-size:9px; font-weight:700; letter-spacing:0.5px; color:#6B7280; margin-bottom:3px; }
-.price-val { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:19px; letter-spacing:-0.5px; }
+.price-val { font-family:'Rubik',sans-serif; font-weight:800; font-size:19px; letter-spacing:-0.5px; }
 .spot-foot { display:flex; align-items:center; justify-content:space-between; margin-top:13px; }
 .spot-time { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:#6B7280; }
 .spot-time svg { width:14px; height:14px; stroke:#6B7280; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-.buy-btn { display:inline-flex; align-items:center; gap:7px; background:#00B2A9; border:2px solid #121214; border-radius:999px; padding:9px 15px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:12px; letter-spacing:0.3px; box-shadow:3px 3px 0 #121214; }
+.buy-btn { display:inline-flex; align-items:center; gap:7px; background:#00B2A9; border:2px solid #121214; border-radius:999px; padding:9px 15px; font-family:'Rubik',sans-serif; font-weight:800; font-size:12px; letter-spacing:0.3px; box-shadow:3px 3px 0 #121214; }
 .buy-btn svg { width:14px; height:14px; stroke:#121214; fill:none; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
 
 .bottom-nav { position:relative; margin:8px 0 18px; background:#121214; border-radius:999px; display:flex; padding:11px 8px; }

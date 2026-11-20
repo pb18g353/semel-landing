@@ -4,52 +4,52 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>semel. — top100</title>
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 
 * { margin:0; padding:0; box-sizing:border-box; }
-body { width:390px; background:#FAF6EC; font-family:'DM Sans',sans-serif; color:#121214; }
+body { width:390px; background:#FAF6EC; font-family:'Plus Jakarta Sans',sans-serif; color:#121214; }
 
 .phone { width:390px; position:relative; }
 .header { display:flex; justify-content:space-between; align-items:center; padding:22px 16px 10px; }
-.logo { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:27px; color:#00B2A9; letter-spacing:-0.5px; }
+.logo { font-family:'Rubik',sans-serif; font-weight:800; font-size:27px; color:#00B2A9; letter-spacing:-0.5px; }
 .header-icons { display:flex; gap:10px; }
 .icon-btn { width:40px; height:40px; border-radius:50%; background:#fff; border:2px solid #121214; box-shadow:3px 3px 0 #121214; display:flex; align-items:center; justify-content:center; }
 .icon-btn svg { width:18px; height:18px; stroke:#121214; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .content { padding:6px 16px 0; }
 
-.hof-pill { display:inline-flex; align-items:center; gap:7px; background:#FFA500; border:2px solid #121214; border-radius:999px; padding:8px 15px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:13px; letter-spacing:0.5px; box-shadow:3px 3px 0 #121214; margin-bottom:16px; }
+.hof-pill { display:inline-flex; align-items:center; gap:7px; background:#FFA500; border:2px solid #121214; border-radius:999px; padding:8px 15px; font-family:'Rubik',sans-serif; font-weight:800; font-size:13px; letter-spacing:0.5px; box-shadow:3px 3px 0 #121214; margin-bottom:16px; }
 
 .tabs { display:flex; gap:8px; margin-bottom:18px; }
 .tab-pill { border:2px solid #121214; border-radius:999px; padding:9px 15px; font-size:13px; font-weight:700; background:#fff; display:flex; align-items:center; gap:7px; }
-.tab-pill.active { background:#00857F; color:#fff; box-shadow:3px 3px 0 #121214; }
+.tab-pill.active { background:#00B2A9; color:#fff; box-shadow:3px 3px 0 #121214; }
 .tab-pill .dot { width:8px; height:8px; border-radius:50%; background:#fff; }
 
 .goat-card { background:#fff; border:2px solid #121214; border-radius:20px; box-shadow:5px 5px 0 #121214; padding:14px; margin-bottom:16px; }
-.goat-pill { display:inline-flex; align-items:center; gap:7px; background:#FFA500; border:2px solid #121214; border-radius:999px; padding:6px 13px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:12px; letter-spacing:0.5px; margin-bottom:12px; }
+.goat-pill { display:inline-flex; align-items:center; gap:7px; background:#FFA500; border:2px solid #121214; border-radius:999px; padding:6px 13px; font-family:'Rubik',sans-serif; font-weight:800; font-size:12px; letter-spacing:0.5px; margin-bottom:12px; }
 .goat-img { height:260px; border:2px solid #121214; border-radius:14px; overflow:hidden; position:relative; background:#E5E7EB; }
 .goat-img img { width:100%; height:100%; object-fit:cover; display:block; }
 .goat-like { position:absolute; right:10px; bottom:10px; background:#fff; border:2px solid #121214; border-radius:999px; padding:6px 12px; display:flex; align-items:center; gap:6px; font-weight:700; font-size:13px; }
 .goat-like svg { width:14px; height:14px; fill:#FFA500; stroke:#121214; stroke-width:1.5; stroke-linejoin:round; }
 .goat-user { display:flex; align-items:center; gap:10px; margin-top:12px; }
-.avatar { width:36px; height:36px; border-radius:50%; border:2px solid #121214; display:flex; align-items:center; justify-content:center; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:13px; flex-shrink:0; position:relative; }
+.avatar { width:36px; height:36px; border-radius:50%; border:2px solid #121214; display:flex; align-items:center; justify-content:center; font-family:'Rubik',sans-serif; font-weight:800; font-size:13px; flex-shrink:0; position:relative; }
 .avatar.orange { background:#FFA500; }
 .avatar.teal { background:#00B2A9; }
 .avatar.white { background:#fff; }
 .online-dot { position:absolute; right:-2px; bottom:-2px; width:11px; height:11px; border-radius:50%; background:#00B2A9; border:2px solid #fff; }
-.goat-name { font-family:'Hanken Grotesk',sans-serif; font-weight:700; font-size:16px; display:flex; align-items:center; gap:6px; }
+.goat-name { font-family:'Rubik',sans-serif; font-weight:700; font-size:16px; display:flex; align-items:center; gap:6px; }
 .verified { width:16px; height:16px; flex-shrink:0; }
 .goat-sub { font-size:12px; color:#6B7280; font-weight:500; margin-top:2px; }
 
 .podium { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px; }
 .pod-card { background:#fff; border:2px solid #121214; border-radius:18px; box-shadow:4px 4px 0 #121214; padding:12px; }
-.rank-pill { display:inline-flex; align-items:center; gap:5px; border:2px solid #121214; border-radius:999px; padding:4px 10px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:10px; letter-spacing:0.5px; margin-bottom:10px; }
+.rank-pill { display:inline-flex; align-items:center; gap:5px; border:2px solid #121214; border-radius:999px; padding:4px 10px; font-family:'Rubik',sans-serif; font-weight:800; font-size:10px; letter-spacing:0.5px; margin-bottom:10px; }
 .rank-pill.silver { background:#E5E7EB; }
 .rank-pill.bronze { background:#FFA500; }
 .pod-img { height:120px; border:2px solid #121214; border-radius:12px; overflow:hidden; position:relative; background:#E5E7EB; }
 .pod-img img { width:100%; height:100%; object-fit:cover; display:block; }
 .pod-badge { position:absolute; left:8px; bottom:8px; background:#fff; border:2px solid #121214; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700; }
-.pod-name { font-family:'Hanken Grotesk',sans-serif; font-weight:700; font-size:14px; margin-top:10px; }
+.pod-name { font-family:'Rubik',sans-serif; font-weight:700; font-size:14px; margin-top:10px; }
 .pod-sub { font-size:11px; color:#6B7280; font-weight:500; margin-top:1px; }
 .pod-foot { display:flex; align-items:center; justify-content:space-between; margin-top:8px; }
 .pod-likes { font-weight:700; font-size:13px; }
@@ -57,19 +57,19 @@ body { width:390px; background:#FAF6EC; font-family:'DM Sans',sans-serif; color:
 .heart-btn svg { width:15px; height:15px; fill:none; stroke:#121214; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
 .section-head { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
-.section-title { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:18px; letter-spacing:0.5px; }
-.range-pill { background:#00857F; color:#fff; border:2px solid #121214; border-radius:999px; padding:4px 10px; font-size:11px; font-weight:700; }
-.trending { margin-left:auto; color:#00857F; font-weight:700; font-size:12px; letter-spacing:0.5px; display:flex; align-items:center; gap:4px; }
+.section-title { font-family:'Rubik',sans-serif; font-weight:800; font-size:18px; letter-spacing:0.5px; }
+.range-pill { background:#00B2A9; color:#fff; border:2px solid #121214; border-radius:999px; padding:4px 10px; font-size:11px; font-weight:700; }
+.trending { margin-left:auto; color:#00B2A9; font-weight:700; font-size:12px; letter-spacing:0.5px; display:flex; align-items:center; gap:4px; }
 
 .row { display:flex; align-items:center; gap:10px; background:#fff; border:2px solid #121214; border-radius:16px; box-shadow:3px 3px 0 #121214; padding:10px 12px; margin-bottom:10px; }
-.row-rank { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:14px; width:26px; flex-shrink:0; }
+.row-rank { font-family:'Rubik',sans-serif; font-weight:800; font-size:14px; width:26px; flex-shrink:0; }
 .row-info { flex:1; min-width:0; }
 .row-user { font-weight:700; font-size:13px; }
 .row-bread { font-size:12px; color:#6B7280; font-weight:500; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .row-stats { text-align:right; flex-shrink:0; }
 .row-likes { font-weight:700; font-size:13px; }
 .row-change { font-size:11px; font-weight:700; margin-top:1px; }
-.row-change.up { color:#00857F; }
+.row-change.up { color:#00B2A9; }
 .row-change.same { color:#9CA3AF; }
 
 .bottom-nav { position:relative; margin:8px 0 18px; background:#121214; border-radius:999px; display:flex; padding:11px 8px; }

@@ -4,36 +4,36 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>semel. — account</title>
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 
 * { margin:0; padding:0; box-sizing:border-box; }
-body { width:390px; background:#FAF6EC; font-family:'DM Sans',sans-serif; color:#121214; }
+body { width:390px; background:#FAF6EC; font-family:'Plus Jakarta Sans',sans-serif; color:#121214; }
 
 .phone { width:390px; position:relative; }
 .header { display:flex; justify-content:space-between; align-items:center; padding:22px 16px 10px; }
-.logo { font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:27px; color:#00B2A9; letter-spacing:-0.5px; }
+.logo { font-family:'Rubik',sans-serif; font-weight:800; font-size:27px; color:#00B2A9; letter-spacing:-0.5px; }
 .header-icons { display:flex; gap:10px; }
 .icon-btn { width:40px; height:40px; border-radius:50%; background:#fff; border:2px solid #121214; box-shadow:3px 3px 0 #121214; display:flex; align-items:center; justify-content:center; }
 .icon-btn svg { width:18px; height:18px; stroke:#121214; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .content { padding:6px 16px 0; }
 
 /* Top pill */
-.forever-pill { display:inline-flex; align-items:center; gap:7px; background:#00B2A9; border:2px solid #121214; border-radius:999px; padding:8px 15px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:13px; letter-spacing:0.5px; box-shadow:3px 3px 0 #121214; margin-bottom:16px; }
+.forever-pill { display:inline-flex; align-items:center; gap:7px; background:#00B2A9; border:2px solid #121214; border-radius:999px; padding:8px 15px; font-family:'Rubik',sans-serif; font-weight:800; font-size:13px; letter-spacing:0.5px; box-shadow:3px 3px 0 #121214; margin-bottom:16px; }
 .forever-pill svg { width:15px; height:15px; fill:#121214; }
 
 /* Photo card */
 .photo-card { background:#fff; border:2px solid #121214; border-radius:20px; box-shadow:5px 5px 0 #121214; padding:12px; margin-bottom:18px; }
 .photo-frame { height:230px; border:2px solid #121214; border-radius:14px; overflow:hidden; position:relative; background:#E5E7EB; }
 .photo-frame img { width:100%; height:100%; object-fit:cover; display:block; }
-.global-pill { position:absolute; left:10px; top:10px; display:inline-flex; align-items:center; gap:6px; background:#FFA500; border:2px solid #121214; border-radius:999px; padding:6px 12px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:12px; letter-spacing:0.5px; }
+.global-pill { position:absolute; left:10px; top:10px; display:inline-flex; align-items:center; gap:6px; background:#FFA500; border:2px solid #121214; border-radius:999px; padding:6px 12px; font-family:'Rubik',sans-serif; font-weight:800; font-size:12px; letter-spacing:0.5px; }
 .global-pill svg { width:13px; height:13px; fill:#121214; }
 .like-badge { position:absolute; right:10px; bottom:10px; background:#fff; border:2px solid #121214; border-radius:999px; padding:6px 12px; display:flex; align-items:center; gap:6px; font-weight:700; font-size:13px; }
 .like-badge svg { width:14px; height:14px; fill:#121214; }
 
 /* Status row */
 .status-row { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
-.status-label { font-family:'Hanken Grotesk',sans-serif; font-weight:700; font-size:12px; letter-spacing:0.5px; color:#6B7280; }
+.status-label { font-family:'Rubik',sans-serif; font-weight:700; font-size:12px; letter-spacing:0.5px; color:#6B7280; }
 .status-pill { background:#fff; border:2px solid #121214; border-radius:999px; padding:7px 14px; font-size:13px; font-weight:700; }
 
 /* Account card */
@@ -45,16 +45,16 @@ body { width:390px; background:#FAF6EC; font-family:'DM Sans',sans-serif; color:
 .acct-icon { width:42px; height:42px; border-radius:12px; border:2px solid #121214; background:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
 .acct-icon svg { width:19px; height:19px; stroke:#121214; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .acct-info { flex:1; min-width:0; }
-.acct-label { font-family:'Hanken Grotesk',sans-serif; font-weight:700; font-size:12px; letter-spacing:0.3px; }
+.acct-label { font-family:'Rubik',sans-serif; font-weight:700; font-size:12px; letter-spacing:0.3px; }
 .acct-value { font-size:13px; color:#6B7280; font-weight:500; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .acct-value.at { color:#121214; font-weight:700; }
-.acct-badge { flex-shrink:0; display:inline-flex; align-items:center; gap:5px; border:2px solid #121214; border-radius:999px; padding:6px 12px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:11px; letter-spacing:0.3px; }
+.acct-badge { flex-shrink:0; display:inline-flex; align-items:center; gap:5px; border:2px solid #121214; border-radius:999px; padding:6px 12px; font-family:'Rubik',sans-serif; font-weight:800; font-size:11px; letter-spacing:0.3px; }
 .acct-badge svg { width:13px; height:13px; stroke:#121214; fill:none; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
 .acct-badge.teal { background:#00B2A9; }
 .acct-badge.white { background:#fff; }
 .edit-btn { width:38px; height:38px; border-radius:10px; border:2px solid #121214; background:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
 .edit-btn svg { width:16px; height:16px; stroke:#121214; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-.sms-btn { display:flex; align-items:center; justify-content:center; gap:7px; background:#00B2A9; border:2px solid #121214; border-radius:12px; padding:11px 14px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:12px; letter-spacing:0.3px; box-shadow:3px 3px 0 #121214; white-space:nowrap; }
+.sms-btn { display:flex; align-items:center; justify-content:center; gap:7px; background:#00B2A9; border:2px solid #121214; border-radius:12px; padding:11px 14px; font-family:'Rubik',sans-serif; font-weight:800; font-size:12px; letter-spacing:0.3px; box-shadow:3px 3px 0 #121214; white-space:nowrap; }
 .sms-btn svg { width:13px; height:13px; stroke:#121214; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
 /* Choice pills (language + theme) */
@@ -70,12 +70,12 @@ body { width:390px; background:#FAF6EC; font-family:'DM Sans',sans-serif; color:
 .blocked-icon { width:42px; height:42px; border-radius:12px; border:2px solid #121214; background:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
 .blocked-icon svg { width:19px; height:19px; stroke:#121214; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .blocked-info { flex:1; min-width:0; }
-.blocked-title { font-family:'Hanken Grotesk',sans-serif; font-weight:700; font-size:14px; }
+.blocked-title { font-family:'Rubik',sans-serif; font-weight:700; font-size:14px; }
 .blocked-sub { font-size:12px; color:#6B7280; font-weight:500; margin-top:1px; }
 .blocked-row svg.chev { width:18px; height:18px; stroke:#121214; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
 
 /* Logout button */
-.logout-btn { display:flex; align-items:center; justify-content:center; gap:9px; background:#FFA500; border:2px solid #121214; border-radius:16px; box-shadow:4px 4px 0 #121214; padding:15px; font-family:'Hanken Grotesk',sans-serif; font-weight:800; font-size:14px; letter-spacing:0.5px; margin-bottom:6px; }
+.logout-btn { display:flex; align-items:center; justify-content:center; gap:9px; background:#FFA500; border:2px solid #121214; border-radius:16px; box-shadow:4px 4px 0 #121214; padding:15px; font-family:'Rubik',sans-serif; font-weight:800; font-size:14px; letter-spacing:0.5px; margin-bottom:6px; }
 .logout-btn svg { width:18px; height:18px; stroke:#121214; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
 .bottom-nav { position:relative; margin:8px 0 18px; background:#121214; border-radius:999px; display:flex; padding:11px 8px; }
