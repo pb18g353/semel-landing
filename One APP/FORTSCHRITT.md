@@ -1,5 +1,17 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Finaler Check aller 5 Screens (Phase 0 Punkt 2) - 20.11.2026
+
+- **Alle 8 Screenshots neu erzeugt und visuell geprüft** (5 Haupt-Screens + 3 Full-Page):
+  - **Live:** Positionskarte "PLATZ 12" mit dunklem Text auf Teal (wie Market), Stage-Karte, Wartepille, Bottom-Nav — konsistent.
+  - **Gallery:** Sortier-Pills "Neueste/Beliebteste" (Highlights entfernt), Like-Pill mit Herz, keine Fusszeile mehr — konsistent.
+  - **Top 100:** "LIVE TRENDING" entfernt, EWIG-Punkt schwarz, THE GOAT / #2 / #3 Karten, Aufsteiger-Liste mit dunklem Text auf Teal-Pills — konsistent.
+  - **Market:** Liquidität & Meine Angebote entfernt, "Endet in …" vereinheitlicht, DEIN AKTUELLER BESITZ Karte mit dunklem Text auf Teal — konsistent.
+  - **Account:** Sprache/Theme-Pills mit dunklem Text auf Teal, Verifizierungs-Status, Abmelden-Button — konsistent.
+- **Regeln bestätigt:** Alle Teal-Elemente (#00B2A9) mit dunklem Text #121214; schwarze Elemente mit Weiss; Rubik (Headlines/Labels) + Plus Jakarta Sans (Body) durchgängig; 2px schwarze Ränder + Hard-Shadows.
+- **Keine offenen Design-Fehler gefunden.** Phase 0 ist damit vollständig (Emoji-Entscheidung + Final-Check).
+- **Nächster Schritt:** Design-Sign-off durch Nutzer → Phase 1 (Design-System in den Code: theme.ts Tokens, Fonts).
+
 ## Checkpoint: Emoji-Entscheidung — Herz bleibt - 20.11.2026
 
 - **App-eigenes Emoji verworfen:** Konzept-Seiten mit SVG-Vorschlägen wurden erstellt und geprüft (abstrakt: Funke/Punkt/Blitz/S/Flamme; Affe: 5 Varianten; Gorilla: 10 Varianten aus dem Gemini-Anhang, Kopf + ganzer Gorilla in 5 Stilen).
