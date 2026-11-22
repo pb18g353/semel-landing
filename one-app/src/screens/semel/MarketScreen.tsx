@@ -7,7 +7,8 @@ import { useTheme } from '../../ThemeContext';
 import StatCard from '../../components/StatCard';
 import SpotCard from '../../components/SpotCard';
 import Button from '../../components/Button';
-import { formatDuration, formatNumber, formatPrice, marketMock, type MarketHolding, type MarketSpot } from '../../lib/semelMock';
+import { formatDuration, formatNumber, formatPrice, type MarketHolding, type MarketSpot } from '../../lib/semelMock';
+import { useSemelMarket } from '../../lib/semelData';
 
 // Market screen: live market pill, the current holding card, market stats
 // and the direct-buy spot listings with a simulated buy flow.
@@ -16,12 +17,20 @@ export default function MarketScreen() {
   const { t } = useTranslation();
   const styles = getStyles(colors);
 
-  const [spots, setSpots] = useState<MarketSpot[]>(marketMock.spots);
-  const [holding, setHolding] = useState<MarketHolding>(marketMock.holding);
+  const { data: market, buy } = useSemelMarket();
+  const [spots, setSpots] = useState<MarketSpot[]>(market.spots);
+  const [holding, setHolding] = useState<MarketHolding>(market.holding);
   const [secondsLeft, setSecondsLeft] = useState<Record<string, number>>(() =>
-    Object.fromEntries(marketMock.spots.map((s) => [s.id, s.endsInSeconds])));
+    Object.fromEntries(market.spots.map((s) => [s.id, s.endsInSeconds])));
   const [buyingSpot, setBuyingSpot] = useState<MarketSpot | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  // Sync local state when real data (re)loads.
+  useEffect(() => {
+    setSpots(market.spots);
+    setHolding(market.holding);
+    setSecondsLeft(Object.fromEntries(market.spots.map((s) => [s.id, s.endsInSeconds])));
+  }, [market]);
 
   // Tick every spot countdown down once per second.
   useEffect(() => {
@@ -42,11 +51,14 @@ export default function MarketScreen() {
     return () => clearTimeout(timer);
   }, [success]);
 
-  const confirmBuy = () => {
+  const confirmBuy = async () => {
     if (!buyingSpot) return;
-    setSpots((prev) => prev.filter((s) => s.id !== buyingSpot.id));
-    setHolding({ position: buyingSpot.rank, marketValue: buyingSpot.price, change: 0 });
-    setSuccess(buyingSpot.spotId);
+    const ok = await buy(buyingSpot.id);
+    if (ok) {
+      setSpots((prev) => prev.filter((s) => s.id !== buyingSpot.id));
+      setHolding({ position: buyingSpot.rank, marketValue: buyingSpot.price, change: 0 });
+      setSuccess(buyingSpot.spotId);
+    }
     setBuyingSpot(null);
   };
 
@@ -95,8 +107,8 @@ export default function MarketScreen() {
     </View>
 
     <View style={styles.stats}>
-      <StatCard label={t('semel.market.top500')} value={formatPrice(marketMock.top500)} />
-      <StatCard label={t('semel.market.volume24h')} value={t('semel.market.volumeSpots', { count: marketMock.volume24h })} valueTint="teal" />
+      <StatCard label={t('semel.market.top500')} value={formatPrice(market.top500)} />
+      <StatCard label={t('semel.market.volume24h')} value={t('semel.market.volumeSpots', { count: market.volume24h })} valueTint="teal" />
     </View>
 
     <View style={styles.sectionHead}>

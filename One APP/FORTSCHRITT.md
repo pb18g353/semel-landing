@@ -1,5 +1,25 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Phase 5 — Supabase-Adapter (alle 5 Screens auf echte Daten) - 22.11.2026
+
+- **Ziel:** Alle 5 Screens von Mock-Daten auf echte Supabase-Daten umstellen, ohne das Design zu ändern. Neue Adapter-Schicht `one-app/src/lib/semelData.ts` holt die Daten über die bestehenden `oneShot.ts`-RPC-Wrapper, mappt sie auf die exakten Shapes aus `semelMock.ts` und fällt bei Fehler/keinen Daten/keinem Login automatisch auf die Mock-Daten zurück.
+- **Neu: `semelData.ts`** — 5 Hooks + gemeinsame Typen/Helper:
+  - `useSemelLive()` — `getTimedOneShotState()` + `getOneShotLatestPhoto()`; Countdown = Deadline des aktiven Spots (via `remainingSeconds`), Shot = letztes veröffentlichtes Foto, Position aus dem eigenen Queue-Eintrag (waiting/active/offered).
+  - `useSemelGallery()` — `getOneShotGallery('latest')`; 24h-Counter aus `created_at`; `toggleLike` = optimistischer Flip + `engageOneShotPhoto(id, 'like')` (Rückgängig bei Fehler).
+  - `useSemelTop100()` — `Promise.all` über `all`/`month`/`week`; GOAT = Rang 1, Podium = Rang 2–3, Zeilen = Rang 4–8; leere Periode fällt auf den Mock zurück.
+  - `useSemelMarket()` — `getOneShotMarket()`; eigene Position = Listing mit `is_own` (Besitz-Karte), Spots = fremde Listings; `buy` = `buyOneShotPosition(spotId)` + Refresh, gibt `boolean` zurück.
+  - `useSemelAccount()` — `supabase.auth.getSession()`; E-Mail/Telefon aus dem User, Benutzername via `getOneShotHandle()`, Bestätigungs-Flags aus `email_confirmed_at`/`phone_confirmed_at`, Blockierte via `getOneShotBlocks()`.
+  - Gemeinsame Typen: `SemelData<T> {data, source: 'real'|'mock', loading, error, refresh}`, `SemelGalleryData` (+`toggleLike`), `SemelMarketData` (+`buy`).
+- **Screens verdrahtet (Design 1:1, nur Datenquelle getauscht):**
+  - **LiveScreen** — `useSemelLive()`; Countdown-Reset auf `data.countdownSeconds`.
+  - **GalleryScreen** — `useSemelGallery()`; Shots + 24h-Counter aus Hook, Like via `toggleLike`.
+  - **Top100Screen** — `useSemelTop100()`; aktiver Range-Datensatz aus Hook.
+  - **MarketScreen** — `useSemelMarket()`; lokale State-Sync auf `[market]`, `confirmBuy` async mit `await buy(...)` (UI nur bei Erfolg aktualisiert).
+  - **AccountScreen** — `useSemelAccount()`; Re-Sync-`useEffect` auf `accountData` (lokale SMS-Verifikation bleibt bis zum nächsten Daten-Laden erhalten).
+- **Bewusst Mock-behalten (keine echte Datenquelle vorhanden):** Market `top500`/`volume24h`, Live `city`/`spot` (als „—"), Account `globalRank`/`likes`/`photoPlaceholder`.
+- **Validiert:** `npm run typecheck` ✓, `npm test` ✓ (108/108 Tests).
+- **Nächster Schritt:** Echter End-to-End-Test mit Supabase (Login + Datenfluss). Offen: Zahlungsanbieter für echten Kauf-Flow, Dark-Mode-Entscheidung, "enaff"-Rename-Entscheidung.
+
 ## Checkpoint: Phase 4 — Features/Logik (lokal mit Mock-Daten) - 22.11.2026
 
 - **Ziel:** Alle 5 Screens mit lokalen Mock-Daten (`one-app/src/lib/semelMock.ts`) verdrahten, Interaktionen funktionieren lassen, i18n-Keys ergänzen. Supabase-Integration bewusst aufgeschoben (nächster Schritt nach lokaler Freigabe).

@@ -4,7 +4,8 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { oneShotFonts as fonts, themedStyles, type ThemeColors } from '../../theme';
 import { useTheme } from '../../ThemeContext';
-import { formatCompact, formatCountdown, formatNumber, liveMock } from '../../lib/semelMock';
+import { formatCompact, formatCountdown, formatNumber } from '../../lib/semelMock';
+import { useSemelLive } from '../../lib/semelData';
 
 const HEART_PATH = 'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z';
 
@@ -14,16 +15,17 @@ export default function LiveScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const styles = getStyles(colors);
-  const [secondsLeft, setSecondsLeft] = useState(liveMock.countdownSeconds);
+  const { data } = useSemelLive();
+  const [secondsLeft, setSecondsLeft] = useState(data.countdownSeconds);
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setSecondsLeft((current) => (current > 0 ? current - 1 : liveMock.countdownSeconds));
+      setSecondsLeft((current) => (current > 0 ? current - 1 : data.countdownSeconds));
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [data.countdownSeconds]);
 
-  const { shot, position } = liveMock;
+  const { shot, position } = data;
   return <View>
     <View style={styles.statusRow}>
       <View style={styles.liveBadge}>

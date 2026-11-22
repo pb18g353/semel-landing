@@ -7,6 +7,7 @@ import { useTheme } from '../../ThemeContext';
 import Avatar from '../../components/Avatar';
 import RowCard from '../../components/RowCard';
 import { formatCompact, top100Mock, type Top100Range } from '../../lib/semelMock';
+import { useSemelTop100 } from '../../lib/semelData';
 
 const HEART_PATH = 'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z';
 
@@ -25,8 +26,9 @@ export default function Top100Screen() {
   const styles = getStyles(colors);
   const [range, setRange] = useState<RangeKey>('all');
   const [liked, setLiked] = useState<Record<string, boolean>>({ [top100Mock.all.goat.id]: true });
+  const { data: top100 } = useSemelTop100();
 
-  const data: Top100Range = top100Mock[range];
+  const data: Top100Range = top100[range];
   const goatLiked = !!liked[data.goat.id];
 
   const toggleLike = (id: string) => setLiked((prev) => ({ ...prev, [id]: !prev[id] }));

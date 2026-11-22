@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { oneShotFonts as fonts, themedStyles, type ThemeColors } from '../../theme';
 import { useTheme } from '../../ThemeContext';
 import Avatar from '../../components/Avatar';
-import { formatNumber, galleryMock, type GalleryShot } from '../../lib/semelMock';
+import { formatNumber } from '../../lib/semelMock';
+import { useSemelGallery } from '../../lib/semelData';
 
 const HEART_PATH = 'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z';
 
@@ -15,21 +16,18 @@ export default function GalleryScreen() {
   const { t } = useTranslation();
   const styles = getStyles(colors);
   const [tab, setTab] = useState<'newest' | 'popular'>('newest');
-  const [shots, setShots] = useState<GalleryShot[]>(galleryMock.shots);
+  const { data, toggleLike } = useSemelGallery();
+  const shots = data.shots;
 
   const visibleShots = useMemo(() => {
     if (tab === 'popular') return [...shots].sort((a, b) => b.likes - a.likes);
-    return shots; // mock is ordered newest-first
+    return shots; // ordered newest-first
   }, [shots, tab]);
-
-  const toggleLike = (id: string) => setShots((prev) =>
-    prev.map((s) => (s.id === id ? { ...s, liked: !s.liked, likes: s.likes + (s.liked ? -1 : 1) } : s)),
-  );
 
   return <View>
     <View style={styles.counterPill}>
       <View style={styles.counterDot} />
-      <Text style={styles.counterText}>{t('semel.gallery.todayCount', { count: formatNumber(galleryMock.todayCount) })}</Text>
+      <Text style={styles.counterText}>{t('semel.gallery.todayCount', { count: formatNumber(data.todayCount) })}</Text>
     </View>
 
     <View style={styles.tabs}>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +6,8 @@ import { oneShotFonts as fonts, themedStyles, type ThemeColors } from '../../the
 import { useTheme, type ThemePreference } from '../../ThemeContext';
 import { changeLanguage, type AppLanguage } from '../../i18n';
 import Button from '../../components/Button';
-import { accountMock, accountVerifiedCount, formatNumber } from '../../lib/semelMock';
+import { accountVerifiedCount, formatNumber } from '../../lib/semelMock';
+import { useSemelAccount } from '../../lib/semelData';
 
 const HEART_PATH = 'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z';
 const CHECK_PATH = 'M20 6L9 17l-5-5';
@@ -20,7 +21,13 @@ export default function AccountScreen() {
   const { t, i18n } = useTranslation();
   const styles = getStyles(colors);
 
-  const [account, setAccount] = useState(accountMock);
+  const { data: accountData } = useSemelAccount();
+  const [account, setAccount] = useState(accountData);
+
+  // Re-sync when the hook delivers fresh data (keeps local SMS override until then).
+  useEffect(() => {
+    setAccount(accountData);
+  }, [accountData]);
   const [blockedOpen, setBlockedOpen] = useState(false);
   const [smsOpen, setSmsOpen] = useState(false);
   const [smsSent, setSmsSent] = useState(false);
