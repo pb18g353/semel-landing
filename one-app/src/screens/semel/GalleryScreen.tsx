@@ -1,61 +1,51 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
 import { oneShotFonts as fonts, themedStyles, type ThemeColors } from '../../theme';
 import { useTheme } from '../../ThemeContext';
 import Avatar from '../../components/Avatar';
+import { formatNumber, galleryMock, type GalleryShot } from '../../lib/semelMock';
 
 const HEART_PATH = 'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z';
-
-type Shot = {
-  id: string;
-  time: string;
-  user: string;
-  initials: string;
-  tint: 'teal' | 'orange' | 'white';
-  likes: number;
-  liked: boolean;
-  placeholder: string;
-};
-
-const SHOTS: Shot[] = [
-  { id: '1', time: '12:04', user: '@mika', initials: 'M', tint: 'teal', likes: 142, liked: true, placeholder: 'gallery-1' },
-  { id: '2', time: '11:47', user: '@jules', initials: 'J', tint: 'orange', likes: 98, liked: false, placeholder: 'gallery-2' },
-  { id: '3', time: '11:32', user: '@aya', initials: 'A', tint: 'white', likes: 215, liked: true, placeholder: 'gallery-3' },
-  { id: '4', time: '10:58', user: '@noah', initials: 'N', tint: 'teal', likes: 76, liked: false, placeholder: 'gallery-4' },
-];
 
 // Gallery screen: today counter, sort tabs and a two-column grid of shots.
 export default function GalleryScreen() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const styles = getStyles(colors);
   const [tab, setTab] = useState<'newest' | 'popular'>('newest');
-  const [liked, setLiked] = useState<Record<string, boolean>>(
-    Object.fromEntries(SHOTS.map((s) => [s.id, s.liked])),
-  );
+  const [shots, setShots] = useState<GalleryShot[]>(galleryMock.shots);
 
-  const toggleLike = (id: string) => setLiked((prev) => ({ ...prev, [id]: !prev[id] }));
+  const visibleShots = useMemo(() => {
+    if (tab === 'popular') return [...shots].sort((a, b) => b.likes - a.likes);
+    return shots; // mock is ordered newest-first
+  }, [shots, tab]);
+
+  const toggleLike = (id: string) => setShots((prev) =>
+    prev.map((s) => (s.id === id ? { ...s, liked: !s.liked, likes: s.likes + (s.liked ? -1 : 1) } : s)),
+  );
 
   return <View>
     <View style={styles.counterPill}>
       <View style={styles.counterDot} />
-      <Text style={styles.counterText}>HEUTE · 1'440 FOTOS</Text>
+      <Text style={styles.counterText}>{t('semel.gallery.todayCount', { count: formatNumber(galleryMock.todayCount) })}</Text>
     </View>
 
     <View style={styles.tabs}>
       <Pressable accessibilityRole="button" accessibilityState={{ selected: tab === 'newest' }}
         onPress={() => setTab('newest')} style={({ pressed }) => [styles.tabPill, tab === 'newest' && styles.tabPillActive, pressed && styles.pressed]}>
-        <Text style={[styles.tabText, tab === 'newest' && styles.tabTextActive]}>✦ Neueste</Text>
+        <Text style={[styles.tabText, tab === 'newest' && styles.tabTextActive]}>✦ {t('semel.gallery.newest')}</Text>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityState={{ selected: tab === 'popular' }}
         onPress={() => setTab('popular')} style={({ pressed }) => [styles.tabPill, tab === 'popular' && styles.tabPillActive, pressed && styles.pressed]}>
-        <Text style={[styles.tabText, tab === 'popular' && styles.tabTextActive]}>🔥 Beliebteste</Text>
+        <Text style={[styles.tabText, tab === 'popular' && styles.tabTextActive]}>🔥 {t('semel.gallery.popular')}</Text>
       </Pressable>
     </View>
 
     <View style={styles.grid}>
-      {SHOTS.map((shot, i) => {
-        const isLiked = liked[shot.id];
+      {visibleShots.map((shot, i) => {
+        const isLiked = shot.liked;
         return <View key={shot.id} style={[styles.shot, i % 2 === 1 && styles.shotRight]}>
           <View style={styles.shotImg}>
             <Text style={styles.shotPlaceholder}>{shot.placeholder}</Text>
@@ -74,7 +64,7 @@ export default function GalleryScreen() {
           <View style={styles.shotInfo}>
             <Avatar initials={shot.initials} size={28} tint={shot.tint} />
             <Text style={styles.shotUser}>{shot.user}</Text>
-            <Text style={styles.shotLikes}>{shot.likes}</Text>
+            <Text style={styles.shotLikes}>{formatNumber(shot.likes)}</Text>
           </View>
         </View>;
       })}

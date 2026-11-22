@@ -1,5 +1,19 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Phase 4 — Features/Logik (lokal mit Mock-Daten) - 22.11.2026
+
+- **Ziel:** Alle 5 Screens mit lokalen Mock-Daten (`one-app/src/lib/semelMock.ts`) verdrahten, Interaktionen funktionieren lassen, i18n-Keys ergänzen. Supabase-Integration bewusst aufgeschoben (nächster Schritt nach lokaler Freigabe).
+- **Neu: `semelMock.ts`** — zentrale Mock-Quelle mit Typen + Formattern (`formatNumber`, `formatCompact`, `formatCountdown`, `formatDuration`, `formatPrice`) + allen 5 Mocks (live, gallery, top100, market, account).
+- **LiveScreen** — Mock-Daten + i18n; Countdown tickt (1s-Interval), Position/Fortschritt aus Mock.
+- **GalleryScreen** — Mock-Daten + i18n; Sortier-Tabs (Neueste/Beliebteste) wechseln die Sortierung, Like-Button mit Toggle.
+- **Top100Screen** — Mock-Daten + i18n; Range-Tabs (EWIG/DIESER MONAT/DIESE WOCHE) wechseln den kompletten Datensatz (GOAT + Podium + Zeilen), Like-Buttons auf GOAT + Podium mit Toggle, Zeilen via RowCard mit i18n-Rang-Änderung.
+- **MarketScreen** — Mock-Daten + i18n; Countdown pro Spot tickt (1s), Kauf-Flow simuliert (Modal mit Bestätigen/Abbrechen), Erfolgs-Banner (auto-dismiss 3.5s), Besitz-Karte aktualisiert sich nach Kauf, gekaufter Spot wird aus der Liste entfernt.
+- **AccountScreen** — Mock-Daten + i18n; SMS-Verifizierung simuliert (Code 123456, Fehler-/Erfolgs-Feedback, Status wechselt nach Erfolg), Sprache verdrahtet auf `changeLanguage` (de/en), Theme verdrahtet auf `setPreference` (Hell/Dunkel/System), Blockierte-Personen-Modal (3 Profile), Abmelden-Button.
+- **SpotCard** — i18n-fähig gemacht (from/fixedPrice/endsIn/buyNow via `t()`), `buyLabel` optional.
+- **i18n** — neue Keys in `de.ts` + `en.ts` (beide synchron): `semel.top100.{risersRange,theGoat,silver,bronze,changeUp,changeSame}`, `semel.market.sortedByRank`, `semel.account.smsError`.
+- **Validiert:** `npm run typecheck` ✓, `npm test` ✓ (108/108 Tests).
+- **Nächster Schritt:** Supabase-Integration (nach lokaler Freigabe). Offen: Dark-Mode-Entscheidung, Zahlungsanbieter für echten Kauf-Flow, "enaff"-Rename-Entscheidung.
+
 ## Checkpoint: Phase 3 — Screens (Live, Gallery, Top 100, Market, Account) - 20.11.2026
 
 - **5 neue Screens in `one-app/src/screens/semel/`** (statisches Layout mit Mock-Daten 1:1 zu den finalen Preview-Screens, alle mit `themedStyles` + `useTheme`):

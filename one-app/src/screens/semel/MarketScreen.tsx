@@ -1,83 +1,142 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
 import { oneShotFonts as fonts, themedStyles, type ThemeColors } from '../../theme';
 import { useTheme } from '../../ThemeContext';
 import StatCard from '../../components/StatCard';
 import SpotCard from '../../components/SpotCard';
-
-const SPOTS = [
-  { spotId: 'SPOT #42', seller: '@lukas', price: '€ 180', endsIn: '14 Min', initials: 'L', avatarTint: 'teal' as const, badge: { label: 'HEISS', tint: 'orange' as const } },
-  { spotId: 'SPOT #189', seller: '@sophia', price: '€ 75', endsIn: '42 Min', initials: 'S', avatarTint: 'orange' as const },
-  { spotId: 'SPOT #512', seller: '@tim', price: '€ 38', endsIn: '1 Std', initials: 'T', avatarTint: 'white' as const, badge: { label: 'TOP 500', tint: 'teal' as const } },
-];
+import Button from '../../components/Button';
+import { formatDuration, formatNumber, formatPrice, marketMock, type MarketHolding, type MarketSpot } from '../../lib/semelMock';
 
 // Market screen: live market pill, the current holding card, market stats
-// and the direct-buy spot listings.
+// and the direct-buy spot listings with a simulated buy flow.
 export default function MarketScreen() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const styles = getStyles(colors);
 
-  return <View>
+  const [spots, setSpots] = useState<MarketSpot[]>(marketMock.spots);
+  const [holding, setHolding] = useState<MarketHolding>(marketMock.holding);
+  const [secondsLeft, setSecondsLeft] = useState<Record<string, number>>(() =>
+    Object.fromEntries(marketMock.spots.map((s) => [s.id, s.endsInSeconds])));
+  const [buyingSpot, setBuyingSpot] = useState<MarketSpot | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  // Tick every spot countdown down once per second.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSecondsLeft((prev) => {
+        const next: Record<string, number> = {};
+        for (const [id, secs] of Object.entries(prev)) next[id] = Math.max(0, secs - 1);
+        return next;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Auto-dismiss the success banner.
+  useEffect(() => {
+    if (!success) return;
+    const timer = setTimeout(() => setSuccess(null), 3500);
+    return () => clearTimeout(timer);
+  }, [success]);
+
+  const confirmBuy = () => {
+    if (!buyingSpot) return;
+    setSpots((prev) => prev.filter((s) => s.id !== buyingSpot.id));
+    setHolding({ position: buyingSpot.rank, marketValue: buyingSpot.price, change: 0 });
+    setSuccess(buyingSpot.spotId);
+    setBuyingSpot(null);
+  };
+
+  return <View style={styles.root}>
     <View style={styles.mktPill}>
       <Svg width={15} height={15} viewBox="0 0 24 24" stroke={colors.onPop} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
         <Circle cx="9" cy="21" r="1" /><Circle cx="20" cy="21" r="1" />
         <Path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
       </Svg>
-      <Text style={styles.mktText}>LIVE MARKTPLATZ</Text>
+      <Text style={styles.mktText}>{t('semel.market.liveMarket')}</Text>
     </View>
+
+    {success && <View style={styles.successBanner}>
+      <Svg width={16} height={16} viewBox="0 0 24 24" stroke={colors.onAccent} fill="none" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+        <Path d="M20 6L9 17l-5-5" />
+      </Svg>
+      <Text style={styles.successText}>{t('semel.market.buySuccess', { spot: success })}</Text>
+    </View>}
 
     <View style={styles.holdCard}>
       <View style={styles.holdTag}>
         <Svg width={14} height={14} viewBox="0 0 24 24" stroke={colors.text} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
           <Path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><Circle cx="12" cy="7" r="4" />
         </Svg>
-        <Text style={styles.holdTagText}>DEIN AKTUELLER BESITZ</Text>
+        <Text style={styles.holdTagText}>{t('semel.market.yourHolding')}</Text>
       </View>
-      <Text style={styles.queueNum}>#1'284</Text>
+      <Text style={styles.queueNum}>#{formatNumber(holding.position)}</Text>
       <View style={styles.wertBox}>
         <View style={styles.wertLeft}>
-          <Text style={styles.wertLabel}>GESCHÄTZTER MARKTWERT</Text>
-          <Text style={styles.wertVal}>€ 45.00</Text>
+          <Text style={styles.wertLabel}>{t('semel.market.marketValue')}</Text>
+          <Text style={styles.wertVal}>{formatPrice(holding.marketValue)}</Text>
         </View>
         <View style={styles.wertChg}>
           <Svg width={14} height={14} viewBox="0 0 24 24" stroke={colors.onPop} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
             <Path d="M3 17l6-6 4 4 7-7" /><Path d="M14 8h6v6" />
           </Svg>
-          <Text style={styles.wertChgText}>+14.2%</Text>
+          <Text style={styles.wertChgText}>+{holding.change}%</Text>
         </View>
       </View>
       <Pressable accessibilityRole="button" style={({ pressed }) => [styles.sellBtn, pressed && styles.pressed]}>
         <Svg width={16} height={16} viewBox="0 0 24 24" stroke={colors.onPop} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
           <Path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><Circle cx="7" cy="7" r="1.5" />
         </Svg>
-        <Text style={styles.sellText}>VERKAUFEN</Text>
+        <Text style={styles.sellText}>{t('semel.market.sell')}</Text>
       </Pressable>
     </View>
 
     <View style={styles.stats}>
-      <StatCard label="TOP 500" value="€ 120.00" />
-      <StatCard label="24H VOLUMEN" value="142 Spots" valueTint="teal" />
+      <StatCard label={t('semel.market.top500')} value={formatPrice(marketMock.top500)} />
+      <StatCard label={t('semel.market.volume24h')} value={t('semel.market.volumeSpots', { count: marketMock.volume24h })} valueTint="teal" />
     </View>
 
     <View style={styles.sectionHead}>
       <View style={styles.sectionTitleRow}>
-        <Text style={styles.sectionTitle}>DIREKTKAUF</Text>
+        <Text style={styles.sectionTitle}>{t('semel.market.directBuy')}</Text>
         <View style={styles.sectionDot} />
       </View>
       <View style={styles.sortPill}>
-        <Text style={styles.sortText}>SORTIERT: RANG</Text>
+        <Text style={styles.sortText}>{t('semel.market.sortedByRank')}</Text>
         <Svg width={13} height={13} viewBox="0 0 24 24" stroke={colors.onInverse} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
           <Path d="M12 5v14" /><Path d="M19 12l-7 7-7-7" />
         </Svg>
       </View>
     </View>
 
-    {SPOTS.map((spot) => <SpotCard key={spot.spotId} spotId={spot.spotId} seller={spot.seller} price={spot.price} endsIn={spot.endsIn} initials={spot.initials} avatarTint={spot.avatarTint} badge={spot.badge} />)}
+    {spots.map((spot) => <SpotCard key={spot.id} spotId={spot.spotId} seller={spot.seller}
+      price={formatPrice(spot.price)} endsIn={formatDuration(secondsLeft[spot.id] ?? 0)}
+      initials={spot.initials} avatarTint={spot.avatarTint}
+      badge={spot.badge ? { label: t('semel.market.hot'), tint: spot.badge.tint } : undefined}
+      onBuy={() => setBuyingSpot(spot)} />)}
+
+    <Modal visible={!!buyingSpot} transparent animationType="fade" onRequestClose={() => setBuyingSpot(null)}>
+      <View style={styles.modalBackdrop}>
+        <View style={styles.modalCard}>
+          <Text style={styles.modalTitle}>{t('semel.market.buyTitle')}</Text>
+          {buyingSpot && <Text style={styles.modalText}>{t('semel.market.buyText', { spot: buyingSpot.spotId, seller: buyingSpot.seller, price: formatPrice(buyingSpot.price) })}</Text>}
+          <View style={styles.modalActions}>
+            <Button label={t('semel.market.buyCancel')} variant="dark" onPress={() => setBuyingSpot(null)} style={styles.modalBtn} />
+            <Button label={t('semel.market.buyConfirm')} variant="teal" onPress={confirmBuy} style={styles.modalBtn} />
+          </View>
+        </View>
+      </View>
+    </Modal>
   </View>;
 }
 
 const getStyles = themedStyles((colors: ThemeColors) => StyleSheet.create({
+  root: { flex: 1 },
+  successBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', backgroundColor: colors.accent, borderWidth: 2, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 13, paddingVertical: 9, marginBottom: 14, shadowColor: colors.shadow, shadowOffset: { width: 3, height: 3 }, shadowOpacity: 1, shadowRadius: 0, elevation: 0 },
+  successText: { fontFamily: fonts.displayBold, fontSize: 12, color: colors.onAccent, letterSpacing: 0.3 },
   mktPill: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', backgroundColor: colors.lilac, borderWidth: 2, borderColor: colors.border, borderRadius: 999, paddingHorizontal: 15, paddingVertical: 8, marginBottom: 16, shadowColor: colors.shadow, shadowOffset: { width: 3, height: 3 }, shadowOpacity: 1, shadowRadius: 0, elevation: 0 },
   mktText: { fontFamily: fonts.displayBold, fontSize: 13, color: colors.onPop, letterSpacing: 0.5 },
 
@@ -103,4 +162,11 @@ const getStyles = themedStyles((colors: ThemeColors) => StyleSheet.create({
   sectionDot: { width: 9, height: 9, borderRadius: 999, backgroundColor: colors.accent },
   sortPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.inverse, borderWidth: 2, borderColor: colors.border, borderRadius: 999, paddingHorizontal: 13, paddingVertical: 7 },
   sortText: { fontFamily: fonts.displayBold, fontSize: 11, color: colors.onInverse, letterSpacing: 0.3 },
+
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(18,18,20,0.55)', justifyContent: 'center', alignItems: 'center', padding: 24 },
+  modalCard: { width: '100%', backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, borderRadius: 20, padding: 20, shadowColor: colors.shadow, shadowOffset: { width: 5, height: 5 }, shadowOpacity: 1, shadowRadius: 0, elevation: 0 },
+  modalTitle: { fontFamily: fonts.displayBold, fontSize: 18, color: colors.text, letterSpacing: 0.3, marginBottom: 10 },
+  modalText: { fontSize: 14, color: colors.textMuted, lineHeight: 20, marginBottom: 18 },
+  modalActions: { flexDirection: 'row', gap: 10 },
+  modalBtn: { flex: 1 },
 }));

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
 import { oneShotFonts as fonts, themedStyles, type ThemeColors } from '../theme';
 import { useTheme } from '../ThemeContext';
 import Avatar from './Avatar';
@@ -19,8 +20,9 @@ type Props = {
 };
 
 // Market listing card: avatar, spot id + badge, seller, fixed price, countdown and buy button.
-export default function SpotCard({ spotId, seller, price, endsIn, initials, avatarTint = 'white', badge, onBuy, buyLabel = 'SOFORT KAUFEN' }: Props) {
+export default function SpotCard({ spotId, seller, price, endsIn, initials, avatarTint = 'white', badge, onBuy, buyLabel }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const styles = getStyles(colors);
   return <View style={styles.spot}>
     <View style={styles.top}>
@@ -30,10 +32,10 @@ export default function SpotCard({ spotId, seller, price, endsIn, initials, avat
           <Text style={styles.id}>{spotId}</Text>
           {badge && <Badge tint={badge.tint ?? 'orange'}>{badge.label}</Badge>}
         </View>
-        <Text style={styles.from}>von {seller}</Text>
+        <Text style={styles.from}>{t('semel.market.from', { seller })}</Text>
       </View>
       <View style={styles.price}>
-        <Text style={styles.priceLabel}>FESTPREIS</Text>
+        <Text style={styles.priceLabel}>{t('semel.market.fixedPrice')}</Text>
         <Text style={styles.priceVal}>{price}</Text>
       </View>
     </View>
@@ -42,11 +44,11 @@ export default function SpotCard({ spotId, seller, price, endsIn, initials, avat
         <Svg width={14} height={14} viewBox="0 0 24 24" stroke={colors.textMuted} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
           <Circle cx="12" cy="12" r="9" /><Path d="M12 7v5l3 2" />
         </Svg>
-        <Text style={styles.timeText}>Endet in {endsIn}</Text>
+        <Text style={styles.timeText}>{t('semel.market.endsIn', { time: endsIn })}</Text>
       </View>
       {onBuy && <Pressable accessibilityRole="button" onPress={onBuy}
         style={({ pressed }) => [styles.buy, pressed && styles.pressed]}>
-        <Text style={styles.buyText}>{buyLabel}</Text>
+        <Text style={styles.buyText}>{buyLabel ?? t('semel.market.buyNow')}</Text>
         <Svg width={14} height={14} viewBox="0 0 24 24" stroke={colors.onAccent} fill="none" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
           <Path d="M5 12h14" /><Path d="M13 6l6 6-6 6" />
         </Svg>
