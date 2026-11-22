@@ -11,7 +11,7 @@ import { accountMock, accountVerifiedCount, formatNumber } from '../../lib/semel
 const HEART_PATH = 'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z';
 const CHECK_PATH = 'M20 6L9 17l-5-5';
 const SMS_CODE = '123456';
-const THEME_OPTIONS: ThemePreference[] = ['light', 'dark', 'system'];
+const THEME_OPTIONS: ThemePreference[] = ['light', 'dark'];
 
 // Account screen: forever pill, photo card, verification status, account
 // rows, language/theme choices, blocked list and logout.
