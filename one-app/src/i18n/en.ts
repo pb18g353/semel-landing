@@ -555,6 +555,21 @@ const en = {
       smsError: 'Wrong code. Try again.',
       smsSuccess: 'Phone number verified!',
     },
+    login: {
+      title: 'Welcome',
+      subtitle: 'Sign in to see your real data.',
+      mode: { login: 'Sign in', register: 'Register' },
+      emailLabel: 'EMAIL',
+      emailPlaceholder: 'you@email.com',
+      passwordLabel: 'PASSWORD',
+      passwordPlaceholder: '••••••••',
+      showPassword: 'Show password',
+      hidePassword: 'Hide password',
+      signIn: 'SIGN IN',
+      register: 'CREATE ACCOUNT',
+      confirmEmail: 'Confirm your email via the link, then sign in.',
+      registered: 'Account created. You are now signed in.',
+    },
   },
 } as const;
 

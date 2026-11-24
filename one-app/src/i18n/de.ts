@@ -555,6 +555,21 @@ const de = {
       smsError: 'Code falsch. Nochmal versuchen.',
       smsSuccess: 'Telefonnummer verifiziert!',
     },
+    login: {
+      title: 'Willkommen',
+      subtitle: 'Melde dich an, um deine echten Daten zu sehen.',
+      mode: { login: 'Anmelden', register: 'Registrieren' },
+      emailLabel: 'E-MAIL',
+      emailPlaceholder: 'deine@email.ch',
+      passwordLabel: 'PASSWORT',
+      passwordPlaceholder: '••••••••',
+      showPassword: 'Passwort anzeigen',
+      hidePassword: 'Passwort verbergen',
+      signIn: 'ANMELDEN',
+      register: 'KONTO ERSTELLEN',
+      confirmEmail: 'Bestätige deine E-Mail über den Link, dann kannst du dich anmelden.',
+      registered: 'Konto erstellt. Du bist jetzt angemeldet.',
+    },
   },
 } as const;
 

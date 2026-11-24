@@ -1,5 +1,15 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Phase 6 — Login-Flow (funktionierende App) - 22.11.2026
+
+- **Ziel:** Aus dem Design-Demo eine voll funktionsfähige, testbare App machen: Login/Registrierung als Gate vor den 5 Screens, Logout im Account-Screen. Nach erfolgreichem Login lädt `SemelApp` mit echter `userId` und alle Screens zeigen echte Supabase-Daten (Adapter aus Phase 5).
+- **Neu: `LoginScreen.tsx`** (`one-app/src/screens/semel/`) — Login/Registrierung im Semel-Design (harte Schatten, Rubik/Plus Jakarta Sans, Teal-Button). Tabs „Anmelden"/„Registrieren", E-Mail + Passwort mit Show/Hide, Fehler- und Erfolgs-Meldungen. Login via `signInOneShotBusiness`, Registrierung via `registerOneShotPrivate` (bei `false` → Hinweis „E-Mail bestätigen").
+- **`App.tsx`** — `AppReady` rendert jetzt: `userId` vorhanden → `<SemelApp key={userId} />`, sonst `<LoginScreen />`. Der „Anonym stöbern"-Button wurde entfernt (App ist nur noch mit Login nutzbar). Der Auth-State-Change-Listener übernimmt den Wechsel automatisch: Login → `userId` gesetzt → SemelApp mountet mit echten Daten; Logout → `userId` null → LoginScreen.
+- **`AccountScreen.tsx`** — Logout-Button verdrahtet mit `signOutOneShot()`.
+- **i18n** — neue Keys `semel.login.*` in `de.ts` + `en.ts` (title, subtitle, mode, emailLabel/Placeholder, passwordLabel/Placeholder, show/hidePassword, signIn, register, confirmEmail, registered).
+- **Validiert:** `npm run typecheck` ✓, `npm test` ✓ (108/108 Tests).
+- **Nächster Schritt:** Funktionierendes Android-APK bauen (`eas build --platform android --profile preview`) und End-to-End testen (Login → echte Daten → Logout). Offen: Zahlungsanbieter, Dark-Mode, "enaff"-Rename.
+
 ## Checkpoint: Phase 5 — Supabase-Adapter (alle 5 Screens auf echte Daten) - 22.11.2026
 
 - **Ziel:** Alle 5 Screens von Mock-Daten auf echte Supabase-Daten umstellen, ohne das Design zu ändern. Neue Adapter-Schicht `one-app/src/lib/semelData.ts` holt die Daten über die bestehenden `oneShot.ts`-RPC-Wrapper, mappt sie auf die exakten Shapes aus `semelMock.ts` und fällt bei Fehler/keinen Daten/keinem Login automatisch auf die Mock-Daten zurück.

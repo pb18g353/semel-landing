@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { supabase, supabaseConfigurationError } from './src/lib/supabase';
 import { oneShotErrorMessage, restoreOneShotSession } from './src/lib/oneShot';
 import SemelApp from './src/screens/semel/SemelApp';
+import LoginScreen from './src/screens/semel/LoginScreen';
 import { oneShotFonts as fonts, themedStyles, type ThemeColors } from './src/theme';
 import { ThemeProvider, useTheme } from './src/ThemeContext';
 import { useFonts, Rubik_700Bold, Rubik_800ExtraBold } from '@expo-google-fonts/rubik';
@@ -85,13 +86,10 @@ function AppReady() {
               <Pressable accessibilityRole="button" style={styles.button} onPress={() => void initialize()}>
                 <Text style={styles.buttonText}>{t('app.retryStartup')}</Text>
               </Pressable>
-              {!supabaseConfigurationError && <Pressable accessibilityRole="button" style={styles.button} onPress={() => setError(null)}>
-                <Text style={styles.buttonText}>{t('app.browseAnonym')}</Text>
-              </Pressable>}
             </>
           )}
         </View>
-      ) : <SemelApp key={userId ?? 'public'} />}
+      ) : userId ? <SemelApp key={userId} /> : <LoginScreen />}
     </SafeAreaProvider>
   );
 }

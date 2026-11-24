@@ -8,6 +8,7 @@ import { changeLanguage, type AppLanguage } from '../../i18n';
 import Button from '../../components/Button';
 import { accountVerifiedCount, formatNumber } from '../../lib/semelMock';
 import { useSemelAccount } from '../../lib/semelData';
+import { signOutOneShot } from '../../lib/oneShot';
 
 const HEART_PATH = 'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z';
 const CHECK_PATH = 'M20 6L9 17l-5-5';
@@ -46,6 +47,8 @@ export default function AccountScreen() {
   };
 
   const openSms = () => { setSmsSent(false); setSmsCode(''); setSmsError(false); setSmsSuccess(false); setSmsOpen(true); };
+
+  const logout = () => { void signOutOneShot(); };
 
   const verifySms = () => {
     if (smsCode.trim() === SMS_CODE) {
@@ -214,7 +217,7 @@ export default function AccountScreen() {
       </Svg>
     </Pressable>
 
-    <Pressable accessibilityRole="button" style={({ pressed }) => [styles.logoutBtn, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" onPress={logout} style={({ pressed }) => [styles.logoutBtn, pressed && styles.pressed]}>
       <Svg width={16} height={16} viewBox="0 0 24 24" stroke={colors.onPop} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
         <Path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><Path d="M16 17l5-5-5-5" /><Path d="M21 12H9" />
       </Svg>
