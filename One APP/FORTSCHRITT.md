@@ -1,5 +1,20 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Phase 7 — Queue-Flow in neues Semel-Design (Kern der App wiederhergestellt) - 24.11.2026
+
+- **Ziel:** Der Kern der App (Queue beitreten → warten → bei aktivem Spot fotografieren → veröffentlichen) war in den neuen Semel-Screens verloren gegangen — der Live-Screen zeigte nur Mock-Daten (Startposition 1284) und hatte keine echten Aktionen. Die komplette Queue-Logik aus `oneShot.ts` + `OneShotScreen.tsx`/`LiveMoment.tsx` wurde 1:1 in das neue Semel-Design portiert.
+- **Neu: `useSemelQueue.ts`** (`one-app/src/lib/`) — zentraler Hook für den echten Queue-Flow. Hält `state`/`offset`/`now` (1s-Tick), `photo`, `brandBroadcast`, `loading`/`busy`/`error`/`notice`/`pendingEntry` und leitet `seconds`/`visibleSeconds`/`launchSeconds` ab. Auto-Refresh: Mount + 5s-Interval + 1s-Clock + AppState 'active'. Aktionen: `join`, `leave`, `uploadPhoto` (mit `uploadAndPublishOneShot` + `pendingEntry`-Recovery bei unbestätigtem Upload), `retryPublish`, `recoverUpload`, `vote`, `like`, `openPhoto`.
+- **`LiveScreen.tsx` komplett neu geschrieben** (404 Zeilen) — echter Queue-Flow im Semel-Design:
+  - **Statuszeile** — LIVE-Badge (Lilac) + Countdown-Pill (Clock3 + Uhrzeit-Label).
+  - **Queue-Karte** (Teal, harte Schatten) — 4 Zustände: **aktiv** (CountdownRing 60s + „Foto machen"/„Hochladen"-Buttons), **wartend** (Position-Pill + „Warteschlange verlassen"), **neu** (Join-Button + Regeln + Launch-Countdown), **verbraucht** (Hinweis). Vor Launch: Launch-Datum + großer Countdown.
+  - **Neuester Moment** — `PhotoImage` (signierte URL, 45s-Refresh, Expired/Unavailable/Retry) + Like-Overlay + Vote/Views/Details-Actions + Byline; Brand-Broadcast via `BrandMomentMedia`; leerer Zustand (Lilac, rotierter Frame).
+  - **Recovery-Karten** — `pendingEntry` (Retry-Veröffentlichen) + `recoverUpload` (bei aktivem Spot ohne bestätigtes Foto).
+  - **Kamera-Modal** — `CameraView` (hinten, picture), Shutter-Button, Timer-Pill, Fehler-Handling.
+- **`App.tsx`** — übergibt `userId`/`userIdentity`/`userEmail`/`phoneVerified` an `<SemelApp>`.
+- **`SemelApp.tsx`** — neuer `Props`-Typ, nimmt die 4 User-Props entgegen, leitet sie an `<LiveScreen>` weiter + `onAccount={() => setView('account')}`.
+- **Validiert:** `npm run typecheck` ✓, `npm test` ✓ (108/108 Tests).
+- **Nächster Schritt:** Android-APK neu bauen (`eas build --platform android --profile preview`) und End-to-End testen (Login → Queue beitreten → Spot abwarten → fotografieren → veröffentlichen). Offen: Zahlungsanbieter, Dark-Mode, "enaff"-Rename.
+
 ## Checkpoint: Phase 6 — Login-Flow (funktionierende App) - 22.11.2026
 
 - **Ziel:** Aus dem Design-Demo eine voll funktionsfähige, testbare App machen: Login/Registrierung als Gate vor den 5 Screens, Logout im Account-Screen. Nach erfolgreichem Login lädt `SemelApp` mit echter `userId` und alle Screens zeigen echte Supabase-Daten (Adapter aus Phase 5).

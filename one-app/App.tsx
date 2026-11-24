@@ -89,7 +89,9 @@ function AppReady() {
             </>
           )}
         </View>
-      ) : userId ? <SemelApp key={userId} /> : <LoginScreen />}
+      ) : userId ? (
+        <SemelApp key={userId} userId={userId} userIdentity={userIdentity} userEmail={userEmail} phoneVerified={phoneVerified} />
+      ) : <LoginScreen />}
     </SafeAreaProvider>
   );
 }

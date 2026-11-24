@@ -20,10 +20,17 @@ const NAV_LABELS: Record<TabId, string> = {
   market: 'Market',
 };
 
+type Props = {
+  userId: string;
+  userIdentity: string | null;
+  userEmail: string | null;
+  phoneVerified: boolean;
+};
+
 // Hosts the five semel. screens: a fixed header, the active screen in a
 // scroll view, and the floating bottom navigation. The profile icon opens
 // the account view (not part of the bottom nav).
-export default function SemelApp() {
+export default function SemelApp({ userId, userIdentity, userEmail, phoneVerified }: Props) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
   const [view, setView] = useState<ScreenView>('live');
@@ -37,7 +44,7 @@ export default function SemelApp() {
   return <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
     <Header brand="semel." onUser={() => setView('account')} />
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      {view === 'live' && <LiveScreen />}
+      {view === 'live' && <LiveScreen userId={userId} userIdentity={userIdentity} userEmail={userEmail} phoneVerified={phoneVerified} onAccount={() => setView('account')} />}
       {view === 'gallery' && <GalleryScreen />}
       {view === 'top100' && <Top100Screen />}
       {view === 'market' && <MarketScreen />}
