@@ -4,7 +4,7 @@
 
 - **Ziel:** Screen-für-Screen-Review des Users (annotierte Screenshots) umsetzen. 7 Punkte gesammelt und in einem Durchgang umgesetzt.
 - **Punkt 1 — Login-Tastatur:** Auf Android bedeckte die Tastatur die Eingabefelder. Fix: `app.json` → `android.softwareKeyboardLayoutMode: "resize"` + `LoginScreen.tsx` → `KeyboardAvoidingView behavior="padding"` (vorher nur iOS).
-- **Punkt 2 — Tab-Leiste unter System-Navbar:** Auf allen Screens wurde die Bottom-Nav von der System-Navigation abgedeckt. Fix: `SemelApp.tsx` → `SafeAreaView edges` um `'bottom'` erweitert.
+- **Punkt 2 — Tab-Leiste unter System-Navbar:** Auf allen Screens wurde die Bottom-Nav von der System-Navigation abgedeckt. Fix: `SemelApp.tsx` → `SafeAreaView edges` um `'bottom'` erweitert. **Nachtrag (26.11.):** Die `SafeAreaView`-Edge allein reichte nicht, weil die BottomNav mit `position: absolute` positioniert ist und das Padding ignoriert. Echter Fix: `BottomNav.tsx` → `useSafeAreaInsets()` + `bottom: 18 + insets.bottom` (statisches `bottom: 18` aus dem Stylesheet entfernt).
 - **Punkt 3a — Live-Pill „Verbinde...":** Die Pill zeigte fälschlich den Verbindungs-Status. Fix: `LiveScreen.tsx` → `clockLabel` zeigt jetzt den Countdown der aktuellen Foto-Sichtbarkeit (`remaining`), solange `visibleSeconds > 0`, sonst `queue.connecting`.
 - **Punkt 3b — „Weltweit" entfernen:** Inline-Block aus `LiveScreen.tsx` entfernt, `Globe2`-Import + i18n-Key `live.worldwide` (de+en) gelöscht.
 - **Punkt 3c — „Tur" → „Turn":** 5 Vorkommen in `de.ts` korrigiert (autoStart 2x, rule2, rule3, pushUnavailable).

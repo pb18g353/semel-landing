@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { oneShotFonts as fonts, themedStyles, type ThemeColors } from '../theme';
 import { useTheme } from '../ThemeContext';
@@ -24,8 +25,9 @@ const ORDER: TabId[] = ['live', 'gallery', 'top100', 'market'];
 // Floating pill navigation: dark bar, gray inactive tabs, white active label with orange icon.
 export default function BottomNav({ active, onChange, labels }: Props) {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const styles = getStyles(colors);
-  return <View style={styles.nav}>
+  return <View style={[styles.nav, { bottom: 18 + insets.bottom }]}>
     {ORDER.map((id) => {
       const isActive = id === active;
       const stroke = isActive ? colors.tabActive : colors.tabInactive;
@@ -39,7 +41,7 @@ export default function BottomNav({ active, onChange, labels }: Props) {
 }
 
 const getStyles = themedStyles((colors: ThemeColors) => StyleSheet.create({
-  nav: { position: 'absolute', bottom: 18, left: 16, right: 16, backgroundColor: colors.tabBar, borderRadius: 999, flexDirection: 'row', paddingVertical: 11, paddingHorizontal: 8 },
+  nav: { position: 'absolute', left: 16, right: 16, backgroundColor: colors.tabBar, borderRadius: 999, flexDirection: 'row', paddingVertical: 11, paddingHorizontal: 8 },
   tab: { flex: 1, alignItems: 'center', gap: 3 },
   label: { color: colors.tabInactive, fontSize: 10, fontFamily: fonts.bodySemiBold },
   labelActive: { color: colors.onInverse },
