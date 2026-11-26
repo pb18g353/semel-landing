@@ -53,6 +53,7 @@ const en = {
     send: 'Send',
     image: 'Send image',
     noRecipient: 'Choose a person.',
+    back: 'Back',
   },
   ranking: {
     yourPosition: 'YOUR POSITION',
@@ -163,7 +164,6 @@ const en = {
   },
   live: {
     latestMoment: 'THE LATEST MOMENT',
-    worldwide: 'Worldwide',
     openLatest: 'Open latest photo details',
     yourPhoto: 'Your photo',
     alreadyLiked: 'Shot already given',
@@ -178,7 +178,6 @@ const en = {
     errorText: 'Pull down to reconnect.',
     emptyTitle: 'The next moment is unwritten.',
     emptyText: 'No public shot right now.',
-    footer: 'Visible to everyone for 24 hours. Yours to remember.',
   },
   gallery: {
     latest: 'Latest',

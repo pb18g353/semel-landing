@@ -7,7 +7,7 @@ import { Camera, CameraView } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import {
   Aperture, ArrowRight, ArrowUpRight, Camera as CameraIcon, ChevronDown, Circle, Clock3,
-  Eye, Globe2, Heart, ImagePlus, LogOut, Users, X,
+  Eye, Heart, ImagePlus, LogOut, Users, X,
 } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { oneShotFonts as fonts, themedStyles, type ThemeColors } from '../../theme';
@@ -169,7 +169,9 @@ export default function LiveScreen({ userId, onAccount }: Props) {
     ? `${seconds} ${t('queue.secondsUnit')}`
     : beforeLaunch
       ? formatLaunchCountdown(launchSeconds)
-      : t('queue.connecting');
+      : visibleSeconds > 0
+        ? remaining
+        : t('queue.connecting');
 
   const queueCard = <View style={styles.queueCard}>
     <View style={styles.sectionLabel}>
@@ -237,7 +239,6 @@ export default function LiveScreen({ userId, onAccount }: Props) {
   const latestMoment = <View>
     <View style={styles.sectionLabel}>
       <View style={styles.inline}><View style={styles.liveDot} /><Text style={styles.eyebrowDark}>{t('live.latestMoment')}</Text></View>
-      <View style={styles.inline}><Globe2 size={14} color={colors.textMuted} /><Text style={styles.smallDark}>{t('live.worldwide')}</Text></View>
     </View>
     {brandBroadcast ? <BrandMomentMedia key={brandBroadcast.id} broadcast={brandBroadcast} />
       : photo ? <View>
@@ -304,8 +305,6 @@ export default function LiveScreen({ userId, onAccount }: Props) {
 
     {notice && <View style={styles.notice}><Text style={styles.noticeText}>{notice}</Text></View>}
     {displayError && <View style={styles.errorBox}><Text style={styles.errorText}>{displayError}</Text></View>}
-
-    <View style={styles.footer}><Clock3 size={14} color={colors.textSubtle} /><Text style={styles.smallDark}>{t('live.footer')}</Text></View>
 
     <Modal visible={cameraOpen} animationType="slide" onRequestClose={() => setCameraOpen(false)}>
       <View style={styles.cameraScreen}>

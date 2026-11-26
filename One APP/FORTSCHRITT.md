@@ -1,5 +1,18 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Phase 8 — Screen-Review Anpassungen (7 Punkte) - 26.11.2026
+
+- **Ziel:** Screen-für-Screen-Review des Users (annotierte Screenshots) umsetzen. 7 Punkte gesammelt und in einem Durchgang umgesetzt.
+- **Punkt 1 — Login-Tastatur:** Auf Android bedeckte die Tastatur die Eingabefelder. Fix: `app.json` → `android.softwareKeyboardLayoutMode: "resize"` + `LoginScreen.tsx` → `KeyboardAvoidingView behavior="padding"` (vorher nur iOS).
+- **Punkt 2 — Tab-Leiste unter System-Navbar:** Auf allen Screens wurde die Bottom-Nav von der System-Navigation abgedeckt. Fix: `SemelApp.tsx` → `SafeAreaView edges` um `'bottom'` erweitert.
+- **Punkt 3a — Live-Pill „Verbinde...":** Die Pill zeigte fälschlich den Verbindungs-Status. Fix: `LiveScreen.tsx` → `clockLabel` zeigt jetzt den Countdown der aktuellen Foto-Sichtbarkeit (`remaining`), solange `visibleSeconds > 0`, sonst `queue.connecting`.
+- **Punkt 3b — „Weltweit" entfernen:** Inline-Block aus `LiveScreen.tsx` entfernt, `Globe2`-Import + i18n-Key `live.worldwide` (de+en) gelöscht.
+- **Punkt 3c — „Tur" → „Turn":** 5 Vorkommen in `de.ts` korrigiert (autoStart 2x, rule2, rule3, pushUnavailable).
+- **Punkt 3d — „24 Stunden sichtbar" entfernen:** Footer-Block aus `LiveScreen.tsx` entfernt, i18n-Key `live.footer` (de+en) gelöscht.
+- **Punkt 7 — Chat 💬 + Glocke 🔔 verdrahten:** Beide Header-Icons waren tote Buttons. Die Messaging- und Notifications-Panels existierten bereits im alten `OneShotScreen.tsx` + Backend-RPCs. Fix: **Neu `ChatNotifications.tsx`** (`one-app/src/screens/semel/`) — Notifications-Modal (Liste, ungelesen-Highlight, Foto-Vorschau, „alle gelesen" beim Schließen) + Chat-Modal (Konversationsliste, Einzelchat, Text- + Bild-Nachrichten via `ImagePicker` + `sendOneShotMessageImage`), im Semel-Design (harte Schatten, Rubik/Plus Jakarta Sans, Teal-Akzente). `SignedImage`-Komponente für signierte Foto-URLs (via `getOneShotPhotoUrl`, AppState-Reload, Retry). `SemelApp.tsx` hält `chatOpen`/`notificationsOpen`-State und leitet `onChat`/`onBell` an `<Header>` weiter. i18n-Key `chat.back` (de+en) ergänzt.
+- **Validiert:** `npm run typecheck` ✓, `npm test` ✓ (108/108 Tests).
+- **Nächster Schritt:** Android-APK neu bauen (`eas build --platform android --profile preview`) und auf dem Gerät testen (Login-Tastatur, Tab-Leiste, Live-Texte, Chat + Notifications). Offen: Zahlungsanbieter, "enaff"-Rename.
+
 ## Checkpoint: Phase 7 — Queue-Flow in neues Semel-Design (Kern der App wiederhergestellt) - 24.11.2026
 
 - **Ziel:** Der Kern der App (Queue beitreten → warten → bei aktivem Spot fotografieren → veröffentlichen) war in den neuen Semel-Screens verloren gegangen — der Live-Screen zeigte nur Mock-Daten (Startposition 1284) und hatte keine echten Aktionen. Die komplette Queue-Logik aus `oneShot.ts` + `OneShotScreen.tsx`/`LiveMoment.tsx` wurde 1:1 in das neue Semel-Design portiert.

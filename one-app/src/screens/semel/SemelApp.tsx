@@ -10,6 +10,7 @@ import GalleryScreen from './GalleryScreen';
 import Top100Screen from './Top100Screen';
 import MarketScreen from './MarketScreen';
 import AccountScreen from './AccountScreen';
+import { ChatNotifications } from './ChatNotifications';
 
 type ScreenView = TabId | 'account';
 
@@ -35,14 +36,16 @@ export default function SemelApp({ userId, userIdentity, userEmail, phoneVerifie
   const styles = getStyles(colors);
   const [view, setView] = useState<ScreenView>('live');
   const [navTab, setNavTab] = useState<TabId>('live');
+  const [chatOpen, setChatOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const handleNav = (tab: TabId) => {
     setNavTab(tab);
     setView(tab);
   };
 
-  return <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-    <Header brand="semel." onUser={() => setView('account')} />
+  return <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
+    <Header brand="semel." onChat={() => setChatOpen(true)} onBell={() => setNotificationsOpen(true)} onUser={() => setView('account')} />
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       {view === 'live' && <LiveScreen userId={userId} userIdentity={userIdentity} userEmail={userEmail} phoneVerified={phoneVerified} onAccount={() => setView('account')} />}
       {view === 'gallery' && <GalleryScreen />}
@@ -51,6 +54,13 @@ export default function SemelApp({ userId, userIdentity, userEmail, phoneVerifie
       {view === 'account' && <AccountScreen />}
     </ScrollView>
     <BottomNav active={navTab} onChange={handleNav} labels={NAV_LABELS} />
+    <ChatNotifications
+      userId={userId}
+      chatOpen={chatOpen}
+      notificationsOpen={notificationsOpen}
+      onCloseChat={() => setChatOpen(false)}
+      onCloseNotifications={() => setNotificationsOpen(false)}
+    />
   </SafeAreaView>;
 }
 
