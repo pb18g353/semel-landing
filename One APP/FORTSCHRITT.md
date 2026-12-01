@@ -7,7 +7,8 @@
 - **Bug 2 — Dark-Mode unsichtbarer Tab-Label:** Im Dark Mode war das aktive Tab-Label in der Bottom-Nav unsichtbar. Ursache: `labelActive` nutzte `colors.onInverse` (#121214 Ink) auf dunklem `tabBar` (#1E1E20) — fast unsichtbar. Fix: `BottomNav.tsx` → `labelActive: { color: colors.tabActive }` (#FFA500 Orange, passend zum aktiven Icon).
 - **Validiert:** `npm run typecheck` ✓, `npm test` ✓ (108/108 Tests).
 - **APK gebaut:** `ede0a6b3-9d47-4516-b31d-925e0abc7768` — https://expo.dev/accounts/enaff/projects/one-app/builds/ede0a6b3-9d47-4516-b31d-925e0abc7768
-- **Nächster Schritt:** Neue APK auf dem Emulator installieren und re-testen (Gallery nach Fotoaufnahme, Dark-Mode Tab-Label).
+- **Re-Test (01.12.):** Vom User bestätigt — beide Bugs behoben (Gallery nach Fotoaufnahme ohne Crash, Dark-Mode Tab-Label sichtbar). ✓
+- **Nächster Schritt:** Offen: Zahlungsanbieter, "enaff"-Rename. Sonst auf User-Wunsch weiter.
 
 ## Checkpoint: Phase 8 — Screen-Review Anpassungen (7 Punkte) - 26.11.2026
 
