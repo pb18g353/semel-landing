@@ -12,8 +12,8 @@ export type Tint = 'teal' | 'orange' | 'white';
 // ---------------------------------------------------------------------------
 
 /** 1284 -> "1'284" (Swiss-style apostrophe thousands separator). */
-export function formatNumber(value: number): string {
-  return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, "'");
+export function formatNumber(value: number | null | undefined): string {
+  return (value ?? 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "'");
 }
 
 /** 2400 -> "2.4k", 48200 -> "48.2k", 980 -> "980". */

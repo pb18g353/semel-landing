@@ -1,5 +1,13 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Emulator-Bugfixes — Gallery-Crash + Dark-Mode Tab-Label - 01.12.2026
+
+- **Ziel:** Zwei Bugs aus dem Android-Studio-Emulator-Test (Pixel 8, API 34, Dark Mode) beheben.
+- **Bug 1 — Gallery-Crash nach Foto:** App stürzte ab, wenn nach Queue-Beitritt + Fotoaufnahme auf den Gallery-Tab gewechselt wurde. `FATAL EXCEPTION: mqt_v_native` → `TypeError: Cannot read property 'toString' of undefined` in `formatNumber`. Ursache: Backend liefert für frische Fotos `likes: null`/`undefined`, `formatNumber` (`semelMock.ts`) rief ungeschützt `.toString()` auf. Fix: `formatNumber(value: number | null | undefined)` mit `(value ?? 0)` — deckt alle 4 Call-Sites ab (GalleryScreen ×2, AccountScreen, MarketScreen). Zusätzlich Guard in `photoToGalleryShot` (`semelData.ts`): `likes: photo.likes ?? 0`, damit das Like-Toggle keine NaN-Werte produziert.
+- **Bug 2 — Dark-Mode unsichtbarer Tab-Label:** Im Dark Mode war das aktive Tab-Label in der Bottom-Nav unsichtbar. Ursache: `labelActive` nutzte `colors.onInverse` (#121214 Ink) auf dunklem `tabBar` (#1E1E20) — fast unsichtbar. Fix: `BottomNav.tsx` → `labelActive: { color: colors.tabActive }` (#FFA500 Orange, passend zum aktiven Icon).
+- **Validiert:** `npm run typecheck` ✓, `npm test` ✓ (108/108 Tests).
+- **Nächster Schritt:** Android-APK neu bauen (`eas build --platform android --profile preview`) und auf dem Emulator re-testen (Gallery nach Fotoaufnahme, Dark-Mode Tab-Label).
+
 ## Checkpoint: Phase 8 — Screen-Review Anpassungen (7 Punkte) - 26.11.2026
 
 - **Ziel:** Screen-für-Screen-Review des Users (annotierte Screenshots) umsetzen. 7 Punkte gesammelt und in einem Durchgang umgesetzt.

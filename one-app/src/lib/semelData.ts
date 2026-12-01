@@ -110,7 +110,7 @@ function photoToGalleryShot(photo: OneShotPhoto, index: number): GalleryShot {
     user: pseudoHandle(photo.id),
     initials: initialsFor(photo.id),
     tint: tintFor(photo.id),
-    likes: photo.likes,
+    likes: photo.likes ?? 0,
     liked: photo.has_liked,
     placeholder: `gallery-${index + 1}`,
   };

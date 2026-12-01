@@ -44,5 +44,5 @@ const getStyles = themedStyles((colors: ThemeColors) => StyleSheet.create({
   nav: { position: 'absolute', left: 16, right: 16, backgroundColor: colors.tabBar, borderRadius: 999, flexDirection: 'row', paddingVertical: 11, paddingHorizontal: 8 },
   tab: { flex: 1, alignItems: 'center', gap: 3 },
   label: { color: colors.tabInactive, fontSize: 10, fontFamily: fonts.bodySemiBold },
-  labelActive: { color: colors.onInverse },
+  labelActive: { color: colors.tabActive },
 }));
