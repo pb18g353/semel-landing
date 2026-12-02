@@ -397,6 +397,9 @@ export async function setOneShotHandle(handle: string): Promise<string> {
   }
 }
 export const searchOneShotHandles = (query: string) => rpc<string[]>('search_one_shot_handles', { p_query: query });
+export type OneShotPersonSearchResult = { handle: string; user_id: string };
+export const searchOneShotPeople = (query: string) =>
+  rpc<OneShotPersonSearchResult[]>('search_one_shot_people', { p_query: query });
 export const unblockOneShotUser = (blockId: string) => rpc<void>('unblock_one_shot_user', { p_block_id: blockId });
 export const appealOneShotPhoto = (photoId: string, statement: string) =>
   rpc<OneShotAppealResult>('appeal_one_shot_photo', { p_photo_id: photoId, p_statement: statement.trim() });

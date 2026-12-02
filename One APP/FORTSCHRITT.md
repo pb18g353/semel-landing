@@ -1,5 +1,21 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Punkt 1 + 2 — Verkaufen (Market) + Neuen Chat starten (Personensuche) - 02.12.2026
+
+- **Ziel:** Die zwei offenen Punkte aus FORTSCHRITT.md umsetzen: (1) der tote „VERKAUFEN"-Button auf dem Market-Screen führt jetzt in einen echten Verkaufs-Flow (Backend-RPCs existierten bereits — reines Frontend-Wiring + Adapter-Erweiterung); (2) im Chat kann man per @Benutzername eine Person suchen und einen neuen Chat starten (erforderte eine NEUE Supabase-Funktion, weil `search_one_shot_handles` nur Handles zurückgibt, Messaging aber `user_id` braucht).
+- **Punkt 1 — Verkaufen (Market):**
+  - **Neu Migration `20261202000000_one_shot_people_search.sql`** — `search_one_shot_people(p_query text)` (security definer, `set search_path = ''`), gleiche Filter wie `search_one_shot_handles` (Präfix-Match `^[a-z][a-z0-9_]{1,23}$`, sich selbst ausschließen, gesperrte via `one_shot_private.is_suspended` ausschließen, geblockte via `one_shot_blocks` in beide Richtungen ausschließen, limit 10), gibt `jsonb_agg(jsonb_build_object('handle', h.handle, 'user_id', h.user_id) order by handle)` zurück; revoke + grant execute to authenticated; in begin/commit.
+  - **`oneShot.ts`** — neuer Typ `OneShotPersonSearchResult = { handle: string; user_id: string }` + Wrapper `searchOneShotPeople(query)` (RPC `search_one_shot_people`, `{ p_query }`). `searchOneShotHandles` bewusst UNVERÄNDERT gelassen (Dead-Code `OneShotScreen.tsx`/`LiveMoment.tsx` nutzt es und wird typechecked).
+  - **`semelData.ts`** — `SemelMarketData` um `sell(price?)`, `cancelSell()`, `ownListing: OneShotListing | null` erweitert. `useSemelMarket` neu geschrieben: neuer `ownListing`-State (aus `listings.find(l => l.is_own)`, bei Mock-Fallback auf null), `sell`-Callback (`listOneShotPosition(price)` → `refresh()` → true / catch → false), `cancelSell`-Callback (`cancelOneShotListing()` → `refresh()` → true / catch → false).
+  - **`MarketScreen.tsx`** — `sell`/`cancelSell`/`ownListing` aus dem Hook entpackt. VERKAUFEN-Button jetzt klickbar → Verkaufs-Modal (Preis-`TextInput` + Hinweis „leer = nur Interesse" + Bestätigen via `sell(price)`). Wenn `ownListing` vorhanden: aktiver-Verkauf-Zustand (Badge „ZUM VERKAUF" + Preis) mit „ABBRECHEN"-Option (`cancelSell()`). Erfolgs-Banner für Verkauf. `TextInput`-Import + neue Styles (sellActiveRow/Badge/Price, sellCancelBtn/Text, sellPriceLabel/Input/Hint, sellErrorText).
+- **Punkt 2 — Neuen Chat starten (Personensuche):**
+  - **`ChatNotifications.tsx`** — Suchzeile (TextInput + Suchen-Button) oben in der Konversationsliste. `runSearch()` → `searchOneShotPeople(query)` (stript `@`, lowercases) → Ergebnisliste (Karten mit `@handle`). Tap auf Ergebnis → `openSearchResult()` → synthetisierte Konversation `{ user_id, handle, last_at: now, last_kind: 'text' }` → `openConversation()`. Such-State wird beim Schließen/Öffnen des Chats und beim Öffnen einer Konversation zurückgesetzt.
+- **i18n (de + en, synchron):** Chat-Such-Keys (`chat.searchPlaceholder`, `chat.search`, `chat.searching`, `chat.noResults`, `chat.results`) + Market-Verkaufs-Keys (`sellTitle`, `sellText`, `sellPriceLabel`, `sellPricePlaceholder`, `sellPriceHint`, `sellConfirm`, `sellCancel`, `sellSuccess`, `sellActive`, `sellCancelTitle`, `sellCancelText`, `sellCancelConfirm`, `sellError`). Ungenutzter `sellInfo`-Key aus beiden entfernt.
+- **Test:** `oneShot.test.ts` — neuer Test „finds people by handle and returns handle plus user id for starting chats" (mockt RPC, erwartet `[{handle, user_id}]`-Shape + korrekten RPC-Call).
+- **Validiert:** `npm run typecheck` ✓, `npm test` ✓ (109/109 Tests, +1 neu).
+- **WICHTIG (Deployment):** Die neue Migration `20261202000000_one_shot_people_search.sql` muss auf das live Supabase-Projekt angewendet werden (`supabase db push` oder SQL-Editor), damit die Chat-Personensuche gegen das echte Backend funktioniert.
+- **Nächster Schritt:** Migration auf Supabase anwenden, Android-APK neu bauen (`eas build --platform android --profile preview`) und End-to-End testen (Market → Verkaufen → Preis → Bestätigen; Chat → Person suchen → Chat starten). Offen: Zahlungsanbieter, "enaff"-Rename.
+
 ## Checkpoint: Emulator-Bugfixes — Gallery-Crash + Dark-Mode Tab-Label - 01.12.2026
 
 - **Ziel:** Zwei Bugs aus dem Android-Studio-Emulator-Test (Pixel 8, API 34, Dark Mode) beheben.

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { oneShotFonts as fonts, themedStyles, type ThemeColors } from '../../theme';
@@ -17,13 +17,18 @@ export default function MarketScreen() {
   const { t } = useTranslation();
   const styles = getStyles(colors);
 
-  const { data: market, buy } = useSemelMarket();
+  const { data: market, buy, sell, cancelSell, ownListing } = useSemelMarket();
   const [spots, setSpots] = useState<MarketSpot[]>(market.spots);
   const [holding, setHolding] = useState<MarketHolding>(market.holding);
   const [secondsLeft, setSecondsLeft] = useState<Record<string, number>>(() =>
     Object.fromEntries(market.spots.map((s) => [s.id, s.endsInSeconds])));
   const [buyingSpot, setBuyingSpot] = useState<MarketSpot | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [success, setSuccess] = useState<{ kind: 'buy' | 'sell'; spot?: string } | null>(null);
+  const [sellModalOpen, setSellModalOpen] = useState(false);
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [sellPrice, setSellPrice] = useState('');
+  const [sellBusy, setSellBusy] = useState(false);
+  const [sellError, setSellError] = useState<string | null>(null);
 
   // Sync local state when real data (re)loads.
   useEffect(() => {
@@ -57,9 +62,43 @@ export default function MarketScreen() {
     if (ok) {
       setSpots((prev) => prev.filter((s) => s.id !== buyingSpot.id));
       setHolding({ position: buyingSpot.rank, marketValue: buyingSpot.price, change: 0 });
-      setSuccess(buyingSpot.spotId);
+      setSuccess({ kind: 'buy', spot: buyingSpot.spotId });
     }
     setBuyingSpot(null);
+  };
+
+  const openSellModal = () => {
+    setSellPrice('');
+    setSellError(null);
+    setSellModalOpen(true);
+  };
+
+  const confirmSell = async () => {
+    if (sellBusy) return;
+    const trimmed = sellPrice.trim();
+    const price = trimmed === '' ? undefined : Number(trimmed.replace(',', '.'));
+    if (trimmed !== '' && (!Number.isFinite(price) || (price as number) <= 0)) {
+      setSellError(t('semel.market.sellError'));
+      return;
+    }
+    setSellBusy(true);
+    setSellError(null);
+    const ok = await sell(price);
+    setSellBusy(false);
+    if (ok) {
+      setSellModalOpen(false);
+      setSuccess({ kind: 'sell' });
+    } else {
+      setSellError(t('semel.market.sellError'));
+    }
+  };
+
+  const confirmCancelSell = async () => {
+    if (sellBusy) return;
+    setSellBusy(true);
+    const ok = await cancelSell();
+    setSellBusy(false);
+    setCancelModalOpen(false);
   };
 
   return <View style={styles.root}>
@@ -75,7 +114,11 @@ export default function MarketScreen() {
       <Svg width={16} height={16} viewBox="0 0 24 24" stroke={colors.onAccent} fill="none" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
         <Path d="M20 6L9 17l-5-5" />
       </Svg>
-      <Text style={styles.successText}>{t('semel.market.buySuccess', { spot: success })}</Text>
+      <Text style={styles.successText}>
+        {success.kind === 'buy'
+          ? t('semel.market.buySuccess', { spot: success.spot })
+          : t('semel.market.sellSuccess')}
+      </Text>
     </View>}
 
     <View style={styles.holdCard}>
@@ -98,12 +141,26 @@ export default function MarketScreen() {
           <Text style={styles.wertChgText}>+{holding.change}%</Text>
         </View>
       </View>
-      <Pressable accessibilityRole="button" style={({ pressed }) => [styles.sellBtn, pressed && styles.pressed]}>
-        <Svg width={16} height={16} viewBox="0 0 24 24" stroke={colors.onPop} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-          <Path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><Circle cx="7" cy="7" r="1.5" />
-        </Svg>
-        <Text style={styles.sellText}>{t('semel.market.sell')}</Text>
-      </Pressable>
+      {ownListing ? (
+        <View style={styles.sellActiveRow}>
+          <View style={styles.sellActiveBadge}>
+            <Text style={styles.sellActiveText}>{t('semel.market.sellActive')}</Text>
+            {ownListing.price != null && (
+              <Text style={styles.sellActivePrice}>{formatPrice(ownListing.price)}</Text>
+            )}
+          </View>
+          <Pressable accessibilityRole="button" style={({ pressed }) => [styles.sellCancelBtn, pressed && styles.pressed]} onPress={() => setCancelModalOpen(true)}>
+            <Text style={styles.sellCancelText}>{t('semel.market.sellCancel')}</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <Pressable accessibilityRole="button" style={({ pressed }) => [styles.sellBtn, pressed && styles.pressed]} onPress={openSellModal}>
+          <Svg width={16} height={16} viewBox="0 0 24 24" stroke={colors.onPop} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><Circle cx="7" cy="7" r="1.5" />
+          </Svg>
+          <Text style={styles.sellText}>{t('semel.market.sell')}</Text>
+        </Pressable>
+      )}
     </View>
 
     <View style={styles.stats}>
@@ -142,6 +199,45 @@ export default function MarketScreen() {
         </View>
       </View>
     </Modal>
+
+    <Modal visible={sellModalOpen} transparent animationType="fade" onRequestClose={() => setSellModalOpen(false)}>
+      <View style={styles.modalBackdrop}>
+        <View style={styles.modalCard}>
+          <Text style={styles.modalTitle}>{t('semel.market.sellTitle')}</Text>
+          <Text style={styles.modalText}>{t('semel.market.sellText', { position: formatNumber(holding.position) })}</Text>
+          <Text style={styles.sellPriceLabel}>{t('semel.market.sellPriceLabel')}</Text>
+          <TextInput
+            style={styles.sellPriceInput}
+            value={sellPrice}
+            onChangeText={setSellPrice}
+            placeholder={t('semel.market.sellPricePlaceholder')}
+            placeholderTextColor={colors.textMuted}
+            keyboardType="decimal-pad"
+            returnKeyType="done"
+            onSubmitEditing={confirmSell}
+          />
+          <Text style={styles.sellPriceHint}>{t('semel.market.sellPriceHint')}</Text>
+          {sellError && <Text style={styles.sellErrorText}>{sellError}</Text>}
+          <View style={styles.modalActions}>
+            <Button label={t('semel.market.sellCancel')} variant="dark" onPress={() => setSellModalOpen(false)} style={styles.modalBtn} />
+            <Button label={t('semel.market.sellConfirm')} variant="teal" onPress={confirmSell} disabled={sellBusy} style={styles.modalBtn} />
+          </View>
+        </View>
+      </View>
+    </Modal>
+
+    <Modal visible={cancelModalOpen} transparent animationType="fade" onRequestClose={() => setCancelModalOpen(false)}>
+      <View style={styles.modalBackdrop}>
+        <View style={styles.modalCard}>
+          <Text style={styles.modalTitle}>{t('semel.market.sellCancelTitle')}</Text>
+          <Text style={styles.modalText}>{t('semel.market.sellCancelText', { position: formatNumber(holding.position) })}</Text>
+          <View style={styles.modalActions}>
+            <Button label={t('semel.market.sellCancel')} variant="dark" onPress={() => setCancelModalOpen(false)} style={styles.modalBtn} />
+            <Button label={t('semel.market.sellCancelConfirm')} variant="teal" onPress={confirmCancelSell} disabled={sellBusy} style={styles.modalBtn} />
+          </View>
+        </View>
+      </View>
+    </Modal>
   </View>;
 }
 
@@ -164,6 +260,16 @@ const getStyles = themedStyles((colors: ThemeColors) => StyleSheet.create({
   wertChgText: { fontFamily: fonts.displayBold, fontSize: 13, color: colors.onPop },
   sellBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.lilac, borderWidth: 2, borderColor: colors.border, borderRadius: 14, paddingVertical: 13, shadowColor: colors.shadow, shadowOffset: { width: 3, height: 3 }, shadowOpacity: 1, shadowRadius: 0, elevation: 0 },
   sellText: { fontFamily: fonts.displayBold, fontSize: 15, color: colors.onPop, letterSpacing: 0.5 },
+  sellActiveRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  sellActiveBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.lilac, borderWidth: 2, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11, shadowColor: colors.shadow, shadowOffset: { width: 3, height: 3 }, shadowOpacity: 1, shadowRadius: 0, elevation: 0 },
+  sellActiveText: { fontFamily: fonts.displayBold, fontSize: 13, color: colors.onPop, letterSpacing: 0.5 },
+  sellActivePrice: { fontFamily: fonts.displayBold, fontSize: 15, color: colors.onPop },
+  sellCancelBtn: { backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 11, shadowColor: colors.shadow, shadowOffset: { width: 3, height: 3 }, shadowOpacity: 1, shadowRadius: 0, elevation: 0 },
+  sellCancelText: { fontFamily: fonts.displayBold, fontSize: 13, color: colors.text, letterSpacing: 0.5 },
+  sellPriceLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.5, color: colors.textMuted, marginBottom: 6 },
+  sellPriceInput: { backgroundColor: colors.accent, borderWidth: 2, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontFamily: fonts.displayBold, fontSize: 18, color: colors.text, marginBottom: 8 },
+  sellPriceHint: { fontSize: 12, color: colors.textMuted, lineHeight: 17, marginBottom: 14 },
+  sellErrorText: { fontSize: 13, fontWeight: '700', color: colors.danger, marginBottom: 14 },
   pressed: { transform: [{ translateX: 1 }, { translateY: 1 }], shadowOffset: { width: 2, height: 2 } },
 
   stats: { flexDirection: 'row', gap: 10, marginBottom: 16 },

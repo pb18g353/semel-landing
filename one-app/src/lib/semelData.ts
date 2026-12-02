@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import {
   buyOneShotPosition,
+  cancelOneShotListing,
   engageOneShotPhoto,
   getOneShotBlocks,
   getOneShotGallery,
@@ -17,6 +18,7 @@ import {
   getOneShotMarket,
   getOneShotTop100,
   getTimedOneShotState,
+  listOneShotPosition,
   remainingSeconds,
   type OneShotListing,
   type OneShotPhoto,
@@ -61,6 +63,9 @@ export interface SemelGalleryData extends SemelData<GalleryState> {
 
 export interface SemelMarketData extends SemelData<MarketState> {
   buy: (spotId: string) => Promise<boolean>;
+  sell: (price?: number) => Promise<boolean>;
+  cancelSell: () => Promise<boolean>;
+  ownListing: OneShotListing | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -353,6 +358,7 @@ export function useSemelMarket(): SemelMarketData {
   const [source, setSource] = useState<SemelSource>('mock');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [ownListing, setOwnListing] = useState<OneShotListing | null>(null);
   const [tick, setTick] = useState(0);
   const refresh = useCallback(() => setTick((t) => t + 1), []);
 
@@ -367,11 +373,12 @@ export function useSemelMarket(): SemelMarketData {
           setData(marketMock);
           setSource('mock');
           setError(null);
+          setOwnListing(null);
           return;
         }
-        const ownListing = listings.find((l) => l.is_own) ?? null;
-        const holding: MarketHolding = ownListing
-          ? { position: ownListing.position, marketValue: ownListing.price ?? 0, change: 0 }
+        const own = listings.find((l) => l.is_own) ?? null;
+        const holding: MarketHolding = own
+          ? { position: own.position, marketValue: own.price ?? 0, change: 0 }
           : marketMock.holding;
         const spots = listings.filter((l) => !l.is_own).map(listingToSpot);
         setData({
@@ -382,6 +389,7 @@ export function useSemelMarket(): SemelMarketData {
         });
         setSource('real');
         setError(null);
+        setOwnListing(own);
       } catch (err) {
         if (cancelled) return;
         setData(marketMock);
@@ -409,7 +417,30 @@ export function useSemelMarket(): SemelMarketData {
     [refresh],
   );
 
-  return { data, source, loading, error, refresh, buy };
+  const sell = useCallback(
+    async (price?: number): Promise<boolean> => {
+      try {
+        await listOneShotPosition(price);
+        refresh();
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [refresh],
+  );
+
+  const cancelSell = useCallback(async (): Promise<boolean> => {
+    try {
+      await cancelOneShotListing();
+      refresh();
+      return true;
+    } catch {
+      return false;
+    }
+  }, [refresh]);
+
+  return { data, source, loading, error, refresh, buy, sell, cancelSell, ownListing };
 }
 
 // ---------------------------------------------------------------------------

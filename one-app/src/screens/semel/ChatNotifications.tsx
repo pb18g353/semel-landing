@@ -21,11 +21,13 @@ import {
   getOneShotPhotoUrl,
   markOneShotNotificationsRead,
   oneShotErrorMessage,
+  searchOneShotPeople,
   sendOneShotMessage,
   sendOneShotMessageImage,
   type OneShotConversation,
   type OneShotMessage,
   type OneShotNotification,
+  type OneShotPersonSearchResult,
 } from '../../lib/oneShot';
 import { oneShotFonts as fonts, themedStyles, type ThemeColors } from '../../theme';
 import { useTheme } from '../../ThemeContext';
@@ -192,6 +194,9 @@ export function ChatNotifications({ userId, chatOpen, notificationsOpen, onClose
   const [messageInput, setMessageInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<OneShotPersonSearchResult[] | null>(null);
+  const [searching, setSearching] = useState(false);
   const busyRef = useRef(false);
 
   const act = useCallback(async (operation: () => Promise<void>) => {
@@ -226,6 +231,8 @@ export function ChatNotifications({ userId, chatOpen, notificationsOpen, onClose
       setActiveConversation(null);
       setMessages(null);
       setMessageInput('');
+      setSearchQuery('');
+      setSearchResults(null);
       return;
     }
     setConversations(null);
@@ -248,11 +255,37 @@ export function ChatNotifications({ userId, chatOpen, notificationsOpen, onClose
   async function openConversation(conversation: OneShotConversation) {
     setActiveConversation(conversation);
     setMessages(null);
+    setSearchQuery('');
+    setSearchResults(null);
     try {
       setMessages(await getOneShotConversation(conversation.user_id));
     } catch {
       setMessages([]);
     }
+  }
+
+  async function runSearch() {
+    const query = searchQuery.trim().replace(/^@/, '').toLowerCase();
+    if (!query || searching) return;
+    setSearching(true);
+    setError(null);
+    try {
+      setSearchResults(await searchOneShotPeople(query));
+    } catch (err) {
+      setSearchResults(null);
+      setError(oneShotErrorMessage(err));
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  function openSearchResult(result: OneShotPersonSearchResult) {
+    void openConversation({
+      user_id: result.user_id,
+      handle: result.handle,
+      last_at: new Date().toISOString(),
+      last_kind: 'text',
+    });
   }
 
   async function sendTextMessage() {
@@ -329,18 +362,49 @@ export function ChatNotifications({ userId, chatOpen, notificationsOpen, onClose
             {error ? <Text style={s.error}>{error}</Text> : null}
 
             {activeConversation === null ? (
-              conversations === null ? (
-                <View style={s.loading}><ActivityIndicator color={colors.accent} /></View>
-              ) : conversations.length === 0 ? (
-                <Text style={s.empty}>{t('chat.empty')}</Text>
-              ) : (
-                conversations.map((conversation) => (
-                  <Pressable key={conversation.user_id} style={s.card} onPress={() => void openConversation(conversation)}>
-                    <Text style={s.handle}>{conversation.handle ? `@${conversation.handle}` : t('photoCard.oneShot')}</Text>
-                    <Text style={s.handleSub}>{formatDateTime(conversation.last_at, language)}</Text>
+              <>
+                <View style={s.inputRow}>
+                  <TextInput
+                    style={s.input}
+                    value={searchQuery}
+                    onChangeText={setSearchQuery}
+                    placeholder={t('chat.searchPlaceholder')}
+                    placeholderTextColor={colors.textSubtle}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    onSubmitEditing={() => void runSearch()}
+                  />
+                  <Pressable style={s.sendButton} onPress={() => void runSearch()} disabled={searching || searchQuery.trim().length === 0}>
+                    <Text style={s.sendButtonText}>{searching ? t('chat.searching') : t('chat.search')}</Text>
                   </Pressable>
-                ))
-              )
+                </View>
+                {searchResults !== null ? (
+                  <>
+                    <Text style={s.handleSub}>{t('chat.results')}</Text>
+                    {searchResults.length === 0 ? (
+                      <Text style={s.empty}>{t('chat.noResults')}</Text>
+                    ) : (
+                      searchResults.map((result) => (
+                        <Pressable key={result.user_id} style={s.card} onPress={() => openSearchResult(result)}>
+                          <Text style={s.handle}>@{result.handle}</Text>
+                        </Pressable>
+                      ))
+                    )}
+                  </>
+                ) : null}
+                {conversations === null ? (
+                  <View style={s.loading}><ActivityIndicator color={colors.accent} /></View>
+                ) : conversations.length === 0 ? (
+                  <Text style={s.empty}>{t('chat.empty')}</Text>
+                ) : (
+                  conversations.map((conversation) => (
+                    <Pressable key={conversation.user_id} style={s.card} onPress={() => void openConversation(conversation)}>
+                      <Text style={s.handle}>{conversation.handle ? `@${conversation.handle}` : t('photoCard.oneShot')}</Text>
+                      <Text style={s.handleSub}>{formatDateTime(conversation.last_at, language)}</Text>
+                    </Pressable>
+                  ))
+                )}
+              </>
             ) : (
               <>
                 <Pressable style={s.iconButton} onPress={() => { setActiveConversation(null); setMessages(null); }} accessibilityLabel={t('chat.back')}>

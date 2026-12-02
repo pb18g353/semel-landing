@@ -102,7 +102,7 @@ import {
   getOneShotHistory, getOneShotMarket, getOneShotMarketPricing, getOneShotPhotoUrl, getOneShotState, getOneShotLatestPhoto, getTimedOneShotState, getOneShotPhoto,
   joinOneShot, leaveOneShot, listOneShotPosition, OneShotEntry, OneShotPhoto, publishOneShot,
   remainingSeconds, reportOneShotPhoto, restoreOneShotSession, signInOneShotBusiness,
-  registerOneShotPrivate, searchOneShotHandles, sendOneShotPhoneConfirmation, setOneShotHandle, upgradeOneShotPhoneAccount, verifyOneShotPhoneConfirmation,
+  registerOneShotPrivate, searchOneShotHandles, searchOneShotPeople, sendOneShotPhoneConfirmation, setOneShotHandle, upgradeOneShotPhoneAccount, verifyOneShotPhoneConfirmation,
   validateOneShotBrandVideo,
   signOutOneShot, unblockOneShotUser, uploadAndPublishOneShot,
 } from '../src/lib/oneShot';
@@ -687,6 +687,17 @@ describe('global one-shot mobile service', () => {
       ['set_one_shot_handle', { p_handle: 'sample_user' }],
       ['search_one_shot_handles', { p_query: 'sample' }],
     ]);
+  });
+
+  it('finds people by handle and returns handle plus user id for starting chats', async () => {
+    mocks.rpc.mockResolvedValueOnce({
+      data: [{ handle: 'sample_user2', user_id: 'user-2' }],
+      error: null,
+    });
+    expect(await searchOneShotPeople('sample')).toEqual([
+      { handle: 'sample_user2', user_id: 'user-2' },
+    ]);
+    expect(mocks.rpc).toHaveBeenLastCalledWith('search_one_shot_people', { p_query: 'sample' });
   });
 
   it('explains username collisions without exposing the database error', async () => {
