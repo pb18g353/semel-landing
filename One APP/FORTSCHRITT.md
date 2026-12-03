@@ -1,5 +1,20 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Deployment Messaging-Migration + SQL-Bugfixes + APK-Build - 03.12.2026
+
+- **Ziel:** Die nie deployed gewesene Messaging-Migration `20261106020000_one_shot_engagement_and_messaging.sql` auf das live Supabase-Projekt (`evtqswcjkpleoianiztd`) anwenden und eine neue Android-APK bauen.
+- **Deployment:** `supabase db push --linked` — die Migration enthielt drei SQL-Bugs, die nur gegen eine echte Datenbank auffallen (Unit-Tests mocken `supabase.rpc`, SQL wird nie geparst):
+  1. **`one_shot_conversations()`:** `jsonb_agg(...)`-Subquery wurde zu früh geschlossen (klammerungleich) → Syntax-Fehler beim Push.
+  2. **`one_shot_top100()`:** gleicher Klammer-Bug.
+  3. **`one_shot_top100()`:** `both` ist ein reserviertes PostgreSQL-Keyword und darf nicht als Subquery-Alias verwendet werden → `both` → `msgs`.
+  4. **`one_shot_top100()` (Runtime-Bug, nach Deployment gefunden):** Feldzugriff auf eine Composite-Spalte (`ranked.photo.user_id`) ist in PostgreSQL ILLEGAL → `42P01: missing FROM-clause entry for table "photo"`. Fix: innere Subquery wählt nur `p.id as photo_id`, äußere Query joined zurück auf `one_shot_photos` (selbes Muster wie `one_shot_notifications()`).
+- **Neue Migration `20261203000000_one_shot_top100_fix.sql`:** `create or replace function public.one_shot_top100(p_period text default 'all')` mit korrigiertem Code + revoke/grant — nötig, weil die alte Migration auf dem Live-DB bereits angewendet war und eine Edit dort nicht neu ausgeführt wird.
+- **Verifiziert (Live-DB):** Alle 5 Funktionen existieren und laufen: `one_shot_conversations()` → `[]` ✓, `one_shot_top100('all')` → 4 Einträge ✓, `one_shot_notifications()`, `search_one_shot_people()`, `send_one_shot_message()` vorhanden ✓.
+- **Commit:** `e5555d4` — `fix: correct one_shot_top100 composite column access and messaging migration syntax` (beide Migrations-Dateien), gepusht nach origin/master.
+- **APK gebaut:** `c8cb4e46-7274-4cb0-93af-54ea2267cafd` — https://expo.dev/accounts/enaff/projects/one-app/builds/c8cb4e46-7274-4cb0-93af-54ea2267cafd
+- **CLI-Lesson:** `supabase db query --linked "$sql"` scheitert, wenn das SQL mit einer `--`-Kommentarzeile beginnt (CLI parst es als Flag) → Workaround: `supabase db query --linked --file <pfad>`.
+- **Nächster Schritt:** APK-URL dokumentieren, End-to-End-Test auf dem Emulator (Chat + Notifications + Verkaufen gegen echtes Backend). Offen: Zahlungsanbieter, "enaff"-Rename.
+
 ## Checkpoint: Punkt 1 + 2 — Verkaufen (Market) + Neuen Chat starten (Personensuche) - 02.12.2026
 
 - **Ziel:** Die zwei offenen Punkte aus FORTSCHRITT.md umsetzen: (1) der tote „VERKAUFEN"-Button auf dem Market-Screen führt jetzt in einen echten Verkaufs-Flow (Backend-RPCs existierten bereits — reines Frontend-Wiring + Adapter-Erweiterung); (2) im Chat kann man per @Benutzername eine Person suchen und einen neuen Chat starten (erforderte eine NEUE Supabase-Funktion, weil `search_one_shot_handles` nur Handles zurückgibt, Messaging aber `user_id` braucht).
