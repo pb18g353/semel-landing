@@ -1,5 +1,18 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Regression verifiziert + Multi-Geräte-Testsetup (2 Emulatoren) - 03.12.2026
+
+- **Regression behoben & vom User verifiziert:** Neue APK `b4ee2f7f` (Commit `dc1806d`) installiert — Scrollen + Buttons funktionieren wieder. User-Bestätigung: „Scrolling geht."
+- **Multi-Geräte-Setup für Chat-/Verkaufs-Test (2 User) eingerichtet:**
+  - Emulator 1: AVD `Pixel_8` (ADB `emulator-5554`) — User A.
+  - Emulator 2: AVD `Pixel_8_UserB` (ADB `emulator-5556`) — neu angelegt (API 34, x86_64, System-Image war bereits installiert), neue APK installiert, App gestartet.
+  - Start-Commands: `emulator -avd Pixel_8_UserB -no-snapshot -no-boot-anim`; APK lokal unter `%TEMP%\semel-fix.apk` (122 MB).
+- **Testplan für morgen (Chat + Verkauf mit 2 Usern):**
+  1. User A (Emulator 1) einloggen, User B (Emulator 2) mit zweitem Account einloggen.
+  2. Chat: A sucht B → Chat starten → Nachricht senden → B prüft Eingang + Notification.
+  3. Verkauf: A kauft Position (Buy) → A verkauft (braucht aktiven Queue-Eintrag `status = 'waiting'`, nicht Top 10) → B kauft.
+- **Offen:** Chat-End-to-End-Test mit 2 Usern, Verkaufs-Flow mit echtem aktiven Queue-Eintrag, Zahlungsmechanismus, "enaff"-Rename.
+
 ## Checkpoint: Regression-Fix — Android-Touch-Freeze nach Verkaufs-Modal - 03.12.2026
 
 - **Ziel:** Regression aus APK `c8cb4e46` (03.12) beheben: nach Öffnen des Verkaufs-Modals auf dem Market-Screen konnte die App nicht mehr gescrollt werden und diverse Buttons reagierten nicht mehr (Screen-Recording des Users, 58s). Prinzip: „wenn etwas funktioniert hat, soll das so belassen werden" — nur der neue Code (Commit `9f60e53`) ist der Verdächtige, da die APK vom 01.12 (`ede0a6b3`) noch lief.
