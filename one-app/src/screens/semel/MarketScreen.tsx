@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { oneShotFonts as fonts, themedStyles, type ThemeColors } from '../../theme';
@@ -73,6 +73,11 @@ export default function MarketScreen() {
     setSellModalOpen(true);
   };
 
+  const closeSellModal = () => {
+    Keyboard.dismiss();
+    setSellModalOpen(false);
+  };
+
   const confirmSell = async () => {
     if (sellBusy) return;
     const trimmed = sellPrice.trim();
@@ -86,7 +91,7 @@ export default function MarketScreen() {
     const ok = await sell(price);
     setSellBusy(false);
     if (ok) {
-      setSellModalOpen(false);
+      closeSellModal();
       setSuccess({ kind: 'sell' });
     } else {
       setSellError(t('semel.market.sellError'));
@@ -102,6 +107,7 @@ export default function MarketScreen() {
   };
 
   return <View style={styles.root}>
+    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
     <View style={styles.mktPill}>
       <Svg width={15} height={15} viewBox="0 0 24 24" stroke={colors.onPop} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
         <Circle cx="9" cy="21" r="1" /><Circle cx="20" cy="21" r="1" />
@@ -186,6 +192,7 @@ export default function MarketScreen() {
       initials={spot.initials} avatarTint={spot.avatarTint}
       badge={spot.badge ? { label: t('semel.market.hot'), tint: spot.badge.tint } : undefined}
       onBuy={() => setBuyingSpot(spot)} />)}
+    </ScrollView>
 
     <Modal visible={!!buyingSpot} transparent animationType="fade" onRequestClose={() => setBuyingSpot(null)}>
       <View style={styles.modalBackdrop}>
@@ -200,7 +207,7 @@ export default function MarketScreen() {
       </View>
     </Modal>
 
-    <Modal visible={sellModalOpen} transparent animationType="fade" onRequestClose={() => setSellModalOpen(false)}>
+    <Modal visible={sellModalOpen} transparent animationType="fade" onRequestClose={closeSellModal}>
       <View style={styles.modalBackdrop}>
         <View style={styles.modalCard}>
           <Text style={styles.modalTitle}>{t('semel.market.sellTitle')}</Text>
@@ -219,7 +226,7 @@ export default function MarketScreen() {
           <Text style={styles.sellPriceHint}>{t('semel.market.sellPriceHint')}</Text>
           {sellError && <Text style={styles.sellErrorText}>{sellError}</Text>}
           <View style={styles.modalActions}>
-            <Button label={t('semel.market.sellCancel')} variant="dark" onPress={() => setSellModalOpen(false)} style={styles.modalBtn} />
+            <Button label={t('semel.market.sellCancel')} variant="dark" onPress={closeSellModal} style={styles.modalBtn} />
             <Button label={t('semel.market.sellConfirm')} variant="teal" onPress={confirmSell} disabled={sellBusy} style={styles.modalBtn} />
           </View>
         </View>
@@ -243,6 +250,7 @@ export default function MarketScreen() {
 
 const getStyles = themedStyles((colors: ThemeColors) => StyleSheet.create({
   root: { flex: 1 },
+  content: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 120 },
   successBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', backgroundColor: colors.accent, borderWidth: 2, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 13, paddingVertical: 9, marginBottom: 14, shadowColor: colors.shadow, shadowOffset: { width: 3, height: 3 }, shadowOpacity: 1, shadowRadius: 0, elevation: 0 },
   successText: { fontFamily: fonts.displayBold, fontSize: 12, color: colors.onAccent, letterSpacing: 0.3 },
   mktPill: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', backgroundColor: colors.lilac, borderWidth: 2, borderColor: colors.border, borderRadius: 999, paddingHorizontal: 15, paddingVertical: 8, marginBottom: 16, shadowColor: colors.shadow, shadowOffset: { width: 3, height: 3 }, shadowOpacity: 1, shadowRadius: 0, elevation: 0 },

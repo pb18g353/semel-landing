@@ -1,5 +1,18 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Regression-Fix — Android-Touch-Freeze nach Verkaufs-Modal - 03.12.2026
+
+- **Ziel:** Regression aus APK `c8cb4e46` (03.12) beheben: nach Öffnen des Verkaufs-Modals auf dem Market-Screen konnte die App nicht mehr gescrollt werden und diverse Buttons reagierten nicht mehr (Screen-Recording des Users, 58s). Prinzip: „wenn etwas funktioniert hat, soll das so belassen werden" — nur der neue Code (Commit `9f60e53`) ist der Verdächtige, da die APK vom 01.12 (`ede0a6b3`) noch lief.
+- **Video-Analyse (alle 58 Frames @1fps):** 0–30s normale Navigation (Market, Top 100, Gallery, Account) → ~31s SELL-Tap → 32s Verkaufs-Modal öffnet normal (zeigt bereits den RPC-Fehler „Selling is not possible…") → 34s Modal geschlossen, Navigation auf Account funktioniert NOCH → 38–58s App komplett eingefroren auf dem Account-Screen (kein Scrollen, tote Buttons).
+- **Root Cause:** Der Freeze PERSISTIERT auf dem Account-Screen nach dem Verlassen von Market → nicht MarketScreen-State, sondern App-Level. Der neue Verkaufs-Modal ist der EINZIGE Modal mit `TextInput` (Preis-Eingabe) und `MarketScreen` wurde im `ScrollView` von `SemelApp.tsx` gerendert. Auf Android kann ein `TextInput` in einem `Modal`, der in einem `ScrollView` verschachtelt ist, Touch-Events app-weit blockieren. Der alte Kauf-Modal (ohne TextInput) lief problemlos.
+- **Fix (2 Dateien, minimal):**
+  - **`SemelApp.tsx`** — `MarketScreen` aus dem gemeinsamen `ScrollView` herausgezogen (als eigenes Sibling-Element). Die anderen 4 Screens (live, gallery, top100, account) bleiben unverändert im `ScrollView`.
+  - **`MarketScreen.tsx`** — eigener interner `ScrollView` für den Content (gleiche Padding-Styles wie der äußere: `paddingHorizontal: 16, paddingTop: 6, paddingBottom: 120`), damit der Market-Screen weiter scrollt. Neue `closeSellModal()`-Funktion mit `Keyboard.dismiss()` — wird beim Schließen des Verkaufs-Modals verwendet (Cancel-Button, Android-Back via `onRequestClose`, nach erfolgreichem Verkauf) als Sicherheitsnetz gegen hängende Tastatur/Fokus.
+- **Unverändert:** Kauf-Modal, Abbrechen-Modal, Buy/Sell-Logik, `semelData.ts`, `Button.tsx`, alle anderen Screens.
+- **Validiert:** `npm run typecheck` ✓, `npm test` ✓ (109/109).
+- **Offen (separates Problem, kein Freeze):** Der Verkaufs-RPC `listOneShotPosition` schlägt für den Test-User fehl → Modal zeigt „Selling is not possible. Check your position and try again." Vermutlich braucht es einen aktiven Queue-Eintrag. Muss separat geprüft werden (SQL-Präcondition in der Migration).
+- **Nächster Schritt:** APK neu bauen (`eas build --platform android --profile preview`), auf dem Emulator verifizieren (Market → SELL → Modal → schließen → scrollen + Buttons funktionieren), dann commit + push.
+
 ## Checkpoint: Deployment Messaging-Migration + SQL-Bugfixes + APK-Build - 03.12.2026
 
 - **Ziel:** Die nie deployed gewesene Messaging-Migration `20261106020000_one_shot_engagement_and_messaging.sql` auf das live Supabase-Projekt (`evtqswcjkpleoianiztd`) anwenden und eine neue Android-APK bauen.

@@ -46,13 +46,17 @@ export default function SemelApp({ userId, userIdentity, userEmail, phoneVerifie
 
   return <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
     <Header brand="semel." onChat={() => setChatOpen(true)} onBell={() => setNotificationsOpen(true)} onUser={() => setView('account')} />
-    <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      {view === 'live' && <LiveScreen userId={userId} userIdentity={userIdentity} userEmail={userEmail} phoneVerified={phoneVerified} onAccount={() => setView('account')} />}
-      {view === 'gallery' && <GalleryScreen />}
-      {view === 'top100' && <Top100Screen />}
-      {view === 'market' && <MarketScreen />}
-      {view === 'account' && <AccountScreen />}
-    </ScrollView>
+    {view !== 'market' && (
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {view === 'live' && <LiveScreen userId={userId} userIdentity={userIdentity} userEmail={userEmail} phoneVerified={phoneVerified} onAccount={() => setView('account')} />}
+        {view === 'gallery' && <GalleryScreen />}
+        {view === 'top100' && <Top100Screen />}
+        {view === 'account' && <AccountScreen />}
+      </ScrollView>
+    )}
+    {/* MarketScreen renders outside the shared ScrollView: its modals (one with a
+        TextInput) must not be nested in a ScrollView, which freezes Android touch. */}
+    {view === 'market' && <MarketScreen />}
     <BottomNav active={navTab} onChange={handleNav} labels={NAV_LABELS} />
     <ChatNotifications
       userId={userId}
