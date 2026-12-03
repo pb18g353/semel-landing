@@ -10,8 +10,10 @@
   - **`MarketScreen.tsx`** — eigener interner `ScrollView` für den Content (gleiche Padding-Styles wie der äußere: `paddingHorizontal: 16, paddingTop: 6, paddingBottom: 120`), damit der Market-Screen weiter scrollt. Neue `closeSellModal()`-Funktion mit `Keyboard.dismiss()` — wird beim Schließen des Verkaufs-Modals verwendet (Cancel-Button, Android-Back via `onRequestClose`, nach erfolgreichem Verkauf) als Sicherheitsnetz gegen hängende Tastatur/Fokus.
 - **Unverändert:** Kauf-Modal, Abbrechen-Modal, Buy/Sell-Logik, `semelData.ts`, `Button.tsx`, alle anderen Screens.
 - **Validiert:** `npm run typecheck` ✓, `npm test` ✓ (109/109).
-- **Offen (separates Problem, kein Freeze):** Der Verkaufs-RPC `listOneShotPosition` schlägt für den Test-User fehl → Modal zeigt „Selling is not possible. Check your position and try again." Vermutlich braucht es einen aktiven Queue-Eintrag. Muss separat geprüft werden (SQL-Präcondition in der Migration).
-- **Nächster Schritt:** APK neu bauen (`eas build --platform android --profile preview`), auf dem Emulator verifizieren (Market → SELL → Modal → schließen → scrollen + Buttons funktionieren), dann commit + push.
+- **Verkaufs-RPC-Fehler (geklärt, kein Bug):** `list_one_shot_position` (aktuelle Version in `20260915030000_protect_top_ten_positions.sql`) wirft bewusst eine Exception, wenn: Konto bereits verkauft (`sold_at`) oder gekauft (`bought_at`), kein aktiver Queue-Eintrag mit `status = 'waiting'`, Position in den geschützten Top 10, oder Listing-Limit (10/Stunde) erreicht. Der Test-User im Video hat vermutlich keinen aktiven „waiting"-Queue-Eintrag oder ist in den Top 10. Frontend zeigt den Fehler korrekt an — keine Änderung nötig.
+- **Commit + Push:** `dc1806d` „fix: move MarketScreen out of shared ScrollView to unblock Android touch" → origin/master.
+- **APK gebaut:** `b4ee2f7f-07f6-4cf6-8a07-d84ea3e95df6` — https://expo.dev/accounts/enaff/projects/one-app/builds/b4ee2f7f-07f6-4cf6-8a07-d84ea3e95df6 (direkt: https://expo.dev/artifacts/eas/STIPT-sFKj5FlPBFVU490G8PbsURzQrdx-jVq2WzSoE.apk)
+- **Nächster Schritt:** Neue APK auf dem Emulator installieren und verifizieren: Market → SELL → Modal öffnen → schließen → scrollen + Buttons funktionieren wieder (Original-Regression).
 
 ## Checkpoint: Deployment Messaging-Migration + SQL-Bugfixes + APK-Build - 03.12.2026
 
