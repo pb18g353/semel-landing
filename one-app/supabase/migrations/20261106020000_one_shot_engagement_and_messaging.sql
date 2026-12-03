@@ -236,7 +236,7 @@ begin
       'handle', coalesce(h.handle, u.username),
       'last_at', c.last_at,
       'last_kind', c.last_kind
-    ) order by c.last_at desc, c.other_id), '[]'::jsonb)
+    ) order by c.last_at desc, c.other_id)
     from (
       select other_id, max(created_at) as last_at,
         (array_agg(kind order by created_at desc, id desc))[1] as last_kind
@@ -245,7 +245,7 @@ begin
           m.created_at, m.kind, m.id
         from public.one_shot_messages m
         where m.sender_id = viewer_id or m.recipient_id = viewer_id
-      ) both
+      ) msgs
       group by other_id
     ) c
     left join public.one_shot_handles h on h.user_id = c.other_id
@@ -371,19 +371,20 @@ begin
   return coalesce((
     select jsonb_agg(jsonb_build_object(
       'rank', pos,
-      'photo', one_shot_private.photo_json(ranked.p),
+      'photo', one_shot_private.photo_json(p),
       'handle', coalesce(h.handle, u.username)
-    ) order by pos), '[]'::jsonb)
+    ) order by pos)
     from (
-      select row_number() over (order by p.votes desc, p.created_at desc, p.id) as pos, p
+      select row_number() over (order by p.votes desc, p.created_at desc, p.id) as pos, p.id as photo_id
       from public.one_shot_photos p
       where p.moderation_status = 'visible'
         and (cutoff is null or p.created_at >= cutoff)
       order by p.votes desc, p.created_at desc, p.id
       limit 100
     ) ranked
-    left join public.one_shot_handles h on h.user_id = ranked.p.user_id
-    left join public.users u on u.id = ranked.p.user_id
+    join public.one_shot_photos p on p.id = ranked.photo_id
+    left join public.one_shot_handles h on h.user_id = p.user_id
+    left join public.users u on u.id = p.user_id
   ), '[]'::jsonb);
 end;
 $$;
