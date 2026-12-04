@@ -447,6 +447,8 @@ export const markOneShotNotificationsRead = () => rpc<void>('mark_one_shot_notif
 export const getOneShotConversations = () => rpc<OneShotConversation[]>('one_shot_conversations');
 export const getOneShotConversation = (userId: string) =>
   rpc<OneShotMessage[]>('one_shot_conversation', { p_user_id: userId });
+export const getOneShotUnreadCount = () => rpc<number>('one_shot_unread_count');
+export const markOneShotMessagesRead = () => rpc<void>('mark_one_shot_messages_read');
 export const sendOneShotMessage = (userId: string, kind: 'text' | 'image', body: string) =>
   rpc<{ id: string }>('send_one_shot_message', { p_user_id: userId, p_kind: kind, p_body: body });
 export const getOneShotTop100 = (period: 'all' | 'month' | 'week' = 'all') =>

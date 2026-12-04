@@ -1,5 +1,24 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: 2-User-Tests bestanden (Verkauf + Chat) + Ungelesen-Badge implementiert - 04.12.2026
+
+- **Verkaufs-Test BESTANDEN (2 Emulatoren, echtes Backend):** User A (test9, Platz 22) verkauft seine Position → User B (test10, Platz 21) kauft → Plätze getauscht, `sold_at`/`bought_at` in der Live-DB korrekt gesetzt.
+- **Market "Deine Holding" 1284 = Mock-Platzhalter (kein Bug):** `semelMock.ts:222` — wird angezeigt, solange der User kein offenes Listing hat. Nach dem Verkauf (Listing aktiv) zeigt der Market-Screen die echten Daten.
+- **Chat-Test BESTANDEN:** A sucht B per Handle → Chat starten → Nachricht senden → B sieht die Nachricht.
+- **Ungelesen-Badge (Chat-Icon) implementiert — vom User gewünscht, da keine Push-Notification:**
+  - **Migration `20261204000000_one_shot_message_unread.sql`** (auf Live-DB angewendet + verifiziert): Spalte `one_shot_messages.read_at timestamptz`, Partial Index `one_shot_messages_unread_idx`, `one_shot_unread_count()` (bigint, security definer, `set search_path = ''`, 0 bei null `auth.uid()`), `mark_one_shot_messages_read()` (void, security definer, setzt `read_at = clock_timestamp()`), Grants (revoke all, grant execute to authenticated).
+  - **`oneShot.ts`:** `getOneShotUnreadCount()` (RPC `one_shot_unread_count`) + `markOneShotMessagesRead()` (RPC `mark_one_shot_messages_read`).
+  - **`Header.tsx`:** neuer Prop `chatBadge?: number` — Badge-Bubble am Chat-Icon (accent-Hintergrund, onAccent-Text, "99+"-Cap, 2px-Surface-Rand).
+  - **`SemelApp.tsx`:** `chatUnread`-State, Polling alle 30s + Refresh bei AppState 'active' (gleiches Muster wie `LiveScreen.tsx`), beim Öffnen des Chats `markOneShotMessagesRead()` → Badge auf 0.
+  - **Validiert:** `npm run typecheck` ✓, `npm test` ✓ (109/109).
+- **WICHTIG (Badge noch NICHT live getestet):** Die Emulatoren laufen die alte EAS-Release-APK (`semel-fix.apk`, Build `b4ee2f7f`) — kein Dev-Client, Metro läuft nicht. Der Badge-Code ist also noch NICHT auf den Emulatoren.
+- **Test-Setup (aktuell in Live-DB, temporär):** Ticket 927 = `active` mit Deadline `9999-12-31` (Queue eingefroren, damit die Test-User nicht vorrücken), Dummy-Tickets 863/909–926 + 928 = 20 Wartende vor den Test-Usern, `test_trade_enabled = true`, `launch_at = 9999-12-31`.
+- **Nächster Schritt (neue Session):**
+  1. Neue APK bauen (EAS) ODER Dev-Client + Metro → auf beide Emulatoren installieren.
+  2. Badge live testen: A sendet Nachricht an B → B sieht "1" am Chat-Icon (≤30s oder beim Foreground) → B öffnet Chat → Badge verschwindet. DB-Check: `select recipient_id, read_at from one_shot_messages order by created_at;` (erwartet: `read_at` gesetzt nach Chat-Öffnung).
+  3. Danach temporäre DB-Änderungen rückgängig machen (Ticket 927 Deadline, Dummy-Tickets).
+- **Offen (später):** Zahlungsmechanismus, "enaff"-Rename.
+
 ## Checkpoint: Regression verifiziert + Multi-Geräte-Testsetup (2 Emulatoren) - 03.12.2026
 
 - **Regression behoben & vom User verifiziert:** Neue APK `b4ee2f7f` (Commit `dc1806d`) installiert — Scrollen + Buttons funktionieren wieder. User-Bestätigung: „Scrolling geht."

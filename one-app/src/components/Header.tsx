@@ -8,6 +8,7 @@ type IconName = 'chat' | 'bell' | 'user';
 
 type Props = {
   brand?: string;
+  chatBadge?: number;
   onChat?: () => void;
   onBell?: () => void;
   onUser?: () => void;
@@ -20,7 +21,7 @@ const ICONS: Record<IconName, React.ReactNode> = {
 };
 
 // Top bar: brand wordmark on the left, three circular icon buttons on the right.
-export default function Header({ brand = 'semel.', onChat, onBell, onUser }: Props) {
+export default function Header({ brand = 'semel.', chatBadge = 0, onChat, onBell, onUser }: Props) {
   const { colors } = useTheme();
   const styles = getStyles(colors);
   const buttons: Array<{ name: IconName; onPress?: () => void; label: string }> = [
@@ -28,12 +29,16 @@ export default function Header({ brand = 'semel.', onChat, onBell, onUser }: Pro
     { name: 'bell', onPress: onBell, label: 'Benachrichtigungen' },
     { name: 'user', onPress: onUser, label: 'Profil' },
   ];
+  const badgeLabel = chatBadge > 99 ? '99+' : String(chatBadge);
   return <View style={styles.header}>
     <Text style={styles.logo}>{brand}</Text>
     <View style={styles.icons}>
       {buttons.map((b) => <Pressable key={b.name} accessibilityRole="button" accessibilityLabel={b.label}
         onPress={b.onPress} style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}>
         <Svg width={18} height={18} viewBox="0 0 24 24" stroke={colors.text} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">{ICONS[b.name]}</Svg>
+        {b.name === 'chat' && chatBadge > 0 && <View style={styles.badge} accessibilityLabel={`${chatBadge} ungelesene Nachrichten`}>
+          <Text style={styles.badgeText}>{badgeLabel}</Text>
+        </View>}
       </Pressable>)}
     </View>
   </View>;
@@ -45,4 +50,6 @@ const getStyles = themedStyles((colors: ThemeColors) => StyleSheet.create({
   icons: { flexDirection: 'row', gap: 10 },
   iconBtn: { width: 40, height: 40, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', shadowColor: colors.shadow, shadowOffset: { width: 3, height: 3 }, shadowOpacity: 1, shadowRadius: 0, elevation: 0 },
   pressed: { transform: [{ translateX: 1 }, { translateY: 1 }], shadowOffset: { width: 2, height: 2 } },
+  badge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 999, backgroundColor: colors.accent, borderWidth: 2, borderColor: colors.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  badgeText: { fontFamily: fonts.bodyBold, fontSize: 10, lineHeight: 12, color: colors.onAccent },
 }));
