@@ -14,10 +14,10 @@
   - **Verifiziert (Live-DB):** 20 beta_testers, 20 handles, 31 lightweight accounts, 50 waiting dummies (900–949), 1 active (950), 20 waiting test users (951–970), 0 listings, 0 trade_authorizations. **Positionen exakt 52–71** (test1=52 … test20=71).
 - **`reset_test.sql` (ein Befehl, idempotent) — erstellt + getestet:** FK-sicheres Cleanup Tickets 900–970 (trade_authorizations → listings → photo_scans → photos → prewarnings → entries), Reset von sold_at/bought_at/consumed_at der 20 Test-Accounts, Rebuild der kompletten Test-Queue. Berührt NICHT: beta_testers, handles, auth users. **Testlauf erfolgreich:** Positionen danach wieder exakt 52–71.
 - **FK-Mappe (verifiziert, für Cleanup-Order):** → `one_shot_entries`: brand_asset_assignments, brand_broadcasts, listings.entry_id, photo_scans, photos, trade_authorizations.buyer_entry_id, prewarnings (entry_id + predecessor_id). → `one_shot_listings`: trade_authorizations.listing_id. **Delete-Order:** trade_authorizations → listings → photo_scans → photos → prewarnings → entries.
-- **Neue EAS-APK im Build:** `2ffd8181-09ea-4536-8066-a916e44dab58` (Profile `preview`, Commit `342b08e` — enthält den Ungelesen-Badge). Logs: https://expo.dev/accounts/enaff/projects/one-app/builds/2ffd8181-09ea-4536-8066-a916e44dab58. Vorheriger Build dauerte ~6,5h (v. a. Queue). **Sobald fertig:** APK-URL hier eintragen + Badge live testen.
+- **Neue EAS-APK fertig:** `2ffd8181-09ea-4536-8066-a916e44dab58` (Profile `preview`, Commit `342b08e` — enthält den Ungelesen-Badge). Build 14:01–14:24 (~22 min). **APK-Download:** https://expo.dev/artifacts/eas/NuZgLWgIet3LfLoBKNPDSpjXMnjn7sFWTBqjQ3mE-Jo.apk — Logs: https://expo.dev/accounts/enaff/projects/one-app/builds/2ffd8181-09ea-4536-8066-a916e44dab58
 - **`TEST_LOGINS.md` (neu):** Login-Liste für die 20 Accounts (E-Mail + Passwort + Start-Position) — für die Kollegen.
 - **Nächster Schritt:**
-  1. EAS-Build abwarten → APK-URL an User + Kollegen.
+  1. Neue APK (URL oben) auf Emulatoren/Handys installieren.
   2. Badge live testen (neue APK): A sendet Nachricht an B → B sieht "1" am Chat-Icon (≤30s oder beim Foreground) → B öffnet Chat → Badge auf 0.
   3. Massentest: Kollegen loggen sich mit ihren Accounts ein, Verkauf ab Position 52 testbar.
   4. Reset bei Bedarf: `npx supabase db query --linked --file reset_test.sql`.
