@@ -1,5 +1,28 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Mass-Test-Setup fertig (20 Accounts, Top-50-Zone, Reset-Skript) + neue APK im Build - 09.12.2026
+
+- **Ziel:** Massentest mit 20 Test-Accounts (test1–test20) + Kollegen auf eigenen Handys. Alle Accounts von mir angelegt (User hat seine eigenen 10 Test-Accounts gelöscht bzw. darf sie löschen — die 20 sind unabhängig davon).
+- **Top-50-Schutzzone (live):** Migration `20261208000000_protect_top_fifty_positions.sql` — `list_one_shot_position` wirft ab Position 50 (statt 10) die Exception. Test-Verkäufe sind ab Position 52 möglich. Auf Live-DB angewendet + verifiziert.
+- **20 Test-Accounts (alle existieren, verifiziert):** E-Mail `oneapp-test-N@simplelogin.com` (N=1..20), Passwort für alle: `SemelTest2026!`. Jeder Account hat: `one_shot_beta_testers`-Zeile (is_fixture=false, expires 2026-12-31 22:59:59+00), `one_shot_accounts`-Zeile, `one_shot_handles`-Zeile (test1–test20), bestätigte E-Mail, kein Telefon, nicht anonym. UUIDs in der Session-DB (`test_accounts`-Tabelle) + in `scripts/setup-mass-test-accounts.mjs`.
+- **`setup_mass_test.sql` (idempotent, 7 Sektionen) — auf Live-DB angewendet + verifiziert:**
+  - Sektion 4c: 31 Lightweight-Accounts (`md5('semel-dummy-N')::uuid`, N=1..31) — `one_shot_accounts` hat KEINE FK zu `auth.users`, daher sind Accounts ohne Auth-User legal.
+  - Sektion 5 (PL/pgSQL-Loop): Tickets 900–919 → je 1 der 20 Beta-Fixture-Owner (UUIDs in der Datei), Tickets 920–949 → `md5('semel-dummy-' || (ticket-919))`. **Jeder Dummy hat einen eigenen Owner** — nötig wegen des Partial Unique Index `one_shot_one_live_entry` (max. 1 Live-Eintrag pro User).
+  - Sektion 6: Ticket 950 = `active` (Queue eingefroren), Owner `md5('semel-dummy-31')`, Deadline `9999-12-31`.
+  - Sektion 7: Tickets 951–970 = test1–test20 (waiting).
+  - **Wichtig:** `one_shot_market()` liefert nur offene Listings joined auf `one_shot_accounts` → Dummy-Owner ohne Handle tauchen im Market NICHT auf → keine Handles für Dummies nötig.
+  - **Verifiziert (Live-DB):** 20 beta_testers, 20 handles, 31 lightweight accounts, 50 waiting dummies (900–949), 1 active (950), 20 waiting test users (951–970), 0 listings, 0 trade_authorizations. **Positionen exakt 52–71** (test1=52 … test20=71).
+- **`reset_test.sql` (ein Befehl, idempotent) — erstellt + getestet:** FK-sicheres Cleanup Tickets 900–970 (trade_authorizations → listings → photo_scans → photos → prewarnings → entries), Reset von sold_at/bought_at/consumed_at der 20 Test-Accounts, Rebuild der kompletten Test-Queue. Berührt NICHT: beta_testers, handles, auth users. **Testlauf erfolgreich:** Positionen danach wieder exakt 52–71.
+- **FK-Mappe (verifiziert, für Cleanup-Order):** → `one_shot_entries`: brand_asset_assignments, brand_broadcasts, listings.entry_id, photo_scans, photos, trade_authorizations.buyer_entry_id, prewarnings (entry_id + predecessor_id). → `one_shot_listings`: trade_authorizations.listing_id. **Delete-Order:** trade_authorizations → listings → photo_scans → photos → prewarnings → entries.
+- **Neue EAS-APK im Build:** `2ffd8181-09ea-4536-8066-a916e44dab58` (Profile `preview`, Commit `342b08e` — enthält den Ungelesen-Badge). Logs: https://expo.dev/accounts/enaff/projects/one-app/builds/2ffd8181-09ea-4536-8066-a916e44dab58. Vorheriger Build dauerte ~6,5h (v. a. Queue). **Sobald fertig:** APK-URL hier eintragen + Badge live testen.
+- **`TEST_LOGINS.md` (neu):** Login-Liste für die 20 Accounts (E-Mail + Passwort + Start-Position) — für die Kollegen.
+- **Nächster Schritt:**
+  1. EAS-Build abwarten → APK-URL an User + Kollegen.
+  2. Badge live testen (neue APK): A sendet Nachricht an B → B sieht "1" am Chat-Icon (≤30s oder beim Foreground) → B öffnet Chat → Badge auf 0.
+  3. Massentest: Kollegen loggen sich mit ihren Accounts ein, Verkauf ab Position 52 testbar.
+  4. Reset bei Bedarf: `npx supabase db query --linked --file reset_test.sql`.
+- **Offen (später):** Zahlungsmechanismus, "enaff"-Rename.
+
 ## Checkpoint: 2-User-Tests bestanden (Verkauf + Chat) + Ungelesen-Badge implementiert - 04.12.2026
 
 - **Verkaufs-Test BESTANDEN (2 Emulatoren, echtes Backend):** User A (test9, Platz 22) verkauft seine Position → User B (test10, Platz 21) kauft → Plätze getauscht, `sold_at`/`bought_at` in der Live-DB korrekt gesetzt.
