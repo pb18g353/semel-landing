@@ -200,7 +200,14 @@ Deno.serve(async (req) => {
     stats = { waiting: waitingRes.count ?? 0, sold: soldRes.count ?? 0 };
   } catch { /* stats are non-critical */ }
 
-  return new Response(html(stats), {
+  // The gateway may rewrite Content-Type to text/plain, so the page is
+  // wrapped in a minimal document whose <head> forces UTF-8 via
+  // <meta charset> (browsers honour it even when the header says text/plain).
+  const wrapped = new TextEncoder().encode(
+    '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>' +
+    html(stats) + '</body></html>',
+  );
+  return new Response(wrapped, {
     status: 200,
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' },
   });
