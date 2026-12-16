@@ -11,9 +11,9 @@
   - Storage: liefert ebenfalls `text/plain` + `nosniff`, auch mit explizitem `--content-type text/html` beim Upload und `allowed_mime_types` im Bucket. Browser zeigen dann Quelltext statt Seite.
   - CLI-Bugs (v2.116.0): `storage rm` ist No-Op (`deleted: []`), `cp -r` verschachtelt den lokalen Ordner, `storage ls` zeigt nur Prefixes. Bereinigung des `landing`-Buckets nur manuell im Dashboard moeglich.
 - **Aufgeraeumt:** Edge Function `landing` geloescht, Tabelle `landing_signups` gedroppt, Migration + Function-Code aus dem Repo entfernt (Commits `f3a54ab`, `97181e5`). Restmuell in Supabase: Storage-Bucket `landing` (4 Objekte, oeffentlich, enthaelt nur die Landing-HTML) — im Dashboard loeschen, wenn gewuenscht.
+- **Verifiziert (16.12., User):** Live-URL geoeffnet — Seite wird grafisch gerendert, APK-Download startet. ✅
 - **Nächster Schritt:**
-  1. User prueft die Live-URL (grafische Darstellung, Text, APK-Link).
-  2. Optional: Custom Domain (z. B. semel.app) fuer GitHub Pages.
+  1. Optional: Custom Domain (z. B. semel.app) fuer GitHub Pages.
   3. Spaeter: echte Webapp (Expo Web / separates Web-Frontend) als eigener Checkpoint.
 - **Offen (unveraendert):** APK-Installation + Badge-Test, Massentest, Zahlungsmechanismus, "enaff"-Rename, Telefon-/SMS-Registrierungsdienst.
 
