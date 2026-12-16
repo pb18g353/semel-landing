@@ -1,5 +1,29 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Stand-Verifizierung (alles synchron) + Übersicht erledigt/offen - 10.12.2026
+
+- **Ziel:** Sicherstellen, dass Code, Git und Live-DB auf dem neuesten Stand sind, und den aktuellen Stand als klare Übersicht festhalten.
+- **Verifiziert (10.12.):**
+  - **Git:** `master` = `origin/master` (`1473a7c`), Working Tree sauber, nichts zu pushen/pullen.
+  - **Live-DB (Supabase `evtqswcjkpleoianiztd`):** Alle Änderungen der letzten Checkpoints sind live — `one_shot_messages.read_at` vorhanden, RPCs `one_shot_unread_count()` + `mark_one_shot_messages_read()` + `mark_one_shot_notifications_read()` vorhanden, Top-50-Logik in `list_one_shot_position()`, `one_shot_market()` und `one_shot_private.swap_positions()` verifiziert, 103 Accounts in `one_shot_accounts`.
+  - **Hinweis CLI:** `supabase migration list --linked` zeigt `20261204000000` und `20261208000000` als "nicht remote" — das ist ein **Falsch-Alarm**: Es gibt keine `supabase_migrations`-Tabelle auf der DB (Migrations wurden per `db query` angewendet, nicht per `db push`). Inhaltlich ist alles deployed (siehe oben).
+- **Übersicht — erledigt (Stand 09.12.):**
+  1. Verkaufs-Flow end-to-end getestet (2 User, echte DB): Verkauf → Kauf → Positions-Tausch, `sold_at`/`bought_at` korrekt.
+  2. Chat end-to-end getestet: Handle-Suche → Chat starten → Nachricht senden/empfangen.
+  3. Ungelesen-Badge am Chat-Icon implementiert (Migration + RPCs + `Header.tsx` `chatBadge` + 30s-Polling in `SemelApp.tsx`), Typecheck ✓, 109/109 Tests ✓.
+  4. Android-Touch-Freeze-Regression behoben (MarketScreen aus gemeinsamem ScrollView).
+  5. Top-50-Schutzzone live (Test-Verkäufe ab Position 52).
+  6. Mass-Test-Setup live: 20 Accounts (test1–test20, Positionen 52–71), 50 Dummy-Wartende (Tickets 900–949), 1 aktiver Eintrag (950, Queue eingefroren), `setup_mass_test.sql` + `reset_test.sql` (idempotent) angewendet + getestet.
+  7. Neue EAS-APK mit Badge gebaut: Build `2ffd8181` (Commit `342b08e`) — Download: https://expo.dev/artifacts/eas/NuZgLWgIet3LfLoBKNPDSpjXMnjn7sFWTBqjQ3mE-Jo.apk
+  8. `TEST_LOGINS.md` für die Kollegen erstellt.
+- **Übersicht — offen (in Prioritätsreihenfolge):**
+  1. Neue APK auf Emulatoren/Handys installieren (alte APK `b4ee2f7f` läuft noch — Badge ist dort NICHT drauf).
+  2. Ungelesen-Badge live testen: A sendet Nachricht → B sieht "1" am Chat-Icon (≤30s) → B öffnet Chat → Badge 0. DB-Check: `read_at` in `one_shot_messages` gesetzt.
+  3. Massentest mit Kollegen (Logins aus `TEST_LOGINS.md`), Verkauf ab Position 52 testbar.
+  4. Reset bei Bedarf: `npx supabase db query --linked --file reset_test.sql`.
+  5. Zahlungsmechanismus (noch komplett offen).
+  6. "enaff"-Rename (App-Name/Branding).
+
 ## Checkpoint: Mass-Test-Setup fertig (20 Accounts, Top-50-Zone, Reset-Skript) + neue APK im Build - 09.12.2026
 
 - **Ziel:** Massentest mit 20 Test-Accounts (test1–test20) + Kollegen auf eigenen Handys. Alle Accounts von mir angelegt (User hat seine eigenen 10 Test-Accounts gelöscht bzw. darf sie löschen — die 20 sind unabhängig davon).
