@@ -41,6 +41,7 @@
   5. Zahlungsmechanismus (noch komplett offen).
   6. "enaff"-Rename (App-Name/Branding).
   7. Echter Telefon-/SMS-Registrierungsdienst (erst nach der Beta nötig): Konzept verlangt "ein Los pro Person" — Mehrfachkonten sollen über `phone_claims` + echte SMS-Verifikation ausgeschlossen werden. Aktuell ist die SMS-Verifikation im `AccountScreen` nur simuliert (Code `123456`); die Beta läuft bewusst telefonfrei über `one_shot_beta_testers` (`beta_phone_exempt()`, bis 31.12.2026). Empfohlener Weg: **Supabase Phone Auth** (Twilio integriert) — `phone_confirmed_at` existiert bereits im Schema, UI ("JETZT PER SMS VERIFIZIEREN →") steht schon; Alternativen: Twilio Verify direkt oder Firebase Phone Auth. Kostenposition laut Businessplan: Twilio-SMS pro Nutzer (~0,05–0,10 CHF/SMS CH).
+  8. **Eigene Domain vor dem Launch (User-Fix 16.12.):** Domain kaufen (z. B. semel.app) und auf GitHub Pages zeigen lassen (CNAME + HTTPS via Let's Encrypt). Betroffen: Landingpage-URL `pb18g353.github.io/semel-landing` → z. B. `semel.app`; APK-Link in der App/ausgespielten Kommunikation ebenfalls auf die eigene Domain umleiten, sobald Launch ansteht.
 
 ## Checkpoint: Mass-Test-Setup fertig (20 Accounts, Top-50-Zone, Reset-Skript) + neue APK im Build - 09.12.2026
 
