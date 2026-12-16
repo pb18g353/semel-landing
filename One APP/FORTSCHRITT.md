@@ -1,5 +1,19 @@
 # ONE App - Projektfortschritt
 
+## Checkpoint: Landingpage auf Supabase live (Edge Function + Warteliste) - 16.12.2026
+
+- **Ziel:** Öffentliche Landingpage auf Supabase, damit sich User kuenftig ueber Mobile-App ODER Webapp verbinden koennen. Phase 1 = Landingpage + E-Mail-Warteliste; die echte Webapp (Login + Semel-UI im Browser) spaeter als eigener Checkpoint.
+- **WICHTIG (User-Entscheid 16.12.):** „Neo-Brutalism" ist VERWORFEN — das Projekt hat ein anderes Design. Die Landingpage nutzt die aktuellen Semel-Tokens aus `theme.ts`: Cream `#FAF6EC`, Ink `#121214`, Teal `#00B2A9`, Orange `#FFA500`, Gold `#B28E4C`, Fonts Rubik + Plus Jakarta Sans. Nicht mehr auf Neo-Brutalism-Referenzen zurueckgreifen.
+- **Edge Function `landing` (deployed, live):** `supabase/functions/landing/index.ts` — GET liefert die HTML-Seite (Hero „One Shot. One Chance.", So-funktions-schritte 1-2-3, Live-Statistik aus der DB: wartende Nutzer, APK-Download-Button zur aktuellen EAS-APK), POST `{action:'waitlist', email}` schreibt in `landing_signups` (Service-Role; Duplikate = idempotenter Erfolg; E-Mail-Validierung serverseitig). Deployed via `supabase functions deploy landing --no-verify-jwt --use-api`. **URL: https://evtqswcjkpleoianiztd.supabase.co/functions/v1/landing**
+- **Migration `20261216000000_landing_signups.sql` (auf Live-DB angewendet):** Tabelle `landing_signups` (id, email unique + Check-Constraint, source, created_at), RLS aktiv, `revoke all from anon, authenticated` — Insert nur ueber die Edge Function (Service-Role), keine Policies noetig.
+- **`config.toml`:** `[functions.landing] verify_jwt = false` ergaenzt (oeffentliche Seite).
+- **Verifiziert (live):** GET 200 (Hero + Queue-Stat „71 Menschen in der Queue" aus `one_shot_entries`), POST gueltige E-Mail 200 `{ok:true}`, Duplikat 200, ungultige E-Mail 400 mit Fehlermeldung. Test-Eintrag `landing-test@example.com` wieder geloescht (Tabelle leer).
+- **Nächster Schritt:**
+  1. Seite mit dem User durchklicken (Text/Branding/APK-Link pruefen) und Feedback einarbeiten.
+  2. Optional: Custom Domain (z. B. semel.app) + Redirect von der Functions-URL.
+  3. Spaeter: echte Webapp (Expo Web / separates Web-Frontend) als eigener Checkpoint — dann auch die Frage „Mobile app ODER Webapp" vollstaendig erfuellen.
+- **Offen (unveraendert):** APK-Installation + Badge-Test, Massentest, Zahlungsmechanismus, "enaff"-Rename, Telefon-/SMS-Registrierungsdienst.
+
 ## Checkpoint: Stand-Verifizierung (alles synchron) + Übersicht erledigt/offen - 10.12.2026
 
 - **Ziel:** Sicherstellen, dass Code, Git und Live-DB auf dem neuesten Stand sind, und den aktuellen Stand als klare Übersicht festhalten.
