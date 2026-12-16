@@ -1,17 +1,20 @@
 # ONE App - Projektfortschritt
 
-## Checkpoint: Landingpage auf Supabase live (Edge Function + Warteliste) - 16.12.2026
+## Checkpoint: Landingpage LIVE auf GitHub Pages (Supabase kann kein HTML) - 16.12.2026
 
-- **Ziel:** Öffentliche Landingpage auf Supabase, damit sich User kuenftig ueber Mobile-App ODER Webapp verbinden koennen. Phase 1 = Landingpage + E-Mail-Warteliste; die echte Webapp (Login + Semel-UI im Browser) spaeter als eigener Checkpoint.
-- **WICHTIG (User-Entscheid 16.12.):** „Neo-Brutalism" ist VERWORFEN — das Projekt hat ein anderes Design. Die Landingpage nutzt die aktuellen Semel-Tokens aus `theme.ts`: Cream `#FAF6EC`, Ink `#121214`, Teal `#00B2A9`, Orange `#FFA500`, Gold `#B28E4C`, Fonts Rubik + Plus Jakarta Sans. Nicht mehr auf Neo-Brutalism-Referenzen zurueckgreifen.
-- **Edge Function `landing` (deployed, live):** `supabase/functions/landing/index.ts` — GET liefert die HTML-Seite (Hero „One Shot. One Chance.", So-funktions-schritte 1-2-3, Live-Statistik aus der DB: wartende Nutzer, APK-Download-Button zur aktuellen EAS-APK), POST `{action:'waitlist', email}` schreibt in `landing_signups` (Service-Role; Duplikate = idempotenter Erfolg; E-Mail-Validierung serverseitig). Deployed via `supabase functions deploy landing --no-verify-jwt --use-api`. **URL: https://evtqswcjkpleoianiztd.supabase.co/functions/v1/landing**
-- **Migration `20261216000000_landing_signups.sql` (auf Live-DB angewendet):** Tabelle `landing_signups` (id, email unique + Check-Constraint, source, created_at), RLS aktiv, `revoke all from anon, authenticated` — Insert nur ueber die Edge Function (Service-Role), keine Policies noetig.
-- **`config.toml`:** `[functions.landing] verify_jwt = false` ergaenzt (oeffentliche Seite).
-- **Verifiziert (live):** GET 200 (Hero + Queue-Stat „71 Menschen in der Queue" aus `one_shot_entries`), POST gueltige E-Mail 200 `{ok:true}`, Duplikat 200, ungultige E-Mail 400 mit Fehlermeldung. Test-Eintrag `landing-test@example.com` wieder geloescht (Tabelle leer).
+- **Ziel:** Oeffentliche Landingpage, damit sich User kuenftig ueber Mobile-App ODER Webapp verbinden koennen. Phase 1 = Landingpage; die echte Webapp (Login + Semel-UI im Browser) spaeter als eigener Checkpoint.
+- **WICHTIG (User-Entscheid 16.12.):** „Neo-Brutalism" ist VERWORFEN — die Landingpage nutzt die Semel-Tokens aus `theme.ts`: Cream `#FAF6EC`, Ink `#121214`, Teal `#00B2A9`, Orange `#FFA500`, Gold `#B28E4C`, Fonts Rubik + Plus Jakarta Sans.
+- **Ergebnis — LIVE: https://pb18g353.github.io/semel-landing/** (GitHub Pages, oeffentliches Repo `pb18g353/semel-landing`, Branch `main`, Root-Verzeichnis). Statische Seite `one-app/landing/index.html` im Hauptrepo = Quelle; Aenderung einspielen = Datei im Pages-Repo pushen.
+- **Seite:** Hero „One Shot. One Chance.", So-funktions-schritte 1-2-3, APK-Download-Button (EAS-Preview-APK), Stats-Karten. **Keine Warteliste, keine Live-Statistik** (bewusst verworfen — statische Seite).
+- **Technische Erkenntnis (wichtig fuer spaeter):** Supabase kann **kein HTML ausliefern** — weder Edge Functions noch Storage:
+  - Edge Functions: Gateway rewrite `text/html` → `text/plain` + `nosniff` (offiziell dokumentiert: „HTML content is not supported").
+  - Storage: liefert ebenfalls `text/plain` + `nosniff`, auch mit explizitem `--content-type text/html` beim Upload und `allowed_mime_types` im Bucket. Browser zeigen dann Quelltext statt Seite.
+  - CLI-Bugs (v2.116.0): `storage rm` ist No-Op (`deleted: []`), `cp -r` verschachtelt den lokalen Ordner, `storage ls` zeigt nur Prefixes. Bereinigung des `landing`-Buckets nur manuell im Dashboard moeglich.
+- **Aufgeraeumt:** Edge Function `landing` geloescht, Tabelle `landing_signups` gedroppt, Migration + Function-Code aus dem Repo entfernt (Commits `f3a54ab`, `97181e5`). Restmuell in Supabase: Storage-Bucket `landing` (4 Objekte, oeffentlich, enthaelt nur die Landing-HTML) — im Dashboard loeschen, wenn gewuenscht.
 - **Nächster Schritt:**
-  1. Seite mit dem User durchklicken (Text/Branding/APK-Link pruefen) und Feedback einarbeiten.
-  2. Optional: Custom Domain (z. B. semel.app) + Redirect von der Functions-URL.
-  3. Spaeter: echte Webapp (Expo Web / separates Web-Frontend) als eigener Checkpoint — dann auch die Frage „Mobile app ODER Webapp" vollstaendig erfuellen.
+  1. User prueft die Live-URL (grafische Darstellung, Text, APK-Link).
+  2. Optional: Custom Domain (z. B. semel.app) fuer GitHub Pages.
+  3. Spaeter: echte Webapp (Expo Web / separates Web-Frontend) als eigener Checkpoint.
 - **Offen (unveraendert):** APK-Installation + Badge-Test, Massentest, Zahlungsmechanismus, "enaff"-Rename, Telefon-/SMS-Registrierungsdienst.
 
 ## Checkpoint: Stand-Verifizierung (alles synchron) + Übersicht erledigt/offen - 10.12.2026
