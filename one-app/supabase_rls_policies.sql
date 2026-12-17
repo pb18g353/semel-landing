@@ -1,6 +1,0 @@
--- Legacy placeholder. Do not execute this file.
---
--- The old policies allowed direct client writes to queue and slots and exposed
--- every users column. The authoritative schema and RLS policies now live in:
---   supabase/migrations/20260824000000_initial_schema.sql
---   supabase/migrations/20260825000000_secure_queue.sql

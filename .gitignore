@@ -1,8 +1,0 @@
-node_modules/
-.expo/
-dist/
-build/
-*.log
-.env
-.env.local
-one-app/.maestro/output/
