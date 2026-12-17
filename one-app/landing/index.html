@@ -47,6 +47,18 @@
                font-family: 'Rubik', sans-serif; font-weight: 900; font-size: 18px; margin-bottom: 14px; }
   .step h3 { font-size: 18px; margin-bottom: 8px; }
   .step p { font-size: 14.5px; line-height: 1.5; }
+  .btn-disabled { background: #E8E2D4; color: #8A8578; cursor: not-allowed; box-shadow: 5px 5px 0 #8A8578; border-color: #8A8578; }
+  .btn-disabled:active { transform: none; box-shadow: 5px 5px 0 #8A8578; }
+  .dl-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .queue { text-align: center; }
+  .queue .sub { color: #5A5648; font-size: 15px; margin-bottom: 20px; }
+  .queue-card { max-width: 560px; margin: 0 auto; padding: 10px 0; overflow: hidden; }
+  .queue-row { display: flex; align-items: center; gap: 14px; padding: 12px 22px; border-bottom: 2px solid #EFE9DA; text-align: left; }
+  .queue-row:last-child { border-bottom: none; }
+  .queue-row .pos { font-family: 'Rubik', sans-serif; font-weight: 900; font-size: 18px; color: var(--teal); min-width: 56px; }
+  .queue-row .who { font-weight: 600; flex: 1; }
+  .queue-row .wait { font-size: 13px; color: #5A5648; }
+  .queue .msg { margin-top: 14px; font-weight: 700; min-height: 22px; font-size: 14px; }
   footer { padding: 34px 0; text-align: center; font-size: 13.5px; }
   footer .brand { font-size: 20px; }
 </style>
@@ -55,7 +67,10 @@
 <header>
   <div class="wrap">
     <div class="brand">se<span>m</span>el</div>
-    <a class="btn btn-orange btn-sm" href="https://expo.dev/artifacts/eas/NuZgLWgIet3LfLoBKNPDSpjXMnjn7sFWTBqjQ3mE-Jo.apk">App laden (Android)</a>
+    <div class="dl-row">
+      <a class="btn btn-orange btn-sm" href="https://expo.dev/artifacts/eas/NuZgLWgIet3LfLoBKNPDSpjXMnjn7sFWTBqjQ3mE-Jo.apk">App laden (Android)</a>
+      <span class="btn btn-sm btn-disabled" title="iOS folgt demnächst">iOS — demnächst</span>
+    </div>
   </div>
 </header>
 
@@ -79,9 +94,58 @@
   </div>
 </section>
 
+<section class="queue wrap" id="warteliste">
+  <h2>Live aus der Warteschlange</h2>
+  <p class="sub">Die ersten Positionen in der Queue — aktualisiert beim Laden der Seite.</p>
+  <div class="card queue-card" id="queue-list">
+    <div class="queue-row"><span class="who">Lade Warteschlange&hellip;</span></div>
+  </div>
+  <div class="msg" id="queue-msg"></div>
+</section>
+
 <footer>
   <div class="brand">se<span style="color:#00B2A9">m</span>el</div>
   <p>&copy; 2026 Semel &mdash; One Shot. One Chance.</p>
 </footer>
+<script>
+  (async () => {
+    const SUPABASE_URL = 'https://evtqswcjkpleoianiztd.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV2dHFzd2Nqa3BsZW9pYW5penRkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU4MTk0NDgsImV4cCI6MjA5MTM5NTQ0OH0.TAizDW1ilvuu5XxCpjThr7lPITNHiTDzGfPreemoR30';
+    const list = document.getElementById('queue-list');
+    const msg = document.getElementById('queue-msg');
+    try {
+      const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/one_shot_public_queue', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
+        },
+        body: JSON.stringify({ p_limit: 10 }),
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const rows = await res.json();
+      if (!rows.length) {
+        list.innerHTML = '<div class="queue-row"><span class="who">Die Queue ist noch leer — sei der Erste!</span></div>';
+        return;
+      }
+      const fmtWait = (iso) => {
+        const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+        if (days <= 0) return 'heute dabei';
+        if (days === 1) return 'seit 1 Tag';
+        return 'seit ' + days + ' Tagen';
+      };
+      list.innerHTML = rows.map((r) =>
+        '<div class="queue-row"><span class="pos">#' + r.queue_position + '</span>' +
+        '<span class="who">@' + r.handle + '</span>' +
+        '<span class="wait">' + fmtWait(r.waiting_since) + '</span></div>'
+      ).join('');
+      msg.textContent = rows.length + ' von der Queue angezeigt';
+      msg.style.color = '#00B2A9';
+    } catch (e) {
+      list.innerHTML = '<div class="queue-row"><span class="who">Warteschlange gerade nicht erreichbar.</span></div>';
+    }
+  })();
+</script>
 </body>
 </html>
